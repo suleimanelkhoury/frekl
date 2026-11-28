@@ -139,45 +139,54 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     # ── 500 — Internal server error ───────────
+    # The database and unhandled-exception handlers share one shape:
+    # bilingual generic message, log only the exception class (never the
+    # message — it can carry SQL/bound parameters or user input), and a
+    # uniform 500 response.
+    def _internal_error(
+        request: Request,
+        exc: Exception,
+        *,
+        message_en: str,
+        message_de: str,
+        event: str,
+    ) -> JSONResponse:
+        lang = _get_language(request)
+        logger.error(
+            event,
+            path=request.url.path,
+            method=request.method,
+            # Only the exception class — str(exc) can contain SQL with
+            # bound parameter values (user data), and exc_info would
+            # include str(exc) as the traceback's final line.
+            error_type=type(exc).__name__,
+        )
+        return _error_response(
+            request,
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            message_de if lang == "de" else message_en,
+        )
+
     @app.exception_handler(SQLAlchemyError)
     async def database_error_handler(
         request: Request, exc: SQLAlchemyError
     ) -> JSONResponse:
-        lang = _get_language(request)
-        message = (
-            "Ein Datenbankfehler ist aufgetreten."
-            if lang == "de"
-            else "A database error occurred."
+        return _internal_error(
+            request,
+            exc,
+            message_en="A database error occurred.",
+            message_de="Ein Datenbankfehler ist aufgetreten.",
+            event="database_error",
         )
-        logger.error(
-            "database_error",
-            path=request.url.path,
-            method=request.method,
-            # Only the exception class — str(exc) can contain SQL with
-            # bound parameter values (user data) which must not leak
-            # into logs, and exc_info would include str(exc) as the
-            # traceback's final line.
-            error_type=type(exc).__name__,
-        )
-        return _error_response(request, status.HTTP_500_INTERNAL_SERVER_ERROR, message)
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(
         request: Request, exc: Exception
     ) -> JSONResponse:
-        lang = _get_language(request)
-        message = (
-            "Ein unerwarteter Fehler ist aufgetreten."
-            if lang == "de"
-            else "An unexpected error occurred."
+        return _internal_error(
+            request,
+            exc,
+            message_en="An unexpected error occurred.",
+            message_de="Ein unerwarteter Fehler ist aufgetreten.",
+            event="unhandled_exception",
         )
-        logger.error(
-            "unhandled_exception",
-            path=request.url.path,
-            method=request.method,
-            # Only the exception class — the message may contain
-            # user-supplied input, and exc_info would include it as the
-            # traceback's final line.
-            error_type=type(exc).__name__,
-        )
-        return _error_response(request, status.HTTP_500_INTERNAL_SERVER_ERROR, message)

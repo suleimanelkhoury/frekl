@@ -10,9 +10,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { budgetsApi } from '../api';
+import { nextMonthYear } from '../utils/budgets';
 import { formatMonthYear } from '../utils/format';
 import { invalidateGlobalBudgetData } from '../utils/queryKeys';
-import {neutralButtonClass, fieldInputClass} from '../utils/ui';
+import {
+  fieldInputClass,
+  fieldLabelClass,
+  neutralButtonClass,
+  panelCardClass,
+  primaryButtonClass,
+} from '../utils/ui';
 import type { Budget } from '../types';
 
 interface CloneBudgetFormProps {
@@ -32,13 +39,12 @@ export function CloneBudgetForm({
   const { t } = useTranslation();
 
   // Default the clone to the next month
-  const nextMonth = budget.month === 12 ? 1 : budget.month + 1;
-  const nextYear = budget.month === 12 ? budget.year + 1 : budget.year;
+  const next = nextMonthYear(budget.month, budget.year);
 
   const [cloneData, setCloneData] = useState({
-    title: formatMonthYear(nextMonth, nextYear),
-    month: nextMonth,
-    year: nextYear,
+    title: formatMonthYear(next.month, next.year),
+    month: next.month,
+    year: next.year,
     copy_actuals: false,
   });
 
@@ -57,7 +63,7 @@ export function CloneBudgetForm({
         e.preventDefault();
         cloneMutation.mutate();
       }}
-      className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      className={`${panelCardClass} mb-6`}
     >
       <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
         {t('detail.clone.heading')}
@@ -67,7 +73,7 @@ export function CloneBudgetForm({
       </p>
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex-1">
-          <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          <label className={fieldLabelClass}>
             {t('detail.clone.titleLabel')}
           </label>
           <input
@@ -81,7 +87,7 @@ export function CloneBudgetForm({
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          <label className={fieldLabelClass}>
             {t('detail.clone.monthLabel')}
           </label>
           <input
@@ -100,7 +106,7 @@ export function CloneBudgetForm({
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+          <label className={fieldLabelClass}>
             {t('detail.clone.yearLabel')}
           </label>
           <input
@@ -134,7 +140,7 @@ export function CloneBudgetForm({
         <button
           type="submit"
           disabled={cloneMutation.isPending}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+          className={primaryButtonClass}
         >
           {cloneMutation.isPending
             ? t('detail.clone.cloning')

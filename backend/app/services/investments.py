@@ -19,7 +19,7 @@ from app.schemas.investments import (
 )
 from app.services.chronology import chronological_budgets
 from app.services.labels import simple_label
-from app.services.summary import _is_investment_category
+from app.services.classification import is_investment_category
 
 
 def investment_overview(user: User) -> InvestmentsResponse:
@@ -35,7 +35,7 @@ def investment_overview(user: User) -> InvestmentsResponse:
         projected = Decimal("0")
         actual = Decimal("0")
         for category in budget.categories:
-            if not _is_investment_category(category.name):
+            if not is_investment_category(category.name):
                 continue
             for item in category.items:
                 projected += item.projected_cost

@@ -9,11 +9,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { categoriesApi, expenseItemsApi } from '../api';
+import { AddRowForm } from './AddRowForm';
 import { invalidateBudgetData } from '../utils/queryKeys';
 import { balanceColor } from '../utils/balance';
-import { formatCurrency, formatDifference } from '../utils/format';
-import { toNumber } from '../utils/format';
-import { fieldInputCompactClass } from '../utils/ui';
+import { formatCurrency, formatDifference, toNumber } from '../utils/format';
+import {
+  iconDeleteButtonClass,
+  tableHeadUppercaseClass,
+} from '../utils/ui';
 import { ExpenseItemRow } from './ExpenseItemRow';
 import type { Category } from '../types';
 import { Trash2Icon } from './Icons';
@@ -27,11 +30,6 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [showAddItem, setShowAddItem] = useState(false);
-  const [newItem, setNewItem] = useState({
-    label: '',
-    projected_cost: '0',
-    actual_cost: '0',
-  });
 
   // Calculate subtotal (Zwischensumme)
   const projectedSubtotal = category.items.reduce(
@@ -53,7 +51,6 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
     onSuccess: () => {
       invalidateBudgetData(queryClient, budgetId);
       setShowAddItem(false);
-      setNewItem({ label: '', projected_cost: '0', actual_cost: '0' });
     },
   });
 
@@ -63,11 +60,6 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
       invalidateBudgetData(queryClient, budgetId);
     },
   });
-
-  const handleAddItem = (e: React.FormEvent) => {
-    e.preventDefault();
-    addItemMutation.mutate(newItem);
-  };
 
   return (
     <div className="mb-4 rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
@@ -85,7 +77,7 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
           </button>
           <button
             onClick={() => deleteCategoryMutation.mutate()}
-            className="text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400"
+            className={iconDeleteButtonClass}
             title={t('detail.category.deleteTooltip')}
           >
             <Trash2Icon size={16} />
@@ -95,53 +87,25 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
 
       {/* ── Add item form ─────────────────────── */}
       {showAddItem && (
-        <form
-          onSubmit={handleAddItem}
+        <AddRowForm
+          onSubmit={(values) =>
+            addItemMutation.mutate({
+              label: values.label,
+              projected_cost: values.projected,
+              actual_cost: values.actual,
+            })
+          }
+          isPending={addItemMutation.isPending}
+          labelPlaceholder={t('detail.category.itemPlaceholder')}
           className="flex flex-wrap gap-2 border-b border-gray-100 bg-gray-50 px-5 py-3 dark:border-gray-700 dark:bg-gray-900"
-        >
-          <input
-            type="text"
-            value={newItem.label}
-            onChange={(e) => setNewItem({ ...newItem, label: e.target.value })}
-            placeholder={t('detail.category.itemPlaceholder')}
-            required
-            className={`flex-1 ${fieldInputCompactClass}`}
-          />
-          <input
-            type="number"
-            value={newItem.projected_cost}
-            onChange={(e) =>
-              setNewItem({ ...newItem, projected_cost: e.target.value })
-            }
-            placeholder="SOLL"
-            step="0.01"
-            className={`w-24 ${fieldInputCompactClass}`}
-          />
-          <input
-            type="number"
-            value={newItem.actual_cost}
-            onChange={(e) =>
-              setNewItem({ ...newItem, actual_cost: e.target.value })
-            }
-            placeholder="IST"
-            step="0.01"
-            className={`w-24 ${fieldInputCompactClass}`}
-          />
-          <button
-            type="submit"
-            disabled={addItemMutation.isPending}
-            className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-          >
-            {t('detail.page.add')}
-          </button>
-        </form>
+        />
       )}
 
       {/* ── Items table ───────────────────────── */}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[450px]">
           <thead>
-            <tr className="text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-500">
+            <tr className={tableHeadUppercaseClass}>
               <th className="px-5 py-2">{t('detail.category.label')}</th>
               <th className="px-5 py-2 text-right">SOLL</th>
               <th className="px-5 py-2 text-right">IST</th>

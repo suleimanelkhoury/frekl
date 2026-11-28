@@ -5,6 +5,10 @@ import i18n from '../i18n';
  * UI language (see i18n): German (1.234,56 €, "14. Juli 2026") and
  * English (€1,234.56, "14 July 2026", via en-IE so the currency stays
  * the euro).
+ *
+ * Intl formatters are comparatively expensive to construct, and tables
+ * call these dozens of times per render — every formatter is cached per
+ * (locale, options), so repeated calls reuse one instance.
  */
 
 /**
@@ -18,6 +22,34 @@ import i18n from '../i18n';
 /** The Intl locale matching the current UI language. */
 function intlLocale(): string {
   return i18n.language.startsWith('de') ? 'de-DE' : 'en-IE';
+}
+
+const numberFormatters = new Map<string, Intl.NumberFormat>();
+function getNumberFormat(
+  locale: string,
+  options: Intl.NumberFormatOptions,
+): Intl.NumberFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let fmt = numberFormatters.get(key);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(locale, options);
+    numberFormatters.set(key, fmt);
+  }
+  return fmt;
+}
+
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+function getDateTimeFormat(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let fmt = dateTimeFormatters.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, options);
+    dateTimeFormatters.set(key, fmt);
+  }
+  return fmt;
 }
 
 export function toNumber(value: string | number): number {
@@ -37,14 +69,12 @@ export function toNumber(value: string | number): number {
  * formatCurrency(-50.25)     // "-50,25 €"
  */
 export function formatCurrency(value: string | number): string {
-  const num = toNumber(value);
-
-  return new Intl.NumberFormat(intlLocale(), {
+  return getNumberFormat(intlLocale(), {
     style: 'currency',
     currency: 'EUR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(num);
+  }).format(toNumber(value));
 }
 
 /**
@@ -54,11 +84,10 @@ export function formatCurrency(value: string | number): string {
  * formatMonthYear(7, 2026)  // "Juli 2026"
  */
 export function formatMonthYear(month: number, year: number): string {
-  const date = new Date(year, month - 1, 1);
-  return new Intl.DateTimeFormat(intlLocale(), {
+  return getDateTimeFormat(intlLocale(), {
     month: 'long',
     year: 'numeric',
-  }).format(date);
+  }).format(new Date(year, month - 1, 1));
 }
 
 /**
@@ -69,11 +98,10 @@ export function formatMonthYear(month: number, year: number): string {
  * formatMonthShort(9, 2026)  // "Sep 26"
  */
 export function formatMonthShort(month: number, year: number): string {
-  const date = new Date(year, month - 1, 1);
-  return new Intl.DateTimeFormat(intlLocale(), {
+  return getDateTimeFormat(intlLocale(), {
     month: 'short',
     year: '2-digit',
-  }).format(date);
+  }).format(new Date(year, month - 1, 1));
 }
 
 /**
@@ -83,17 +111,16 @@ export function formatMonthShort(month: number, year: number): string {
  * formatDate("2026-07-14T10:00:00")  // "14. Juli 2026"
  */
 export function formatDate(isoDate: string): string {
-  const date = new Date(isoDate);
-  return new Intl.DateTimeFormat(intlLocale(), {
+  return getDateTimeFormat(intlLocale(), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(date);
+  }).format(new Date(isoDate));
 }
 
 /** Format a date as a German short time, e.g. "16:05". */
 function formatTime(date: Date): string {
-  return new Intl.DateTimeFormat(intlLocale(), {
+  return getDateTimeFormat(intlLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
@@ -144,4 +171,14 @@ export function formatDifference(value: string | number): string {
   const num = toNumber(value);
   const formatted = formatCurrency(num);
   return num > 0 ? `+${formatted}` : formatted;
+}
+
+/**
+ * Format a percentage with one decimal, space before the percent sign.
+ *
+ * @example
+ * formatPercent(12.34)  // "12.3 %"
+ */
+export function formatPercent(value: number): string {
+  return `${value.toFixed(1)} %`;
 }

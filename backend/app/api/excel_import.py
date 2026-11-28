@@ -14,6 +14,20 @@ from app.services.excel_import import parse_excel_and_create_budget
 router = APIRouter(prefix="/api/budgets", tags=["excel-import"])
 
 
+def _raise_too_large() -> None:
+    """Reject an oversized upload with the bilingual limit message."""
+    raise BadRequestError(
+        detail_en=(
+            "File is too large "
+            f"(maximum {settings.MAX_UPLOAD_BYTES // (1024 * 1024)} MB)."
+        ),
+        detail_de=(
+            "Die Datei ist zu groß "
+            f"(maximal {settings.MAX_UPLOAD_BYTES // (1024 * 1024)} MB)."
+        ),
+    )
+
+
 @router.post(
     "/import",
     response_model=ExcelImportResponse,
@@ -49,31 +63,13 @@ async def import_budget(
     # starlette populates UploadFile.size while parsing the multipart
     # body; the capped read below also covers a missing/unknown size.
     if file.size is not None and file.size > settings.MAX_UPLOAD_BYTES:
-        raise BadRequestError(
-            detail_en=(
-                "File is too large "
-                f"(maximum {settings.MAX_UPLOAD_BYTES // (1024 * 1024)} MB)."
-            ),
-            detail_de=(
-                "Die Datei ist zu groß "
-                f"(maximal {settings.MAX_UPLOAD_BYTES // (1024 * 1024)} MB)."
-            ),
-        )
+        _raise_too_large()
 
     # Read at most MAX_UPLOAD_BYTES + 1 bytes so the request can never
     # pull more than the limit into memory.
     file_bytes = await file.read(settings.MAX_UPLOAD_BYTES + 1)
     if len(file_bytes) > settings.MAX_UPLOAD_BYTES:
-        raise BadRequestError(
-            detail_en=(
-                "File is too large "
-                f"(maximum {settings.MAX_UPLOAD_BYTES // (1024 * 1024)} MB)."
-            ),
-            detail_de=(
-                "Die Datei ist zu groß "
-                f"(maximal {settings.MAX_UPLOAD_BYTES // (1024 * 1024)} MB)."
-            ),
-        )
+        _raise_too_large()
     if not file_bytes:
         raise BadRequestError(
             detail_en="Uploaded file is empty.",

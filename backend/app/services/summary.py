@@ -2,8 +2,6 @@
 
 from decimal import Decimal
 
-from sqlalchemy.orm import Session
-
 from app.models.budget import Budget
 from app.models.user import User
 from app.schemas.summary import (
@@ -16,36 +14,8 @@ from app.schemas.summary import (
     YearlyComparison,
     YearlyComparisonEntry,
 )
-from app.services.labels import simple_label
-
-
-def _is_investment_category(name: str) -> bool:
-    """Return True if a category represents investments (Investitionen).
-
-    The imported template's "Investitionen" category holds the amounts the
-    user put into their portfolio (MSCI World, MSCI Emerging Market, BYD, …).
-    """
-    return simple_label(name) in {"investitionen", "investments"}
-
-
-def _is_salary_label(label: str) -> bool:
-    """Classify an income label as salary (Gehalt) vs. extra income.
-
-    In the imported template, "Einkommen" is the actual salary while "Extra"
-    holds the carryover (SOLL) and additional income like cashback, interest,
-    work refunds, and tax refunds (IST).
-    """
-    normalized = simple_label(label)
-    return normalized in {
-        "einkommen",
-        "gehalt",
-        "salary",
-        "brutto",
-        "netto",
-        "nettoeinkommen",
-        "bruttogehalt",
-        "nettogehalt",
-    }
+from app.services.chronology import chronological_budgets
+from app.services.classification import is_investment_category, is_salary_label
 
 
 def _income_totals(budget: Budget) -> tuple[Decimal, Decimal, Decimal, Decimal]:
@@ -53,17 +23,17 @@ def _income_totals(budget: Budget) -> tuple[Decimal, Decimal, Decimal, Decimal]:
     projected = sum((i.projected_amount for i in budget.incomes), Decimal("0"))
     actual = sum((i.actual_amount for i in budget.incomes), Decimal("0"))
     projected_gehalt = sum(
-        (i.projected_amount for i in budget.incomes if _is_salary_label(i.label)),
+        (i.projected_amount for i in budget.incomes if is_salary_label(i.label)),
         Decimal("0"),
     )
     actual_gehalt = sum(
-        (i.actual_amount for i in budget.incomes if _is_salary_label(i.label)),
+        (i.actual_amount for i in budget.incomes if is_salary_label(i.label)),
         Decimal("0"),
     )
     return projected, actual, projected_gehalt, actual_gehalt
 
 
-def calculate_budget_summary(budget: Budget, db: Session) -> BudgetSummary:
+def calculate_budget_summary(budget: Budget) -> BudgetSummary:
     """Calculate the grand totals for a budget.
 
     Returns projected/actual income, expenses, balances, and differences.
@@ -115,7 +85,7 @@ def calculate_budget_summary(budget: Budget, db: Session) -> BudgetSummary:
     )
 
 
-def calculate_category_summary(budget: Budget, db: Session) -> CategorySummaryResponse:
+def calculate_category_summary(budget: Budget) -> CategorySummaryResponse:
     """Calculate per-category subtotals (Zwischensumme) for a budget."""
     subtotals: list[CategorySubtotal] = []
 
@@ -143,15 +113,15 @@ def calculate_category_summary(budget: Budget, db: Session) -> CategorySummaryRe
     return CategorySummaryResponse(budget_id=budget.id, categories=subtotals)
 
 
-def compare_user_budgets(user: User, db: Session) -> BudgetComparison:
+def compare_user_budgets(user: User) -> BudgetComparison:
     """Build a multi-month comparison across all of a user's budgets.
 
     Budgets are returned sorted by year then month (ascending) so the
     frontend can plot them chronologically.
     """
     entries: list[BudgetComparisonEntry] = []
-    for budget in user.budgets:
-        summary = calculate_budget_summary(budget, db)
+    for budget in chronological_budgets(user.budgets):
+        summary = calculate_budget_summary(budget)
         entries.append(
             BudgetComparisonEntry(
                 budget_id=budget.id,
@@ -171,13 +141,10 @@ def compare_user_budgets(user: User, db: Session) -> BudgetComparison:
             )
         )
 
-    # user.budgets is already ordered by year desc, month desc (see User model);
-    # flip it to ascending for chronological comparison charts.
-    entries.sort(key=lambda e: (e.year, e.month))
     return BudgetComparison(budgets=entries)
 
 
-def compare_user_by_year(user: User, db: Session) -> YearlyComparison:
+def compare_user_by_year(user: User) -> YearlyComparison:
     """Aggregate a user's budgets by calendar year.
 
     For each year, returns total income (split into salary/carryover),
@@ -203,7 +170,7 @@ def compare_user_by_year(user: User, db: Session) -> YearlyComparison:
 
         income = sum((i.actual_amount for i in budget.incomes), Decimal("0"))
         gehalt = sum(
-            (i.actual_amount for i in budget.incomes if _is_salary_label(i.label)),
+            (i.actual_amount for i in budget.incomes if is_salary_label(i.label)),
             Decimal("0"),
         )
         acc["income"] += income
@@ -216,7 +183,7 @@ def compare_user_by_year(user: User, db: Session) -> YearlyComparison:
                 (item.actual_cost for item in category.items), Decimal("0")
             )
             expenses += cat_total
-            if _is_investment_category(category.name):
+            if is_investment_category(category.name):
                 acc["invested"] += cat_total
             key = category.name.lower()
             entry = acc["categories"].get(key)

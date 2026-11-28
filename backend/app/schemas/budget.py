@@ -2,13 +2,18 @@
 
 from datetime import UTC, datetime
 from enum import Enum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 if TYPE_CHECKING:
     from app.schemas.category import CategoryResponse
     from app.schemas.income import IncomeResponse
+
+# Shared budget field constraints (create / update / clone).
+BudgetTitle = Annotated[str, Field(min_length=1, max_length=100)]
+BudgetMonth = Annotated[int, Field(ge=1, le=12)]
+BudgetYear = Annotated[int, Field(ge=1900, le=2100)]
 
 
 class PrefillStrategy(str, Enum):
@@ -28,9 +33,9 @@ class PrefillStrategy(str, Enum):
 class BudgetBase(BaseModel):
     """Shared fields for budget creation and updates."""
 
-    title: str = Field(..., min_length=1, max_length=100)
-    month: int = Field(..., ge=1, le=12)
-    year: int = Field(..., ge=1900, le=2100)
+    title: BudgetTitle
+    month: BudgetMonth
+    year: BudgetYear
 
     @field_validator("title")
     @classmethod
@@ -57,12 +62,12 @@ class BudgetCreate(BudgetBase):
 class BudgetUpdate(BaseModel):
     """Request body for updating a budget — all fields optional."""
 
-    title: str | None = Field(None, min_length=1, max_length=100)
-    month: int | None = Field(None, ge=1, le=12)
-    year: int | None = Field(None, ge=1900, le=2100)
+    title: BudgetTitle | None = None
+    month: BudgetMonth | None = None
+    year: BudgetYear | None = None
 
 
-class BudgetClone(BaseModel):
+class BudgetClone(BudgetBase):
     """Request body for cloning a budget into a new month.
 
     Powers the recurring-expense-templates feature: the source budget's
@@ -70,20 +75,10 @@ class BudgetClone(BaseModel):
     out unless `copy_actuals` is true.
     """
 
-    title: str = Field(..., min_length=1, max_length=100)
-    month: int = Field(..., ge=1, le=12)
-    year: int = Field(..., ge=1900, le=2100)
     copy_actuals: bool = Field(
         default=False,
         description="If true, copy actual amounts too; otherwise zero them out.",
     )
-
-    @field_validator("title")
-    @classmethod
-    def title_not_blank(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("title must not be blank")
-        return v.strip()
 
 
 class BudgetResponse(BudgetBase):

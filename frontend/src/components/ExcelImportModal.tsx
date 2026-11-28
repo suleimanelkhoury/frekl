@@ -11,15 +11,16 @@
  */
 
 import { useRef, useState } from 'react';
-import type { AxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import * as XLSX from 'xlsx';
 import { budgetsApi } from '../api';
+import { ErrorBanner } from './ErrorBanner';
 import { Modal } from './Modal';
 import { parseExcelPreview } from '../utils/excelPreview';
+import { apiErrorMessage } from '../utils/apiError';
 import type { ParsedPreview } from '../utils/excelPreview';
 import { primaryButtonClass, neutralButtonClass } from '../utils/ui';
-import type { ApiError, ExcelImportResponse } from '../types';
+import type { ExcelImportResponse } from '../types';
 
 interface ExcelImportModalProps {
   isOpen: boolean;
@@ -91,13 +92,8 @@ export function ExcelImportModal({
       const result: ExcelImportResponse = await budgetsApi.importExcel(file);
       onSuccess(result.budget_id);
     } catch (err: unknown) {
-      const axiosError = err as AxiosError<ApiError>;
-      const apiMessage = axiosError.response?.data?.error?.message;
-      const apiDetail = axiosError.response?.data?.error?.detail;
       setError(
-        apiMessage ??
-          (typeof apiDetail === 'string' ? apiDetail : null) ??
-          t('detail.excelImport.importFailed'),
+        apiErrorMessage(err, t('detail.excelImport.importFailed')),
       );
     } finally {
       setIsUploading(false);
@@ -117,11 +113,7 @@ export function ExcelImportModal({
       onClose={handleClose}
       widthClassName="max-w-2xl"
     >
-        {error && (
-          <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200">
-            {error}
-          </div>
-        )}
+        <ErrorBanner message={error} className="mb-4" />
 
         {/* ── Step 1: File picker ─────────────── */}
         {!preview && (

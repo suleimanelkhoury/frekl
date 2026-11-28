@@ -1,18 +1,23 @@
 """Pydantic schemas for Category — create, update, response (with nested items)."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.fields import RowLabel
+
 if TYPE_CHECKING:
     from app.schemas.expense_item import ExpenseItemResponse
+
+# Sort order within a budget — non-negative.
+CategorySortOrder = Annotated[int, Field(ge=0)]
 
 
 class CategoryBase(BaseModel):
     """Shared fields for category entries."""
 
-    name: str = Field(..., min_length=1, max_length=100)
-    sort_order: int = Field(default=0, ge=0)
+    name: RowLabel
+    sort_order: CategorySortOrder = 0
 
 
 class CategoryCreate(CategoryBase):
@@ -24,8 +29,8 @@ class CategoryCreate(CategoryBase):
 class CategoryUpdate(BaseModel):
     """Request body for updating a category — all fields optional."""
 
-    name: str | None = Field(None, min_length=1, max_length=100)
-    sort_order: int | None = Field(None, ge=0)
+    name: RowLabel | None = None
+    sort_order: CategorySortOrder | None = None
 
 
 class CategoryResponse(CategoryBase):

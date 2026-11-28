@@ -34,13 +34,19 @@ import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { budgetsApi, expenseItemsApi, incomeApi } from '../api';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ErrorBanner } from '../components/ErrorBanner';
 import { Spinner } from '../components/Spinner';
 import { evaluateExpression, isOperatorChar } from '../utils/calculator';
+import { latestBudget } from '../utils/budgets';
 import { formatCurrency, formatDateTime, formatDifference, formatRelativeTime, toNumber } from '../utils/format';
 import { balanceColor } from '../utils/balance';
 import { queryKeys, invalidateBudgetData } from '../utils/queryKeys';
-import { fieldInputClass, pageTitleClass } from '../utils/ui';
-import i18n from '../i18n';
+import {
+  fieldInputClass,
+  fieldLabelClass,
+  pageTitleClass,
+} from '../utils/ui';
+import { apiErrorMessage } from '../utils/apiError';
 import type {
   BudgetDetail,
   BudgetSummary,
@@ -85,13 +91,9 @@ function typedRoundUpDiff(expr: string): number {
   return round2(total);
 }
 
-/** Extract the backend error envelope's message from an axios error. */
-function apiErrorMessage(err: unknown): string {
-  const message = (
-    err as { response?: { data?: { error?: { message?: string } } } }
-  )?.response?.data?.error?.message;
-  return message ?? i18n.t('common.errors.generic');
-}
+/** Format a number as the backend's 2-decimal decimal string
+ * ("1234.56" — the wire format for SOLL/IST amounts). */
+const decimalString = (v: number) => round2(v).toFixed(2);
 
 const OP_SYMBOL: Record<Op, string> = {
   '+': '+',
@@ -113,6 +115,74 @@ type DeleteTarget = {
   context: string;
 };
 
+/** The outcome of the round-up rule, shared by the commit path and the
+ * live preview line (they must never disagree about what Enter does). */
+interface RoundUpOutcome {
+  /** Amount applied to the working row (exact unless rounded up). */
+  applied: number;
+  /** Summed round-up of the typed numbers (when the MSCI row gets it). */
+  roundDiff: number | null;
+  /** The MSCI World row receiving the round-up difference, if any. */
+  msci: ExpenseItem | null;
+  /** The MSCI row's new value after the commit (null = untouched). */
+  extraAmount: number | null;
+  /** True when the working row itself gets the rounded-up total. */
+  roundedUp: boolean;
+  /** +1 adds the round-ups, −1 removes them, 0 = ×/÷ (no round-up). */
+  direction: number;
+}
+
+/**
+ * Apply the round-up rule to a pending commit.
+ *
+ * With the toggle on: the working row keeps the exact amount and the
+ * round-ups of every typed number (1 → 1.00, 0.5 → 0.50, …) go to the
+ * "MSCI World" row in "Investitionen" — added on add/replace, removed
+ * again on subtract. × and ÷ don't touch MSCI World. If the row doesn't
+ * exist (or the working row IS MSCI World), the rounded total lands on
+ * the working row instead.
+ */
+function resolveRoundUp(
+  budget: BudgetDetail,
+  target: Target,
+  field: 'ist' | 'soll',
+  op: Op | null,
+  input: string,
+  roundUp: boolean,
+  rawAmount: number,
+): RoundUpOutcome {
+  const outcome: RoundUpOutcome = {
+    applied: rawAmount,
+    roundDiff: null,
+    msci: null,
+    extraAmount: null,
+    roundedUp: false,
+    direction: 0,
+  };
+  if (!roundUp) return outcome;
+
+  const msci = findRoundUpRow(budget);
+  const isSelf = target.kind === 'item' && msci?.id === target.item.id;
+  const diff = typedRoundUpDiff(input);
+  const direction = op === '-' ? -1 : op === null || op === '+' ? 1 : 0;
+  outcome.direction = direction;
+  if (direction === 0) return outcome;
+
+  if (msci && !isSelf) {
+    const msciPrevious =
+      field === 'ist'
+        ? toNumber(msci.actual_cost)
+        : toNumber(msci.projected_cost);
+    outcome.msci = msci;
+    outcome.roundDiff = diff;
+    outcome.extraAmount = round2(msciPrevious + direction * diff);
+  } else {
+    outcome.applied = roundUpToEuro(rawAmount);
+    outcome.roundedUp = true;
+  }
+  return outcome;
+}
+
 export function CalculatorPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -131,10 +201,8 @@ export function CalculatorPage() {
     queryKey: queryKeys.budgets,
     queryFn: budgetsApi.list,
   });
-  // Auto-select the latest budget (list is sorted chronologically
-  // ascending, so the most recent budget is the last entry)
-  const budgetId =
-    selectedBudgetId ?? budgets?.[budgets.length - 1]?.id ?? null;
+  // Auto-select the latest budget (the API list is sorted chronologically)
+  const budgetId = selectedBudgetId ?? latestBudget(budgets)?.id ?? null;
 
   const { data: budget, isLoading: budgetLoading } = useQuery({
     queryKey: queryKeys.budget.detail(budgetId!),
@@ -200,7 +268,7 @@ export function CalculatorPage() {
       <div className="mb-6">
         <label
           htmlFor="calc-budget"
-          className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
+          className={fieldLabelClass}
         >
           {t('calculator.budgetSelector.label')}
         </label>
@@ -237,11 +305,7 @@ export function CalculatorPage() {
 
       {budgetLoading && <Spinner />}
 
-      {createError && (
-        <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-900/30 dark:text-red-300">
-          {createError}
-        </p>
-      )}
+      <ErrorBanner message={createError} className="mb-4" />
 
       {budget && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -821,7 +885,7 @@ function CalculatorPanel({
       ? toNumber(target.income.actual_amount)
       : toNumber(target.income.projected_amount);
   })();
-  const seedString = seedValue !== null ? round2(seedValue).toFixed(2) : '';
+  const seedString = seedValue !== null ? decimalString(seedValue) : '';
   // ── Calculator state ─────────────────────────
   // input: the typed number; op: the operation pending against the
   // row value ("23.40 + 5" = seed 23.40, op '+', input "5"). With no
@@ -915,7 +979,7 @@ function CalculatorPanel({
       setError(t('calculator.messages.incompleteExpression'));
       return;
     }
-    setInput(round2(value).toFixed(2));
+    setInput(decimalString(value));
     setOp(null);
     setError(null);
   };
@@ -923,44 +987,27 @@ function CalculatorPanel({
   // ── Commit (apply the result to the row) ─────
   const onError = (err: unknown) => setError(apiErrorMessage(err));
 
-  const updateItemMutation = useMutation({
-    mutationFn: ({
-      id,
-      actualCost,
-      projectedCost,
-    }: {
-      id: number;
-      actualCost?: string;
-      projectedCost?: string;
-    }) =>
-      expenseItemsApi.update(id, {
-        ...(actualCost !== undefined ? { actual_cost: actualCost } : {}),
-        ...(projectedCost !== undefined
-          ? { projected_cost: projectedCost }
-          : {}),
-      }),
-    onSuccess: () => invalidateBudgetData(queryClient, budget.id),
-    onError,
-  });
-
-  const updateIncomeMutation = useMutation({
-    mutationFn: ({
-      id,
-      actualAmount,
-      projectedAmount,
-    }: {
-      id: number;
-      actualAmount?: string;
-      projectedAmount?: string;
-    }) =>
-      incomeApi.update(id, {
-        ...(actualAmount !== undefined
-          ? { actual_amount: actualAmount }
-          : {}),
-        ...(projectedAmount !== undefined
-          ? { projected_amount: projectedAmount }
-          : {}),
-      }),
+  // One mutation for both row kinds: `value` replaces the row's IST or
+  // SOLL amount (whichever the display's tag has selected).
+  const updateTargetMutation = useMutation<void, unknown, { target: Target; value: number }>({
+    mutationFn: async ({ target, value }) => {
+      const decimal = decimalString(value);
+      if (target.kind === 'item') {
+        await expenseItemsApi.update(
+          target.item.id,
+          field === 'ist'
+            ? { actual_cost: decimal }
+            : { projected_cost: decimal },
+        );
+        return;
+      }
+      await incomeApi.update(
+        target.income.id,
+        field === 'ist'
+          ? { actual_amount: decimal }
+          : { projected_amount: decimal },
+      );
+    },
     onSuccess: () => invalidateBudgetData(queryClient, budget.id),
     onError,
   });
@@ -981,70 +1028,43 @@ function CalculatorPanel({
       target.kind === 'item' ? target.item.label : target.income.label;
 
     // Round up: the working row gets the exact amount; the round-ups
-    // of every typed number (1 → 1.00, 0.5 → 0.50, …) go to the MSCI
-    // World row (Investitionen) — added on add/replace, removed again
-    // on subtract. × and ÷ don't touch MSCI World. If the row doesn't
-    // exist (or the working row IS MSCI World), the rounded total
-    // lands on the working row, as before.
-    let applied = raw;
+    // of every typed number go to the MSCI World row (see
+    // resolveRoundUp). The preview shows the same outcome.
+    const outcome = resolveRoundUp(
+      budget,
+      target,
+      field,
+      op,
+      input,
+      roundUp,
+      raw,
+    );
+    const amount = round2(outcome.applied);
+
+    updateTargetMutation.mutate({ target, value: amount });
+    if (outcome.msci && outcome.extraAmount !== null) {
+      updateTargetMutation.mutate({
+        target: { kind: 'item', item: outcome.msci },
+        value: outcome.extraAmount,
+      });
+    }
+
     let roundNote = '';
-    let extra: { id: number; label: string; amount: number } | null = null;
-
-    if (roundUp) {
-      const msci = findRoundUpRow(budget);
-      const isSelf = target.kind === 'item' && msci?.id === target.item.id;
-      const diff = typedRoundUpDiff(input);
-      const direction = op === '-' ? -1 : op === null || op === '+' ? 1 : 0;
-      if (msci && !isSelf && direction !== 0) {
-        const msciPrevious =
-          field === 'ist'
-            ? toNumber(msci.actual_cost)
-            : toNumber(msci.projected_cost);
-        extra = {
-          id: msci.id,
-          label: msci.label,
-          amount: round2(msciPrevious + direction * diff),
-        };
-        roundNote =
-          direction > 0
-            ? t('calculator.flash.toMsci', {
-                amount: formatCurrency(diff),
-                label: msci.label,
-              })
-            : t('calculator.flash.fromMsci', {
-                amount: formatCurrency(diff),
-                label: msci.label,
-              });
-      } else if (direction !== 0) {
-        applied = roundUpToEuro(raw);
-        roundNote = t('calculator.flash.roundedUp');
-      }
+    if (outcome.msci && outcome.roundDiff !== null) {
+      roundNote =
+        outcome.direction > 0
+          ? t('calculator.flash.toMsci', {
+              amount: formatCurrency(outcome.roundDiff),
+              label: outcome.msci.label,
+            })
+          : t('calculator.flash.fromMsci', {
+              amount: formatCurrency(outcome.roundDiff),
+              label: outcome.msci.label,
+            });
+    } else if (outcome.roundedUp) {
+      roundNote = t('calculator.flash.roundedUp');
     }
 
-    const amount = round2(applied);
-    if (target.kind === 'item') {
-      updateItemMutation.mutate({
-        id: target.item.id,
-        ...(field === 'ist'
-          ? { actualCost: amount.toFixed(2) }
-          : { projectedCost: amount.toFixed(2) }),
-      });
-    } else {
-      updateIncomeMutation.mutate({
-        id: target.income.id,
-        ...(field === 'ist'
-          ? { actualAmount: amount.toFixed(2) }
-          : { projectedAmount: amount.toFixed(2) }),
-      });
-    }
-    if (extra) {
-      updateItemMutation.mutate({
-        id: extra.id,
-        ...(field === 'ist'
-          ? { actualCost: extra.amount.toFixed(2) }
-          : { projectedCost: extra.amount.toFixed(2) }),
-      });
-    }
     setFlash(
       t('calculator.flash.set', {
         label,
@@ -1134,58 +1154,58 @@ function CalculatorPanel({
   }, []);
 
   const canCommit =
-    !!selectedRow && pendingAmount !== null && !updateItemMutation.isPending;
+    !!selectedRow && pendingAmount !== null && !updateTargetMutation.isPending;
 
   // ── Preview line: what the commit will produce ──
   const preview = (() => {
-    if (pendingAmount === null) return null;
-    const raw = round2(pendingAmount);
-    let amount = raw;
+    if (pendingAmount === null || !target) return null;
+    // Same resolver as the commit — the preview can never disagree
+    // with what Enter will actually do.
+    const outcome = resolveRoundUp(
+      budget,
+      target,
+      field,
+      op,
+      input,
+      roundUp,
+      round2(pendingAmount),
+    );
     let note = '';
-    if (roundUp && target) {
-      const msci = findRoundUpRow(budget);
-      const isSelf = target.kind === 'item' && msci?.id === target.item.id;
-      const diff = typedRoundUpDiff(input);
-      const direction = op === '-' ? -1 : op === null || op === '+' ? 1 : 0;
-      if (msci && !isSelf && direction !== 0) {
-        note =
-          direction > 0
-            ? t('calculator.preview.toMsci', {
-                amount: formatCurrency(diff),
-                label: msci.label,
-              })
-            : t('calculator.preview.fromMsci', {
-                amount: formatCurrency(diff),
-                label: msci.label,
-              });
-      } else if (direction !== 0) {
-        amount = roundUpToEuro(raw);
-        note = t('calculator.preview.roundedUp');
+    if (outcome.msci && outcome.roundDiff !== null) {
+      note =
+        outcome.direction > 0
+          ? t('calculator.preview.toMsci', {
+              amount: formatCurrency(outcome.roundDiff),
+              label: outcome.msci.label,
+            })
+          : t('calculator.preview.fromMsci', {
+              amount: formatCurrency(outcome.roundDiff),
+              label: outcome.msci.label,
+            });
+    } else if (outcome.roundedUp) {
+      note = t('calculator.preview.roundedUp');
+    }
+    const amount = round2(outcome.applied);
+    const current = toNumber(seedValue ?? 0);
+    if (op) {
+      const typed = evaluateExpression(input);
+      if (typed !== null) {
+        return (
+          t('calculator.preview.operation', {
+            current: formatCurrency(current),
+            op: OP_SYMBOL[op],
+            typed: formatCurrency(round2(typed)),
+            amount: formatCurrency(amount),
+          }) + note
+        );
       }
     }
-    if (target) {
-      const current = toNumber(seedValue ?? 0);
-      if (op) {
-        const typed = evaluateExpression(input);
-        if (typed !== null) {
-          return (
-            t('calculator.preview.operation', {
-              current: formatCurrency(current),
-              op: OP_SYMBOL[op],
-              typed: formatCurrency(round2(typed)),
-              amount: formatCurrency(amount),
-            }) + note
-          );
-        }
-      }
-      return (
-        t('calculator.preview.set', {
-          current: formatCurrency(current),
-          amount: formatCurrency(amount),
-        }) + note
-      );
-    }
-    return null;
+    return (
+      t('calculator.preview.set', {
+        current: formatCurrency(current),
+        amount: formatCurrency(amount),
+      }) + note
+    );
   })();
 
   // ── Calculator display ───────────────────────
@@ -1193,10 +1213,12 @@ function CalculatorPanel({
     ? `${seedString} ${OP_SYMBOL[op]} ${input}`
     : input || seedString || '0';
 
+  // Slightly taller keys on phones (thumb targets), standard on sm+
+  const keyBase =
+    'rounded-xl py-3.5 text-lg font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40 disabled:cursor-not-allowed sm:py-3';
+
   const calcButtonClass = (variant: 'num' | 'op' | 'clear' | 'equals') => {
-    // Slightly taller keys on phones (thumb targets), standard on sm+
-    const base =
-      'rounded-xl py-3.5 text-lg font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40 disabled:cursor-not-allowed sm:py-3';
+    const base = keyBase;
     switch (variant) {
       case 'op':
         return `${base} bg-gray-100 text-brand-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-brand-300 dark:hover:bg-gray-600`;
@@ -1244,11 +1266,7 @@ function CalculatorPanel({
       </div>
 
       {/* ── Error / success feedback ──────────── */}
-      {error && (
-        <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-900/30 dark:text-red-300">
-          {error}
-        </p>
-      )}
+      <ErrorBanner message={error} className="mt-3" />
       {flash && !error && (
         <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-xs text-green-700 dark:bg-green-900/30 dark:text-green-300">
           {flash}
@@ -1279,7 +1297,7 @@ function CalculatorPanel({
             setError(null);
           }}
           title={t('calculator.tooltips.roundUp')}
-          className={`rounded-xl py-3.5 text-lg font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:py-3 ${
+          className={`${keyBase} ${
             roundUp
               ? 'bg-emerald-600 text-white hover:bg-emerald-700'
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600'

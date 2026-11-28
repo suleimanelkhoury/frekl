@@ -53,8 +53,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.budget import Budget
-from app.services.excel_layout import GERMAN_MONTH_NAMES
 from app.models.category import Category
+from app.services.chronology import display_ordered_categories
+from app.services.excel_layout import (
+    CATEGORY_HEADERS,
+    CATEGORY_START_ROW,
+    LEFT_BLOCK,
+    MONTHLY_INCOME_TOTAL_LABEL,
+    RIGHT_BLOCK,
+    SOLL_INCOME_HEADER_ROW,
+    IST_INCOME_HEADER_ROW,
+    SUBTOTAL_LABEL,
+    GERMAN_MONTH_NAMES,
+)
 
 # ── Fonts / colors matching the app UI ──
 # UI palette (see @theme in index.css)
@@ -141,15 +152,6 @@ TABLE_NAMES = [
     "Legal",
 ]
 
-# Column positions of the two side-by-side category blocks
-# (label, SOLL, IST, diff).
-LEFT_BLOCK: tuple[int, int, int, int] = (2, 3, 4, 5)    # B, C, D, E
-RIGHT_BLOCK: tuple[int, int, int, int] = (7, 8, 9, 10)  # G, H, I, J
-
-# Fixed rows from the template
-SOLL_INCOME_HEADER_ROW = 4
-IST_INCOME_HEADER_ROW = 8
-CATEGORY_START_ROW = 12
 
 # Income rows have stunted height in the template
 INCOME_ROW_HEIGHT = 13.5
@@ -244,8 +246,7 @@ def _category_groups(budget: Budget) -> list[tuple[Category, list]]:
     Categories come back sorted by ``sort_order`` (then id); items in id order.
     Empty categories are included (with an empty list) so they are not lost.
     """
-    cats = sorted(budget.categories or [], key=lambda c: (c.sort_order, c.id))
-    return [(cat, list(cat.items)) for cat in cats]
+    return [(cat, list(cat.items)) for cat in display_ordered_categories(budget)]
 
 
 def _set_row_height(ws: Worksheet, rows: range) -> None:
@@ -276,6 +277,45 @@ def _style_balance_boxes(ws: Worksheet, rows: list[int]) -> None:
             ws.cell(row=r, column=col).alignment = Alignment(
                 horizontal="center", vertical="center", wrap_text=True
             )
+
+
+def _write_income_block(
+    ws: Worksheet,
+    *,
+    header_label: str,
+    header_row: int,
+    label_start: int,
+    income_rows: list,
+    amount,
+) -> None:
+    """Write one income block (SOLL or IST) matching the template.
+
+    ``header_label`` is merged across B{header_row}:B{header_row + 2};
+    the row labels sit at ``label_start`` (merged across C:D, right
+    aligned) with their amount in column E, and the block ends with the
+    merged "Monatliches Gsmt.einkommen" total row + its SUM formula.
+    The SOLL block's labels start at its header row; the IST block's
+    start one row below so the importer's SOLL read window never
+    reaches the IST block.
+    """
+    _merge_and_center(
+        ws, f"B{header_row}:B{header_row + 2}", header_label, FONT_SECTION
+    )
+    for i, inc in enumerate(income_rows):
+        row = label_start + i
+        ws.cell(row=row, column=3, value=inc.label).font = FONT_BODY
+        _write_number(ws, row, 5, amount(inc))
+        # Merge the label across C:D like the template
+        ws.merge_cells(f"C{row}:D{row}")
+        ws.cell(row=row, column=3).alignment = Alignment(horizontal="right")
+    total_row = label_start + 2
+    _merge_and_center(
+        ws,
+        f"C{total_row}:D{total_row}",
+        MONTHLY_INCOME_TOTAL_LABEL,
+        FONT_BOLD,
+    )
+    _write_formula(ws, total_row, 5, f"=SUM(E{label_start}:E{label_start + 1})")
 
 
 def _write_income_section(
@@ -309,65 +349,24 @@ def _write_income_section(
     _set_row_height(ws, range(4, 12))
 
     # ── SOLL block ────────────────────────────
-    _merge_and_center(
+    _write_income_block(
         ws,
-        f"B{SOLL_INCOME_HEADER_ROW}:B{SOLL_INCOME_HEADER_ROW + 2}",
-        "SOLL MONATLICHES EINKOMMEN",
-        FONT_SECTION,
-    )
-    for i, inc in enumerate(income_rows):
-        ws.cell(
-            row=SOLL_INCOME_HEADER_ROW + i, column=3, value=inc.label
-        ).font = FONT_BODY
-        _write_number(ws, SOLL_INCOME_HEADER_ROW + i, 5, inc.projected_amount)
-        # Merge the label across C:D like the template
-        ws.merge_cells(
-            f"C{SOLL_INCOME_HEADER_ROW + i}:D{SOLL_INCOME_HEADER_ROW + i}"
-        )
-        ws.cell(
-            row=SOLL_INCOME_HEADER_ROW + i, column=3
-        ).alignment = Alignment(horizontal="right")
-    _merge_and_center(
-        ws,
-        f"C{SOLL_INCOME_HEADER_ROW + 2}:D{SOLL_INCOME_HEADER_ROW + 2}",
-        "Monatliches Gsmt.einkommen",
-        FONT_BOLD,
-    )
-    _write_formula(
-        ws,
-        SOLL_INCOME_HEADER_ROW + 2,
-        5,
-        f"=SUM(E{SOLL_INCOME_HEADER_ROW}:E{SOLL_INCOME_HEADER_ROW + 1})",
+        header_label="SOLL MONATLICHES EINKOMMEN",
+        header_row=SOLL_INCOME_HEADER_ROW,
+        label_start=SOLL_INCOME_HEADER_ROW,
+        income_rows=income_rows,
+        amount=lambda inc: inc.projected_amount,
     )
 
     # ── IST block (labels one row lower than the template) ──
     ist_label_start = IST_INCOME_HEADER_ROW + 1
-    _merge_and_center(
+    _write_income_block(
         ws,
-        f"B{IST_INCOME_HEADER_ROW}:B{ist_label_start + 2}",
-        "IST MONATLICHES EINKOMMEN",
-        FONT_SECTION,
-    )
-    for i, inc in enumerate(income_rows):
-        ws.cell(
-            row=ist_label_start + i, column=3, value=inc.label
-        ).font = FONT_BODY
-        _write_number(ws, ist_label_start + i, 5, inc.actual_amount)
-        ws.merge_cells(f"C{ist_label_start + i}:D{ist_label_start + i}")
-        ws.cell(
-            row=ist_label_start + i, column=3
-        ).alignment = Alignment(horizontal="right")
-    _merge_and_center(
-        ws,
-        f"C{ist_label_start + 2}:D{ist_label_start + 2}",
-        "Monatliches Gsmt.einkommen",
-        FONT_BOLD,
-    )
-    _write_formula(
-        ws,
-        ist_label_start + 2,
-        5,
-        f"=SUM(E{ist_label_start}:E{ist_label_start + 1})",
+        header_label="IST MONATLICHES EINKOMMEN",
+        header_row=IST_INCOME_HEADER_ROW,
+        label_start=ist_label_start,
+        income_rows=income_rows,
+        amount=lambda inc: inc.actual_amount,
     )
 
     # ── Balance section (right side, merged G/I + J boxes) ──
@@ -441,7 +440,7 @@ def _write_category_block(
         if index > 0:
             row += 1  # blank separator row between categories
         # Header row (UPPERCASE like the template)
-        headers = [cat.name.upper(), "Geschätzte Kosten", "Tatsächl. Kosten", "Unterschied"]
+        headers = [cat.name.upper(), *CATEGORY_HEADERS]
         for i, header in enumerate(headers):
             cell = ws.cell(row=row, column=label_col + i, value=header)
             cell.font = FONT_WHITE_BOLD
@@ -454,6 +453,18 @@ def _write_category_block(
         soll_letter = get_column_letter(soll_col)
         ist_letter = get_column_letter(ist_col)
 
+        def write_diff(diff_row: int, soll: Decimal, ist: Decimal, *, bold: bool) -> None:
+            """Write one difference formula cell (SOLL − IST) with the
+            UI's balanceColor font semantics."""
+            diff = ws.cell(
+                row=diff_row,
+                column=diff_col,
+                value=f"={soll_letter}{diff_row}-{ist_letter}{diff_row}",
+            )
+            diff.number_format = EURO_NUMBER_FORMAT
+            diff.font = _diff_font(soll, ist, bold=bold)
+            diff.border = TABLE_BORDER
+
         for idx, item in enumerate(items):
             soll = item.projected_cost or Decimal("0")
             ist = item.actual_cost or Decimal("0")
@@ -464,14 +475,7 @@ def _write_category_block(
             ws.cell(row=row, column=soll_col).border = TABLE_BORDER
             _write_number(ws, row, ist_col, ist)
             ws.cell(row=row, column=ist_col).border = TABLE_BORDER
-            diff = ws.cell(
-                row=row,
-                column=diff_col,
-                value=f"={soll_letter}{row}-{ist_letter}{row}",
-            )
-            diff.number_format = EURO_NUMBER_FORMAT
-            diff.font = _diff_font(soll, ist, bold=False)
-            diff.border = TABLE_BORDER
+            write_diff(row, soll, ist, bold=False)
             # Banded rows (alternate light teal like the template's stripe)
             if idx % 2 == 1:
                 for col in range(label_col, diff_col + 1):
@@ -480,7 +484,7 @@ def _write_category_block(
         item_end = row - 1
 
         # Zwischensumme (subtotal) row
-        cell = ws.cell(row=row, column=label_col, value="Zwischensumme")
+        cell = ws.cell(row=row, column=label_col, value=SUBTOTAL_LABEL)
         cell.font = FONT_BOLD
         cell.border = TABLE_BORDER
         if items:
@@ -498,13 +502,8 @@ def _write_category_block(
         for col in range(soll_col, diff_col + 1):
             ws.cell(row=row, column=col).border = TABLE_BORDER
             ws.cell(row=row, column=col).fill = TOTAL_FILL
-        diff = ws.cell(
-            row=row,
-            column=diff_col,
-            value=f"={soll_letter}{row}-{ist_letter}{row}",
-        )
-        diff.number_format = EURO_NUMBER_FORMAT
-        diff.font = _diff_font(
+        write_diff(
+            row,
             sum((i.projected_cost or Decimal("0") for i in items), Decimal("0")),
             sum((i.actual_cost or Decimal("0") for i in items), Decimal("0")),
             bold=True,

@@ -8,32 +8,34 @@ instances.
 """
 
 from datetime import datetime
-from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+from app.schemas.budget import BudgetMonth, BudgetTitle, BudgetYear
+from app.schemas.fields import MoneyAmount, RowLabel
 
 
 class BackupIncome(BaseModel):
     """One income row inside a backed-up budget."""
 
-    label: str = Field(min_length=1, max_length=100)
-    projected_amount: Decimal
-    actual_amount: Decimal
+    label: RowLabel
+    projected_amount: MoneyAmount
+    actual_amount: MoneyAmount
 
 
 class BackupItem(BaseModel):
     """One expense row inside a backed-up category."""
 
-    label: str = Field(min_length=1, max_length=100)
-    projected_cost: Decimal
-    actual_cost: Decimal
+    label: RowLabel
+    projected_cost: MoneyAmount
+    actual_cost: MoneyAmount
 
 
 class BackupCategory(BaseModel):
     """One category with its expense rows."""
 
-    name: str = Field(min_length=1, max_length=100)
+    name: RowLabel
     sort_order: int
     items: list[BackupItem] = []
 
@@ -41,9 +43,9 @@ class BackupCategory(BaseModel):
 class BackupBudget(BaseModel):
     """One monthly budget with all nested data."""
 
-    title: str = Field(min_length=1, max_length=100)
-    month: int = Field(ge=1, le=12)
-    year: int = Field(ge=1900, le=2100)
+    title: BudgetTitle
+    month: BudgetMonth
+    year: BudgetYear
     incomes: list[BackupIncome] = []
     categories: list[BackupCategory] = []
 

@@ -19,58 +19,29 @@ must never be summed or averaged across months, because the same
 money is carried forward month after month.
 """
 
-from dataclasses import dataclass, field
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from app.models.budget import Budget
-from app.models.category import Category
-from app.models.expense_item import ExpenseItem
-from app.models.income import Income
 from app.models.user import User
 from app.schemas.budget import BudgetCreate, PrefillStrategy
+from app.services.budget_content import (
+    BudgetContent,
+    CategoryDraft,
+    IncomeDraft,
+    ItemDraft,
+    add_budget_content,
+    create_budget,
+)
 from app.services.chronology import chronological_budgets
+from app.services.classification import is_extra_label
 from app.services.labels import simple_label
 from app.services.money import quantize_money
-from app.services.summary import _is_salary_label, calculate_budget_summary
+from app.services.summary import calculate_budget_summary
 
 # Budgets whose actual spending is averaged in the "average" strategy.
 PREFILL_AVERAGE_WINDOW = 3
-
-# Money is stored with two decimal places; averaged amounts are rounded
-# half-up (the conventional rounding for money).
-@dataclass
-class PrefillIncome:
-    """One income row for the new budget (actual starts at zero)."""
-
-    label: str
-    projected_amount: Decimal
-
-
-@dataclass
-class PrefillItem:
-    """One expense row for the new budget (actual starts at zero)."""
-
-    label: str
-    projected_cost: Decimal
-
-
-@dataclass
-class PrefillCategory:
-    """One category with its prefilled expense rows."""
-
-    name: str
-    sort_order: int
-    items: list[PrefillItem] = field(default_factory=list)
-
-
-@dataclass
-class PrefillContent:
-    """The drafted content of a new budget, ready to be persisted."""
-
-    incomes: list[PrefillIncome] = field(default_factory=list)
-    categories: list[PrefillCategory] = field(default_factory=list)
 
 
 def history_budgets(
@@ -88,19 +59,14 @@ def history_budgets(
     return earlier[:count]
 
 
-def _extra_carryover(db: Session, budget: Budget) -> Decimal:
+def _extra_carryover(budget: Budget) -> Decimal:
     """The carryover a new month starts with: `budget`'s actual balance."""
-    return calculate_budget_summary(budget, db).actual_balance
-
-
-def _is_extra_label(label: str) -> bool:
-    """True if an income row is the carryover row ("Extra")."""
-    return simple_label(label) == "extra"
+    return calculate_budget_summary(budget).actual_balance
 
 
 def _build_last(
-    user: User, *, year: int, month: int, db: Session
-) -> PrefillContent | None:
+    user: User, *, year: int, month: int
+) -> BudgetContent | None:
     """Draft from the single budget immediately before the target.
 
     Copies the source's projected (SOLL) values verbatim — the user's
@@ -112,24 +78,24 @@ def _build_last(
     if not window:
         return None
     source = window[0]
-    carryover = _extra_carryover(db, source)
+    carryover = _extra_carryover(source)
 
-    content = PrefillContent()
+    content = BudgetContent()
     for income in source.incomes:
         projected = income.projected_amount
-        if _is_extra_label(income.label):
+        if is_extra_label(income.label):
             projected = carryover
         content.incomes.append(
-            PrefillIncome(label=income.label, projected_amount=projected)
+            IncomeDraft(label=income.label, projected_amount=projected)
         )
 
     for category in source.categories:
-        prefill_category = PrefillCategory(
+        prefill_category = CategoryDraft(
             name=category.name, sort_order=category.sort_order
         )
         for item in category.items:
             prefill_category.items.append(
-                PrefillItem(label=item.label, projected_cost=item.projected_cost)
+                ItemDraft(label=item.label, projected_cost=item.projected_cost)
             )
         content.categories.append(prefill_category)
 
@@ -137,8 +103,8 @@ def _build_last(
 
 
 def _build_average(
-    user: User, *, year: int, month: int, db: Session
-) -> PrefillContent | None:
+    user: User, *, year: int, month: int
+) -> BudgetContent | None:
     """Draft from the actual spending of the last up-to-three budgets.
 
     Only RECURRING rows are planned: a row must appear in every budget
@@ -160,7 +126,7 @@ def _build_average(
     if not window:
         return None
     window_size = len(window)
-    carryover = _extra_carryover(db, window[0])
+    carryover = _extra_carryover(window[0])
 
     # ── Income rows ─────────────────────────────
     # key (lowercased label) -> [summed actual, display label,
@@ -169,7 +135,7 @@ def _build_average(
     order = 0
     for budget in window:
         for income in budget.incomes:
-            if _is_extra_label(income.label):
+            if is_extra_label(income.label):
                 continue  # carryover, never averaged
             key = simple_label(income.label)
             entry = income_acc.get(key)
@@ -185,8 +151,8 @@ def _build_average(
                 entry[0] += income.actual_amount
                 entry[3].add(budget.id)
 
-    content = PrefillContent()
-    content.incomes.append(PrefillIncome(label="Extra", projected_amount=carryover))
+    content = BudgetContent()
+    content.incomes.append(IncomeDraft(label="Extra", projected_amount=carryover))
     for summed, label, _seen, budgets_seen in sorted(
         income_acc.values(), key=lambda e: e[2]
     ):
@@ -195,7 +161,7 @@ def _build_average(
         if len(budgets_seen) < window_size or summed <= 0:
             continue
         content.incomes.append(
-            PrefillIncome(
+            IncomeDraft(
                 label=label,
                 projected_amount=quantize_money(summed / window_size),
             )
@@ -245,12 +211,12 @@ def _build_average(
     for cat_order_index in sorted(by_category):
         entries = sorted(by_category[cat_order_index], key=lambda e: e["item_order"])
         first = entries[0]
-        prefill_category = PrefillCategory(
+        prefill_category = CategoryDraft(
             name=first["cat_name"], sort_order=first["cat_sort"]
         )
         for entry in entries:
             prefill_category.items.append(
-                PrefillItem(
+                ItemDraft(
                     label=entry["label"],
                     projected_cost=quantize_money(entry["sum"] / window_size),
                 )
@@ -276,50 +242,19 @@ def create_prefilled_budget(
         PrefillStrategy.AVERAGE: _build_average,
     }
     builder = builders[budget_in.prefill]
-    content = builder(user, year=budget_in.year, month=budget_in.month, db=db)
+    content = builder(user, year=budget_in.year, month=budget_in.month)
 
-    budget = Budget(
+    budget = create_budget(
+        db,
         user_id=user.id,
         title=budget_in.title,
         month=budget_in.month,
         year=budget_in.year,
     )
-    db.add(budget)
-    db.flush()  # populate budget.id
-
-    if content is None:
-        db.commit()
-        db.refresh(budget)
-        return budget
-
-    for income in content.incomes:
-        db.add(
-            Income(
-                budget_id=budget.id,
-                label=income.label,
-                projected_amount=income.projected_amount,
-                actual_amount=Decimal("0"),
-            )
-        )
-
-    for category in content.categories:
-        new_category = Category(
-            budget_id=budget.id,
-            name=category.name,
-            sort_order=category.sort_order,
-        )
-        db.add(new_category)
-        db.flush()  # populate new_category.id
-
-        for item in category.items:
-            db.add(
-                ExpenseItem(
-                    category_id=new_category.id,
-                    label=item.label,
-                    projected_cost=item.projected_cost,
-                    actual_cost=Decimal("0"),
-                )
-            )
+    if content is not None:
+        # The drafted rows start with empty IST columns — the new month
+        # begins unspent (ItemDraft/IncomeDraft default to zero actuals).
+        add_budget_content(db, budget, content)
 
     db.commit()
     db.refresh(budget)

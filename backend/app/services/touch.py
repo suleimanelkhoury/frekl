@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.models.budget import Budget
 
 
-def touch_budget(db: Session, budget: Budget) -> None:
+def touch_budget(budget: Budget) -> None:
     """Mark the given budget as edited now.
 
     Assigning the SQL `now()` expression (instead of a Python datetime)

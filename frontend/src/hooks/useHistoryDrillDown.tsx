@@ -4,16 +4,13 @@
  *
  * Used by ChartsPage, InvestmentsPage, RecurringItemsModal, and
  * GlobalSearch: `openFor(label)` mounts the modal, `close()` unmounts
- * it. Callers render the modal themselves:
- *
- *   const history = useHistoryDrillDown();
- *   ...
- *   {history.label && (
- *     <ExpenseHistoryModal label={history.label} onClose={history.close} />
- *   )}
+ * it. The hook renders the modal for you — put `{history.modal}` at the
+ * end of the page/modal body instead of re-declaring the conditional
+ * mount in every caller.
  */
 
 import { useState } from 'react';
+import { ExpenseHistoryModal } from '../components/ExpenseHistoryModal';
 
 export function useHistoryDrillDown() {
   const [historyLabel, setHistoryLabel] = useState<string | null>(null);
@@ -24,5 +21,12 @@ export function useHistoryDrillDown() {
     openFor: setHistoryLabel,
     /** Close the drill-down. */
     close: () => setHistoryLabel(null),
+    /** The mounted drill-down modal (renders nothing when closed). */
+    modal: historyLabel ? (
+      <ExpenseHistoryModal
+        label={historyLabel}
+        onClose={() => setHistoryLabel(null)}
+      />
+    ) : null,
   };
 }

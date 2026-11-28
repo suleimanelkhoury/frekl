@@ -9,9 +9,6 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.models.budget import Budget
-from app.models.category import Category
-from app.models.expense_item import ExpenseItem
-from app.models.income import Income
 from app.models.user import User
 from app.schemas.budget import (
     BudgetClone,
@@ -34,12 +31,13 @@ from app.schemas.summary import (
     TopItemsResponse,
     YearlyComparison,
 )
-from app.services.crud import apply_update
-from app.services.chronology import chronological_budgets
-from app.services.labels import simple_label
 from app.services.analysis import analyze_user_labels
+from app.services.chronology import chronological_budgets
+from app.services.clone import clone_budget as clone_budget_from_source
+from app.services.crud import apply_update
 from app.services.excel_export import build_budget_excel
 from app.services.investments import investment_overview
+from app.services.labels import simple_label
 from app.services.ownership import get_user_budget
 from app.services.prefill import create_prefilled_budget
 from app.services.recurring import recurring_user_items
@@ -77,7 +75,7 @@ def compare_budgets(
     Used by the multi-month comparison view to plot income, expenses, and
     balance trends over time. Budgets are sorted chronologically.
     """
-    return compare_user_budgets(current_user, db)
+    return compare_user_budgets(current_user)
 
 
 @router.get(
@@ -94,7 +92,7 @@ def compare_budgets_yearly(
     Aggregates income (Gehalt/Extra), expenses, balance, the amount invested,
     and per-category actual spending for each calendar year.
     """
-    return compare_user_by_year(current_user, db)
+    return compare_user_by_year(current_user)
 
 
 @router.get(
@@ -409,7 +407,7 @@ def update_budget(
     # Explicit touch: the column's onupdate only fires when at least one
     # field actually changes, and the response should always carry a
     # fresh stamp after a successful edit.
-    touch_budget(db, budget)
+    touch_budget(budget)
     db.commit()
     db.refresh(budget)
     return budget
@@ -429,67 +427,6 @@ def delete_budget(
     budget = get_user_budget(db, budget_id, current_user)
     db.delete(budget)
     db.commit()
-
-
-def _clone_budget(
-    source: Budget,
-    *,
-    title: str,
-    month: int,
-    year: int,
-    copy_actuals: bool,
-    db: Session,
-) -> Budget:
-    """Create a new budget that mirrors `source`'s categories, items, and income.
-
-    When `copy_actuals` is False (the default for recurring templates), the
-    new budget's actual columns are zeroed out so the user can fill them in
-    for the new month. Projected values are always copied — this is what makes
-    the clone act as a "recurring expense template".
-    """
-    clone = Budget(
-        user_id=source.user_id,
-        title=title,
-        month=month,
-        year=year,
-    )
-    db.add(clone)
-    db.flush()  # populate clone.id
-
-    # ── Clone income ───────────────────────────
-    for income in source.incomes:
-        db.add(
-            Income(
-                budget_id=clone.id,
-                label=income.label,
-                projected_amount=income.projected_amount,
-                actual_amount=income.actual_amount if copy_actuals else Decimal("0"),
-            )
-        )
-
-    # ── Clone categories + items ───────────────
-    for category in source.categories:
-        new_category = Category(
-            budget_id=clone.id,
-            name=category.name,
-            sort_order=category.sort_order,
-        )
-        db.add(new_category)
-        db.flush()  # populate new_category.id
-
-        for item in category.items:
-            db.add(
-                ExpenseItem(
-                    category_id=new_category.id,
-                    label=item.label,
-                    projected_cost=item.projected_cost,
-                    actual_cost=item.actual_cost if copy_actuals else Decimal("0"),
-                )
-            )
-
-    db.commit()
-    db.refresh(clone)
-    return clone
 
 
 @router.post(
@@ -512,7 +449,7 @@ def clone_budget(
     amounts are zeroed out; pass `copy_actuals=true` to duplicate them too.
     """
     source = get_user_budget(db, budget_id, current_user)
-    return _clone_budget(
+    return clone_budget_from_source(
         source,
         title=clone_in.title,
         month=clone_in.month,

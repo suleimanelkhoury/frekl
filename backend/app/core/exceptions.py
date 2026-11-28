@@ -56,23 +56,37 @@ class ForbiddenError(AppException):
         )
 
 
-class BadRequestError(AppException):
+class BilingualMessageError(AppException):
+    """Base for errors whose message is written in both languages.
+
+    Subclasses set ``default_status_code``; both languages are always
+    required — the global handler picks one based on Accept-Language.
+    """
+
+    default_status_code: int
+
+    def __init__(
+        self,
+        detail_en: str,
+        detail_de: str,
+        status_code: int | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(
+            status_code=status_code or self.default_status_code,
+            detail_en=detail_en,
+            detail_de=detail_de,
+            headers=headers,
+        )
+
+
+class BadRequestError(BilingualMessageError):
     """Raised for malformed or invalid requests (400)."""
 
-    def __init__(self, detail_en: str, detail_de: str) -> None:
-        super().__init__(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail_en=detail_en,
-            detail_de=detail_de,
-        )
+    default_status_code = status.HTTP_400_BAD_REQUEST
 
 
-class ConflictError(AppException):
+class ConflictError(BilingualMessageError):
     """Raised for duplicate/conflicting data (409)."""
 
-    def __init__(self, detail_en: str, detail_de: str) -> None:
-        super().__init__(
-            status_code=status.HTTP_409_CONFLICT,
-            detail_en=detail_en,
-            detail_de=detail_de,
-        )
+    default_status_code = status.HTTP_409_CONFLICT

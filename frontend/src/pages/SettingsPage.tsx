@@ -20,7 +20,13 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { RecurringItemsModal } from '../components/RecurringItemsModal';
 import { RestoreBackupModal } from '../components/RestoreBackupModal';
 import { formatDate } from '../utils/format';
-import {neutralButtonClass, pageTitleClass} from '../utils/ui';
+import {
+  fieldErrorClass,
+  mutedTextClass,
+  neutralButtonClass,
+  pageTitleClass,
+  sectionHeadingClass,
+} from '../utils/ui';
 
 export function SettingsPage() {
   const { user, logout } = useAuth();
@@ -57,7 +63,7 @@ export function SettingsPage() {
 
       {/* ── Profile ───────────────────────────── */}
       <section className="mb-8">
-        <h2 className="mb-4 text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
+        <h2 className={sectionHeadingClass}>
           {t('settings.profile.title')}
         </h2>
         <div className="space-y-3">
@@ -84,7 +90,7 @@ export function SettingsPage() {
 
       {/* ── Language ──────────────────────────── */}
       <section className="mb-8">
-        <h2 className="mb-4 text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
+        <h2 className={sectionHeadingClass}>
           {t('settings.language.title')}
         </h2>
         <div className="max-w-xs">
@@ -96,10 +102,10 @@ export function SettingsPage() {
 
       {/* ── Budget analysis ───────────────────── */}
       <section className="mb-8">
-        <h2 className="mb-4 text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
+        <h2 className={sectionHeadingClass}>
           {t('settings.analysis.title')}
         </h2>
-        <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">
+        <p className={`mb-4 ${mutedTextClass}`}>
           {t('settings.analysis.hint')}
         </p>
         <button
@@ -115,10 +121,10 @@ export function SettingsPage() {
 
       {/* ── Subscriptions / recurring items ───── */}
       <section className="mb-8">
-        <h2 className="mb-4 text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
+        <h2 className={sectionHeadingClass}>
           {t('settings.subscriptions.title')}
         </h2>
-        <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">
+        <p className={`mb-4 ${mutedTextClass}`}>
           {t('settings.subscriptions.hint')}
         </p>
         <button
@@ -134,10 +140,10 @@ export function SettingsPage() {
 
       {/* ── Backup & restore ──────────────────── */}
       <section className="mb-8">
-        <h2 className="mb-4 text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
+        <h2 className={sectionHeadingClass}>
           {t('settings.backup.title')}
         </h2>
-        <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">
+        <p className={`mb-4 ${mutedTextClass}`}>
           {t('settings.backup.hint')}
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -160,7 +166,7 @@ export function SettingsPage() {
           </button>
         </div>
         {downloadError && (
-          <p className="mt-2 text-xs text-red-600 dark:text-red-400">
+          <p className={`mt-2 ${fieldErrorClass}`}>
             {t('settings.backup.downloadError')}
           </p>
         )}
@@ -170,10 +176,10 @@ export function SettingsPage() {
 
       {/* ── Change password (placeholder) ─────── */}
       <section className="mb-8">
-        <h2 className="mb-4 text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
+        <h2 className={sectionHeadingClass}>
           {t('settings.changePassword.title')}
         </h2>
-        <p className="text-sm text-gray-500 dark:text-gray-500">
+        <p className={mutedTextClass}>
           {t('settings.changePassword.placeholder')}
         </p>
       </section>
@@ -185,7 +191,7 @@ export function SettingsPage() {
         <h2 className="mb-4 text-lg font-semibold text-red-600 dark:text-red-400">
           {t('settings.logout.title')}
         </h2>
-        <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">
+        <p className={`mb-4 ${mutedTextClass}`}>
           {t('settings.logout.hint')}
         </p>
         <button

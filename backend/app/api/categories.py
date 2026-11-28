@@ -36,7 +36,7 @@ def create_category(
         sort_order=category_in.sort_order,
     )
     db.add(category)
-    touch_budget(db, budget)
+    touch_budget(budget)
     db.commit()
     db.refresh(category)
     return category

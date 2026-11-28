@@ -35,7 +35,7 @@ def get_budget_summary(
     projected/actual income & expenses, balances, and differences.
     """
     budget = get_user_budget(db, budget_id, current_user)
-    return calculate_budget_summary(budget, db)
+    return calculate_budget_summary(budget)
 
 
 @router.get(
@@ -50,7 +50,7 @@ def get_category_summary(
 ) -> CategorySummaryResponse:
     """Return subtotals for each category in a budget."""
     budget = get_user_budget(db, budget_id, current_user)
-    return calculate_category_summary(budget, db)
+    return calculate_category_summary(budget)
 
 
 @router.get(
@@ -65,11 +65,11 @@ def get_chart_data(
 ) -> ChartData:
     """Return chart-ready data: expenses by category and income vs. expenses."""
     budget = get_user_budget(db, budget_id, current_user)
-    summary = calculate_budget_summary(budget, db)
+    summary = calculate_budget_summary(budget)
 
     # Expenses by category (for bar/pie charts) — the per-category
     # subtotals service already sums SOLL/IST per category.
-    category_summaries = calculate_category_summary(budget, db)
+    category_summaries = calculate_category_summary(budget)
     expenses_by_category = [
         ChartDataPoint(
             label=s.category_name,

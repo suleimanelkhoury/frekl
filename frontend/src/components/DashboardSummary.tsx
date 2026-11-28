@@ -30,7 +30,7 @@ import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { budgetsApi } from '../api';
-import { formatCurrency, toNumber } from '../utils/format';
+import { formatCurrency, formatPercent, toNumber } from '../utils/format';
 import { queryKeys } from '../utils/queryKeys';
 import { neutralButtonClass } from '../utils/ui';
 import type { BudgetComparisonEntry } from '../types';
@@ -255,7 +255,7 @@ export function DashboardSummary({ year }: { year: number }) {
           >
             {formatCurrency(invested)}
             {investingRate !== null && (
-              <span className="ml-1.5">· {investingRate.toFixed(1)} %</span>
+              <span className="ml-1.5">· {formatPercent(investingRate)}</span>
             )}
           </InlineStat>
         </div>

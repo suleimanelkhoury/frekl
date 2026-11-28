@@ -25,7 +25,7 @@ import {
 import { budgetsApi } from '../api';
 import { Modal } from './Modal';
 import { useIsMobile } from '../hooks/useIsMobile';
-import { formatCurrency, toNumber } from '../utils/format';
+import { formatCurrency, formatDifference, toNumber } from '../utils/format';
 import {
   categoryYAxisProps,
   currencyTooltipProps,
@@ -37,7 +37,7 @@ import {
   vBarMargin,
 } from '../utils/chartTheme';
 import { queryKeys } from '../utils/queryKeys';
-import { pillButtonClass } from '../utils/ui';
+import { pillButtonClass, tableHeadUppercaseClass } from '../utils/ui';
 
 interface CategorySpendingModalProps {
   year: number;
@@ -175,7 +175,9 @@ export function CategorySpendingModal({
           {/* ── Per-category table ──────────────── */}
           <table className="mt-4 w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:border-gray-700 dark:text-gray-500">
+              <tr
+                className={`${tableHeadUppercaseClass} border-b border-gray-200 dark:border-gray-700`}
+              >
                 <th className="py-2">{t('detail.spending.category')}</th>
                 <th className="py-2 text-right">{t('detail.spending.total')}</th>
                 {compare && previous && (
@@ -207,8 +209,7 @@ export function CategorySpendingModal({
                             : 'text-gray-500 dark:text-gray-500'
                       }`}
                     >
-                      {delta(c) > 0 ? '+' : ''}
-                      {formatCurrency(delta(c))}
+                      {formatDifference(delta(c))}
                     </td>
                   )}
                 </tr>

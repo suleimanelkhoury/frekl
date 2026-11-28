@@ -2,7 +2,9 @@
 
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
+
+from app.schemas.fields import MoneyAmount, RowLabel
 
 
 class ExpenseItemBase(BaseModel):
@@ -12,9 +14,9 @@ class ExpenseItemBase(BaseModel):
     bound is enforced.
     """
 
-    label: str = Field(..., min_length=1, max_length=100)
-    projected_cost: Decimal = Field(default=Decimal("0"))
-    actual_cost: Decimal = Field(default=Decimal("0"))
+    label: RowLabel
+    projected_cost: MoneyAmount = Decimal("0")
+    actual_cost: MoneyAmount = Decimal("0")
 
 
 class ExpenseItemCreate(ExpenseItemBase):
@@ -26,9 +28,9 @@ class ExpenseItemCreate(ExpenseItemBase):
 class ExpenseItemUpdate(BaseModel):
     """Request body for updating an expense item — all fields optional."""
 
-    label: str | None = Field(None, min_length=1, max_length=100)
-    projected_cost: Decimal | None = Field(None)
-    actual_cost: Decimal | None = Field(None)
+    label: RowLabel | None = None
+    projected_cost: MoneyAmount | None = None
+    actual_cost: MoneyAmount | None = None
 
 
 class ExpenseItemResponse(ExpenseItemBase):

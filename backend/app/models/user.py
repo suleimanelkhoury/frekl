@@ -23,6 +23,12 @@ class User(Base):
     )
 
     # ── Relationships ──────────────────────────
+    # Deliberately default-lazy (NOT selectin): `user` is loaded by the
+    # auth dependency on EVERY request, and most endpoints never touch
+    # the budgets. The services that need them call
+    # `chronological_budgets(user.budgets)` once; with selectin here the
+    # budget rows would be fetched eagerly on every authenticated
+    # request regardless.
     budgets: Mapped[list["Budget"]] = relationship(  # noqa: F821
         "Budget",
         back_populates="user",

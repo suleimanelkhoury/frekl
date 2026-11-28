@@ -14,7 +14,13 @@ import { backupApi } from '../api';
 import { Modal } from './Modal';
 import { formatDateTime } from '../utils/format';
 import { invalidateGlobalBudgetData } from '../utils/queryKeys';
-import {primaryButtonClass, neutralButtonClass, fieldInputClass} from '../utils/ui';
+import {
+  fieldErrorClass,
+  fieldInputClass,
+  fieldLabelClass,
+  neutralButtonClass,
+  primaryButtonClass,
+} from '../utils/ui';
 import type { RestoreMode } from '../types';
 
 interface ParsedBackup {
@@ -92,7 +98,7 @@ export function RestoreBackupModal({ onClose }: { onClose: () => void }) {
         <div className="space-y-4">
           {/* ── File picker ─────────────────────── */}
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label className={fieldLabelClass}>
               {t('settings.backup.modal.fileLabel')}
             </label>
             <input
@@ -103,7 +109,7 @@ export function RestoreBackupModal({ onClose }: { onClose: () => void }) {
               className="w-full text-sm text-gray-700 dark:text-gray-300"
             />
             {fileError && (
-              <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+              <p className={fieldErrorClass}>
                 {t('settings.backup.modal.fileError')}
               </p>
             )}
@@ -125,7 +131,7 @@ export function RestoreBackupModal({ onClose }: { onClose: () => void }) {
           {/* ── Mode selection ──────────────────── */}
           {backup && (
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('settings.backup.modal.modeLabel')}
               </label>
               <select

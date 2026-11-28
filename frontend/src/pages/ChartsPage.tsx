@@ -36,12 +36,19 @@ import {
 import { budgetsApi } from '../api';
 import { CategoryDrillDownModal } from '../components/CategoryDrillDownModal';
 import { ChartContainer } from '../components/ChartContainer';
-import { ExpenseHistoryModal } from '../components/ExpenseHistoryModal';
 import { Spinner } from '../components/Spinner';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useHistoryDrillDown } from '../hooks/useHistoryDrillDown';
 import { formatCurrency, formatMonthYear, toNumber } from '../utils/format';
-import {pillButtonClass, pageTitleClass} from '../utils/ui';import { queryKeys } from '../utils/queryKeys';
+import { latestBudget } from '../utils/budgets';
+import { queryKeys } from '../utils/queryKeys';
+import {
+  emptyStateClass,
+  fieldInputClass,
+  fieldLabelClass,
+  pillButtonClass,
+  pageTitleClass,
+} from '../utils/ui';
 import {
   categoryYAxisProps,
   currencyTooltipProps,
@@ -141,10 +148,8 @@ export function ChartsPage() {
     queryFn: budgetsApi.list,
   });
 
-  // Auto-select the latest budget (list is sorted chronologically ascending,
-  // so the most recent budget is the last entry)
-  const budgetId =
-    selectedBudgetId ?? budgets?.[budgets.length - 1]?.id ?? null;
+  // Auto-select the latest budget (the API list is sorted chronologically)
+  const budgetId = selectedBudgetId ?? latestBudget(budgets)?.id ?? null;
 
   // ── Overall tab data ─────────────────────────
   const { data: comparison, isLoading: comparisonLoading } = useQuery({
@@ -292,7 +297,7 @@ export function ChartsPage() {
         comparisonLoading ? (
           <Spinner />
         ) : overallData.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
+          <div className={emptyStateClass}>
             <p className="text-gray-500 dark:text-gray-500">
               {t('charts.emptyState.overall')}
             </p>
@@ -425,7 +430,7 @@ export function ChartsPage() {
           {/* ── Budget selector ─────────────────── */}
           {budgets && budgets.length > 0 && (
             <div className="mb-6">
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('charts.labels.selectBudget')}
               </label>
               <select
@@ -436,7 +441,7 @@ export function ChartsPage() {
                   // selected (the category belongs to the old budget)
                   setSelectedCategory(null);
                 }}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                className={fieldInputClass}
               >
                 {budgets.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -448,7 +453,7 @@ export function ChartsPage() {
           )}
 
           {budgets && budgets.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
+            <div className={emptyStateClass}>
               <p className="text-gray-500 dark:text-gray-500">
                 {t('charts.emptyState.monthly')}
               </p>
@@ -629,12 +634,7 @@ export function ChartsPage() {
       )}
 
       {/* ── Expense history modal (overall tab, top-expenses chart) */}
-      {history.label && (
-        <ExpenseHistoryModal
-          label={history.label}
-          onClose={history.close}
-        />
-      )}
+      {history.modal}
     </div>
   );
 }

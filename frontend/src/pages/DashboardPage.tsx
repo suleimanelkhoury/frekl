@@ -16,8 +16,18 @@ import { BudgetCard } from '../components/BudgetCard';
 import { DashboardSummary } from '../components/DashboardSummary';
 import { Spinner } from '../components/Spinner';
 import { emptyBudgetDraft } from '../utils/budgetForm';
+import { latestBudget } from '../utils/budgets';
 import { invalidateGlobalBudgetData, queryKeys } from '../utils/queryKeys';
-import {neutralButtonClass, pillButtonClass, pageTitleClass, primaryButtonClass, emptyStateClass, fieldInputClass} from '../utils/ui';
+import {
+  emptyStateClass,
+  fieldInputClass,
+  fieldLabelClass,
+  neutralButtonClass,
+  panelCardClass,
+  pillButtonClass,
+  pageTitleClass,
+  primaryButtonClass,
+} from '../utils/ui';
 import type { PrefillStrategy } from '../types';
 import { UploadIcon } from '../components/Icons';
 
@@ -110,7 +120,7 @@ export function DashboardPage() {
   const currentBudget = budgets
     ? budgets.find(
         (b) => b.month === now.getMonth() + 1 && b.year === now.getFullYear(),
-      ) ?? budgets[budgets.length - 1]
+      ) ?? latestBudget(budgets)
     : undefined;
 
   return (
@@ -138,13 +148,13 @@ export function DashboardPage() {
 
       {/* ── Create budget form ────────────────── */}
       {showCreateForm && (
-        <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <div className={`${panelCardClass} mb-6`}>
           <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
             {t('dashboard.create.heading')}
           </h2>
           <form onSubmit={handleCreate} className="flex flex-wrap gap-4">
             <div className="w-full">
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('dashboard.create.titleLabel')}
               </label>
               <input
@@ -159,7 +169,7 @@ export function DashboardPage() {
               />
             </div>
             <div className="min-w-24 flex-1">
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('dashboard.create.monthLabel')}
               </label>
               <select
@@ -180,7 +190,7 @@ export function DashboardPage() {
               </select>
             </div>
             <div className="min-w-24 flex-1">
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('dashboard.create.yearLabel')}
               </label>
               <input
@@ -195,7 +205,7 @@ export function DashboardPage() {
               />
             </div>
             <div className="min-w-24 flex-1">
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('dashboard.create.prefillLabel')}
               </label>
               <select

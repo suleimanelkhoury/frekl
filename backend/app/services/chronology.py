@@ -8,6 +8,7 @@ would flicker between requests.
 """
 
 from app.models.budget import Budget
+from app.models.category import Category
 
 
 def chronological_budgets(
@@ -18,3 +19,13 @@ def chronological_budgets(
     With ``reverse=True`` the newest budget comes first.
     """
     return sorted(budgets, key=lambda b: (b.year, b.month, b.id), reverse=reverse)
+
+
+def display_ordered_categories(budget: Budget) -> list[Category]:
+    """Return a budget's categories in deterministic display order.
+
+    Sorted by ``sort_order`` (then id) — the order the UI and every
+    export/backup present. ``None``/unloaded collections are tolerated
+    (treated as empty) so callers can pass freshly built budgets.
+    """
+    return sorted(budget.categories or [], key=lambda c: (c.sort_order, c.id))

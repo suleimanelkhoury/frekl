@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { expenseItemsApi } from '../api';
 import { invalidateBudgetData } from '../utils/queryKeys';
+import { iconDeleteButtonClass } from '../utils/ui';
 import { DifferenceBadge } from './DifferenceBadge';
 import { EditableCell } from './EditableCell';
 import type { ExpenseItem } from '../types';
@@ -82,7 +83,7 @@ export function ExpenseItemRow({ item, budgetId }: ExpenseItemRowProps) {
       <td className="px-5 py-2 text-right">
         <button
           onClick={() => deleteMutation.mutate(item.id)}
-          className="text-gray-400 hover:text-red-600"
+          className={iconDeleteButtonClass}
           title={t('common.actions.delete')}
         >
           <Trash2Icon size={16} />

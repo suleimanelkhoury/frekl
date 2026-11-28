@@ -27,7 +27,6 @@ import {
   YAxis,
 } from 'recharts';
 import { budgetsApi } from '../api';
-import { ExpenseHistoryModal } from '../components/ExpenseHistoryModal';
 import { ChartContainer } from '../components/ChartContainer';
 import { Spinner } from '../components/Spinner';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -43,7 +42,12 @@ import {
   timeXAxisProps,
   timeYAxisProps,
 } from '../utils/chartTheme';
-import {pageTitleClass, tableHeadRowClass, clickableRowClass} from '../utils/ui';
+import {
+  clickableRowClass,
+  emptyStateClass,
+  pageTitleClass,
+  tableHeadRowClass,
+} from '../utils/ui';
 
 export function InvestmentsPage() {
   const { t } = useTranslation();
@@ -66,7 +70,7 @@ export function InvestmentsPage() {
         <h1 className={pageTitleClass}>
           {t('investments.title')}
         </h1>
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center dark:border-gray-700 dark:bg-gray-800">
+        <div className={emptyStateClass}>
           <p className="text-gray-500 dark:text-gray-500">
             {t('investments.emptyState')}
           </p>
@@ -268,9 +272,7 @@ export function InvestmentsPage() {
       </ChartContainer>
 
       {/* ── Drill-down: full history of the clicked investment ── */}
-      {history.label && (
-        <ExpenseHistoryModal label={history.label} onClose={history.close} />
-      )}
+      {history.modal}
     </div>
   );
 }

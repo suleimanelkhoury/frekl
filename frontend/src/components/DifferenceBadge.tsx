@@ -5,9 +5,9 @@
  * (over budget / earned less), gray if zero.
  */
 
-import { formatCurrency } from '../utils/format';
-import { toNumber } from '../utils/format';
+import { formatCurrency, formatDifference, toNumber } from '../utils/format';
 import { badgeTone } from '../utils/balance';
+import { badgeShellClass } from '../utils/ui';
 
 interface DifferenceBadgeProps {
   /** The difference value as a string (e.g. "50.00" or "-30.00"). */
@@ -24,9 +24,9 @@ export function DifferenceBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeTone(num, true)}`}
+      className={`${badgeShellClass} ${badgeTone(num, true)}`}
     >
-      {showSign && num > 0 ? '+' : ''}{formatCurrency(value)}
+      {showSign ? formatDifference(value) : formatCurrency(value)}
     </span>
   );
 }

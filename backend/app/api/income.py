@@ -37,7 +37,7 @@ def create_income(
         actual_amount=income_in.actual_amount,
     )
     db.add(income)
-    touch_budget(db, budget)
+    touch_budget(budget)
     db.commit()
     db.refresh(income)
     return income

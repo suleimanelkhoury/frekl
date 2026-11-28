@@ -2,7 +2,9 @@
 
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
+
+from app.schemas.fields import MoneyAmount, RowLabel
 
 
 class IncomeBase(BaseModel):
@@ -12,9 +14,9 @@ class IncomeBase(BaseModel):
     lower bound is enforced.
     """
 
-    label: str = Field(..., min_length=1, max_length=100)
-    projected_amount: Decimal = Field(default=Decimal("0"))
-    actual_amount: Decimal = Field(default=Decimal("0"))
+    label: RowLabel
+    projected_amount: MoneyAmount = Decimal("0")
+    actual_amount: MoneyAmount = Decimal("0")
 
 
 class IncomeCreate(IncomeBase):
@@ -26,9 +28,9 @@ class IncomeCreate(IncomeBase):
 class IncomeUpdate(BaseModel):
     """Request body for updating an income entry — all fields optional."""
 
-    label: str | None = Field(None, min_length=1, max_length=100)
-    projected_amount: Decimal | None = Field(None)
-    actual_amount: Decimal | None = Field(None)
+    label: RowLabel | None = None
+    projected_amount: MoneyAmount | None = None
+    actual_amount: MoneyAmount | None = None
 
 
 class IncomeResponse(IncomeBase):

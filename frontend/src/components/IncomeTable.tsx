@@ -9,6 +9,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { incomeApi } from '../api';
 import { invalidateBudgetData } from '../utils/queryKeys';
+import {
+  iconDeleteButtonClass,
+  tableHeadUppercaseClass,
+} from '../utils/ui';
 import { DifferenceBadge } from './DifferenceBadge';
 import { EditableCell } from './EditableCell';
 import type { Income } from '../types';
@@ -55,7 +59,9 @@ export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[500px]">
           <thead>
-            <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:border-gray-700 dark:text-gray-500">
+            <tr
+              className={`${tableHeadUppercaseClass} border-b border-gray-200 dark:border-gray-700`}
+            >
               <th className="py-2 pl-0 pr-4">{t('detail.income.label')}</th>
               <th className="py-2 pr-4 text-right">{t('detail.income.sollProjected')}</th>
               <th className="py-2 pr-4 text-right">{t('detail.income.istActual')}</th>
@@ -110,7 +116,7 @@ export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
                 <td className="py-2 pr-4 text-right">
                   <button
                     onClick={() => deleteMutation.mutate(income.id)}
-                    className="text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400"
+                    className={iconDeleteButtonClass}
                     title={t('common.actions.delete')}
                   >
                     <Trash2Icon size={16} />

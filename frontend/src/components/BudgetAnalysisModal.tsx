@@ -15,6 +15,7 @@ import { Modal } from './Modal';
 import { Spinner } from './Spinner';
 import { formatCurrency, formatMonthYear } from '../utils/format';
 import { queryKeys } from '../utils/queryKeys';
+import { tableHeadRowClass } from '../utils/ui';
 
 export function BudgetAnalysisModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -47,7 +48,7 @@ export function BudgetAnalysisModal({ onClose }: { onClose: () => void }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-gray-200 text-left text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                    <tr className={tableHeadRowClass}>
                       <th className="py-2 pr-4 font-medium">
                         {t('settings.analysis.columns.label')}
                       </th>

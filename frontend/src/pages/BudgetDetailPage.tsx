@@ -51,7 +51,9 @@ export function BudgetDetailPage() {
     queryKey: queryKeys.budget.summary(budgetId),
     queryFn: () => budgetsApi.getSummary(budgetId),
     enabled: !!budgetId,
-    refetchInterval: 5000, // Refresh summary every 5s to reflect edits
+    // No polling: every mutation on this page (cells, rows, income,
+    // categories) invalidates this query via invalidateBudgetData, so
+    // the sticky bar refreshes right after each save.
   });
 
   const addCategoryMutation = useMutation({

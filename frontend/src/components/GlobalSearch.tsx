@@ -20,7 +20,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { searchApi } from '../api';
-import { ExpenseHistoryModal } from './ExpenseHistoryModal';
 import { useHistoryDrillDown } from '../hooks/useHistoryDrillDown';
 import { SearchIcon, XIcon } from './Icons';
 import { queryKeys } from '../utils/queryKeys';
@@ -320,9 +319,7 @@ export function GlobalSearch() {
       )}
 
       {/* ── Drill-down for item hits ──────────────── */}
-      {history.label && (
-        <ExpenseHistoryModal label={history.label} onClose={history.close} />
-      )}
+      {history.modal}
     </>
   );
 }

@@ -20,6 +20,7 @@ three columns) as a fallback.
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from io import BytesIO
+from typing import Iterable
 from zipfile import BadZipFile, ZipFile
 
 from openpyxl import load_workbook
@@ -29,10 +30,19 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.config import settings
 from app.core.exceptions import ConflictError
 from app.models.budget import Budget
-from app.services.excel_layout import german_month_number
 from app.models.category import Category
-from app.models.expense_item import ExpenseItem
-from app.models.income import Income
+from app.services.budget_content import (
+    BudgetContent,
+    CategoryDraft,
+    IncomeDraft,
+    ItemDraft,
+    add_budget_content,
+    create_budget,
+)
+from app.services.excel_layout import (
+    CATEGORY_HEADERS,
+    german_month_number,
+)
 from app.models.user import User
 
 # Known category names from the spec — used to detect category header rows.
@@ -89,12 +99,11 @@ SUBTOTAL_LABELS = {
     "monatliches gesamteinkommen",
 }
 
-# Sub-header labels that appear on category header rows
-SUB_HEADER_LABELS = {
-    "geschätzte kosten",
-    "tatsächl. kosten",
+# Sub-header labels that appear on category header rows. Anchored on
+# the labels the exporter writes (excel_layout.CATEGORY_HEADERS), plus
+# tolerated spellings found in older/English templates.
+SUB_HEADER_LABELS = {h.lower() for h in CATEGORY_HEADERS} | {
     "tatsächliche kosten",
-    "unterschied",
     "estimated cost",
     "actual cost",
     "difference",
@@ -282,18 +291,17 @@ def _detect_income_layout(
 def _parse_income_from_template(
     ws: object,
     layout: tuple[int, int, int, int],
-    budget_id: int,
-) -> list[Income]:
+) -> list[IncomeDraft]:
     """Parse income from the personal budget template layout.
 
     The template has SOLL income rows and IST income rows separately.
     We match them by label (Einkommen, Extra) and merge into a single
-    Income entry with projected_amount from SOLL and actual_amount from IST.
+    draft with projected_amount from SOLL and actual_amount from IST.
     """
     label_col, value_col, soll_start, ist_start = layout
-    income_map: dict[str, Income] = {}
+    income_map: dict[str, IncomeDraft] = {}
 
-    def read_rows(start_row: int, *, amount_field: str) -> None:
+    def read_rows(start_row: int, *, field: str) -> None:
         """Read up to 5 income rows starting at start_row into income_map."""
         for r in range(start_row, min(start_row + 5, (ws.max_row or 0) + 1)):  # type: ignore[attr-defined]
             label = _clean_label(ws.cell(row=r, column=label_col).value)  # type: ignore[attr-defined]
@@ -304,18 +312,13 @@ def _parse_income_from_template(
             amount = _to_decimal(ws.cell(row=r, column=value_col).value)  # type: ignore[attr-defined]
             entry = income_map.get(label)
             if entry is None:
-                entry = Income(
-                    budget_id=budget_id,
-                    label=label,
-                    projected_amount=Decimal("0"),
-                    actual_amount=Decimal("0"),
-                )
+                entry = IncomeDraft(label=label)
                 income_map[label] = entry
-            setattr(entry, amount_field, amount)
+            setattr(entry, field, amount)
 
     # SOLL rows fill projected_amount; IST rows fill actual_amount
-    read_rows(soll_start, amount_field="projected_amount")
-    read_rows(ist_start, amount_field="actual_amount")
+    read_rows(soll_start, field="projected_amount")
+    read_rows(ist_start, field="actual_amount")
 
     return list(income_map.values())
 
@@ -440,26 +443,16 @@ def parse_excel_and_create_budget(
     if not budget_title:
         budget_title = "Imported Budget"
 
-    # ── Create the budget ──────────────────────
-    budget = Budget(
-        user_id=user.id,
-        title=budget_title,
-        month=1,  # Default; overridden by _try_parse_title_for_date
-        year=2026,
-    )
-    _try_parse_title_for_date(budget_title, budget)
+    month, year = _parse_title_for_date(budget_title)
 
-    db.add(budget)
-    db.flush()
-
-    # ── Detect column blocks ───────────────────
+    # ── Parse the content (income + categories/items) ──
     blocks = _detect_layout(ws)
 
     # ── Parse income ───────────────────────────
-    incomes: list[Income] = []
+    incomes: list[IncomeDraft] = []
     income_layout = _detect_income_layout(ws, max_row)
     if income_layout is not None:
-        incomes = _parse_income_from_template(ws, income_layout, budget.id)
+        incomes = _parse_income_from_template(ws, income_layout)
     else:
         # Fallback: income in the first block's label/SOLL/IST columns
         label_col, soll_col, ist_col = blocks[0]
@@ -468,27 +461,24 @@ def parse_excel_and_create_budget(
             if not label or _is_skip_label(label) or _is_subtotal(label):
                 continue
             if _is_income_label(label):
-                projected = _to_decimal(
-                    ws.cell(row=r, column=soll_col).value
-                )
-                actual = _to_decimal(
-                    ws.cell(row=r, column=ist_col).value
-                )
                 incomes.append(
-                    Income(
-                        budget_id=budget.id,
+                    IncomeDraft(
                         label=label,
-                        projected_amount=projected,
-                        actual_amount=actual,
+                        projected_amount=_to_decimal(
+                            ws.cell(row=r, column=soll_col).value
+                        ),
+                        actual_amount=_to_decimal(
+                            ws.cell(row=r, column=ist_col).value
+                        ),
                     )
                 )
 
     # ── Parse categories and items ─────────────
-    categories: list[Category] = []
+    categories: list[CategoryDraft] = []
     items_count = 0
 
     for label_col, soll_col, ist_col in blocks:
-        current_category: Category | None = None
+        current_category: CategoryDraft | None = None
 
         for r in range(1, max_row + 1):
             label = _clean_label(ws.cell(row=r, column=label_col).value)
@@ -520,21 +510,20 @@ def parse_excel_and_create_budget(
             )
             if is_known or is_uppercase:
                 # Avoid duplicate categories across blocks
-                if not any(cat.name.lower() == label.lower() for cat in categories):
-                    current_category = Category(
-                        budget_id=budget.id,
+                current_category = next(
+                    (
+                        cat
+                        for cat in categories
+                        if cat.name.lower() == label.lower()
+                    ),
+                    None,
+                )
+                if current_category is None:
+                    current_category = CategoryDraft(
                         name=label.title(),  # Normalize to Title Case
                         sort_order=len(categories),
                     )
-                    db.add(current_category)
-                    db.flush()
                     categories.append(current_category)
-                else:
-                    # Find the existing category to add items to it
-                    current_category = next(
-                        cat for cat in categories
-                        if cat.name.lower() == label.lower()
-                    )
                 continue
 
             # ── Expense item ─────────────────────
@@ -547,21 +536,16 @@ def parse_excel_and_create_budget(
                 )
                 # Only add items that have a label and at least one number
                 if projected != Decimal("0") or actual != Decimal("0"):
-                    item = ExpenseItem(
-                        category_id=current_category.id,
-                        label=label,
-                        projected_cost=projected,
-                        actual_cost=actual,
+                    current_category.items.append(
+                        ItemDraft(
+                            label=label,
+                            projected_cost=projected,
+                            actual_cost=actual,
+                        )
                     )
-                    # Attach to the relationship so the duplicate fingerprint
-                    # can read the freshly parsed items in-memory.
-                    current_category.items.append(item)
-                    db.add(item)
                     items_count += 1
 
-    # Add income entries
-    for income in incomes:
-        db.add(income)
+    content = BudgetContent(incomes=incomes, categories=categories)
 
     # ── Validate ──────────────────────────────
     if not categories and not incomes:
@@ -573,7 +557,13 @@ def parse_excel_and_create_budget(
     # ── Duplicate detection ───────────────────
     # Refuse the import if a budget with the exact same content (title,
     # month, year, incomes, categories, items) already exists for this user.
-    _assert_not_duplicate(budget, incomes, categories, user, db)
+    _assert_not_duplicate(budget_title, month, year, content, user, db)
+
+    # ── Persist via the shared budget-content writer ──
+    budget = create_budget(
+        db, user_id=user.id, title=budget_title, month=month, year=year
+    )
+    add_budget_content(db, budget, content)
 
     db.commit()
     db.refresh(budget)
@@ -581,20 +571,49 @@ def parse_excel_and_create_budget(
     return budget, len(categories), len(incomes), items_count
 
 
-def _try_parse_title_for_date(title: str, budget: Budget) -> None:
-    """Try to extract month and year from a title like 'Juli 2026'."""
-    parts = title.lower().split()
-    for part in parts:
-        month = german_month_number(part)
-        if month is not None:
-            budget.month = month
+def _parse_title_for_date(title: str) -> tuple[int, int]:
+    """Extract (month, year) from a title like 'Juli 2026'.
+
+    German month names set the month, a four-digit year in range sets
+    the year; anything unrecognized keeps the defaults (January 2026).
+    """
+    month = 1  # Default; overridden by month names in the title
+    year = 2026
+    for part in title.lower().split():
+        parsed_month = german_month_number(part)
+        if parsed_month is not None:
+            month = parsed_month
         elif part.isdigit() and 1900 <= int(part) <= 2100:
-            budget.year = int(part)
+            year = int(part)
+    return month, year
 
 
 def _normalize_amount(value: Decimal) -> str:
     """Normalize a Decimal to a canonical string for fingerprinting."""
     return f"{value.quantize(Decimal('0.01'))}"
+
+
+def _amount_entries(rows: Iterable) -> list[dict[str, str]]:
+    """Normalize rows (drafts or ORM objects) to {label, projected, actual} dicts.
+
+    Works for both income rows (``projected_amount``/``actual_amount``)
+    and expense items (``projected_cost``/``actual_cost``) because drafts
+    and models share the same attribute names.
+    """
+    return [
+        {
+            "label": row.label,
+            "projected": _normalize_amount(
+                row.projected_amount if hasattr(row, "projected_amount")
+                else row.projected_cost
+            ),
+            "actual": _normalize_amount(
+                row.actual_amount if hasattr(row, "actual_amount")
+                else row.actual_cost
+            ),
+        }
+        for row in rows
+    ]
 
 
 def _budget_fingerprint(
@@ -664,74 +683,45 @@ def _existing_budget_fingerprints(
 
     result: dict[int, str] = {}
     for b in budgets:
-        incomes = [
-            {
-                "label": inc.label,
-                "projected": _normalize_amount(inc.projected_amount),
-                "actual": _normalize_amount(inc.actual_amount),
-            }
-            for inc in (b.incomes or [])
+        cats_items = [
+            (cat.name, _amount_entries(cat.items or []))
+            for cat in sorted(b.categories or [], key=lambda c: c.name.lower())
         ]
-        cats_items: list[tuple[str, list[dict[str, str]]]] = []
-        for cat in sorted(b.categories or [], key=lambda c: c.name.lower()):
-            items = [
-                {
-                    "label": item.label,
-                    "projected": _normalize_amount(item.projected_cost),
-                    "actual": _normalize_amount(item.actual_cost),
-                }
-                for item in (cat.items or [])
-            ]
-            cats_items.append((cat.name, items))
-
         result[b.id] = _budget_fingerprint(
-            b.title, b.month, b.year, incomes, cats_items
+            b.title,
+            b.month,
+            b.year,
+            _amount_entries(b.incomes or []),
+            cats_items,
         )
     return result
 
 
-def _import_fingerprint(
-    budget: Budget,
-    incomes: list[Income],
-    categories: list[Category],
+def _content_fingerprint(
+    title: str, month: int, year: int, content: BudgetContent
 ) -> str:
-    """Compute the fingerprint of a freshly-parsed (uncommitted) import."""
-    income_data = [
-        {
-            "label": inc.label,
-            "projected": _normalize_amount(inc.projected_amount),
-            "actual": _normalize_amount(inc.actual_amount),
-        }
-        for inc in incomes
+    """Compute the fingerprint of a freshly-parsed (unpersisted) import."""
+    cats_items = [
+        (category.name, _amount_entries(category.items))
+        for category in content.categories
     ]
-    cats_items: list[tuple[str, list[dict[str, str]]]] = []
-    for cat in categories:
-        items = [
-            {
-                "label": item.label,
-                "projected": _normalize_amount(item.projected_cost),
-                "actual": _normalize_amount(item.actual_cost),
-            }
-            for item in cat.items
-        ]
-        cats_items.append((cat.name, items))
-
     return _budget_fingerprint(
-        budget.title, budget.month, budget.year, income_data, cats_items
+        title, month, year, _amount_entries(content.incomes), cats_items
     )
 
 
 def _assert_not_duplicate(
-    budget: Budget,
-    incomes: list[Income],
-    categories: list[Category],
+    title: str,
+    month: int,
+    year: int,
+    content: BudgetContent,
     user: User,
     db: Session,
 ) -> None:
     """Raise ConflictError if a budget with identical content already exists."""
-    incoming = _import_fingerprint(budget, incomes, categories)
+    incoming = _content_fingerprint(title, month, year, content)
     for _budget_id, existing in _existing_budget_fingerprints(
-        db, user, budget.month, budget.year
+        db, user, month, year
     ).items():
         if existing == incoming:
             raise ConflictError(

@@ -13,14 +13,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { budgetsApi } from '../api';
-import { ExpenseHistoryModal } from './ExpenseHistoryModal';
 import { Modal } from './Modal';
 import { Spinner } from './Spinner';
 import { useHistoryDrillDown } from '../hooks/useHistoryDrillDown';
-import { formatCurrency, formatMonthYear } from '../utils/format';
+import { formatCurrency, formatMonthYear, formatPercent } from '../utils/format';
 import { badgeTone } from '../utils/balance';
 import { queryKeys } from '../utils/queryKeys';
-import { clickableRowClass, tableHeadRowClass } from '../utils/ui';
+import {
+  badgeShellClass,
+  clickableRowClass,
+  tableHeadRowClass,
+} from '../utils/ui';
 import type { RecurringItem } from '../types';
 
 /** Trend badge: arrow + change, colored like DifferenceBadge (up =
@@ -35,12 +38,12 @@ function TrendBadge({ item }: { item: RecurringItem }) {
   );
   const arrow = item.direction === 'up' ? '▲' : item.direction === 'down' ? '▼' : '→';
   const pct =
-    item.direction === 'flat' ? '' : ` ${Math.abs(item.change_pct).toFixed(1)} %`;
+    item.direction === 'flat' ? '' : ` ${formatPercent(Math.abs(item.change_pct))}`;
 
   return (
     <span
       title={t('settings.subscriptions.trend.hint')}
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums ${tone}`}
+      className={`${badgeShellClass} tabular-nums ${tone}`}
     >
       {arrow}
       {pct}
@@ -141,9 +144,7 @@ export function RecurringItemsModal({ onClose }: { onClose: () => void }) {
       </Modal>
 
       {/* ── Drill-down: full history of the clicked row ── */}
-      {history.label && (
-        <ExpenseHistoryModal label={history.label} onClose={history.close} />
-      )}
+      {history.modal}
     </>
   );
 }

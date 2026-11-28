@@ -16,16 +16,21 @@ Restore has two modes:
 
 from datetime import UTC, datetime
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import BadRequestError
 from app.models.budget import Budget
-from app.models.category import Category
-from app.models.expense_item import ExpenseItem
-from app.models.income import Income
 from app.models.user import User
-from app.services.chronology import chronological_budgets
+from app.services.budget_content import (
+    BudgetContent,
+    CategoryDraft,
+    IncomeDraft,
+    ItemDraft,
+    add_budget_content,
+    create_budget,
+)
+from app.services.chronology import chronological_budgets, display_ordered_categories
 from app.schemas.backup import (
     BackupBudget,
     BackupData,
@@ -71,13 +76,39 @@ def export_user_backup(user: User) -> BackupData:
                             for item in category.items
                         ],
                     }
-                    for category in sorted(
-                        budget.categories or [],
-                        key=lambda c: (c.sort_order, c.id),
-                    )
+                    for category in display_ordered_categories(budget)
                 ],
             )
             for budget in budgets
+        ],
+    )
+
+
+def _budget_content_from_backup(backup_budget: BackupBudget) -> BudgetContent:
+    """Translate one backup entry into a persistable content draft."""
+    return BudgetContent(
+        incomes=[
+            IncomeDraft(
+                label=income.label,
+                projected_amount=income.projected_amount,
+                actual_amount=income.actual_amount,
+            )
+            for income in backup_budget.incomes
+        ],
+        categories=[
+            CategoryDraft(
+                name=category.name,
+                sort_order=category.sort_order,
+                items=[
+                    ItemDraft(
+                        label=item.label,
+                        projected_cost=item.projected_cost,
+                        actual_cost=item.actual_cost,
+                    )
+                    for item in category.items
+                ],
+            )
+            for category in backup_budget.categories
         ],
     )
 
@@ -86,44 +117,14 @@ def _create_budget_from_backup(
     user: User, backup_budget: BackupBudget, db: Session
 ) -> Budget:
     """Insert one budget with all nested data from a backup entry."""
-    budget = Budget(
+    budget = create_budget(
+        db,
         user_id=user.id,
         title=backup_budget.title,
         month=backup_budget.month,
         year=backup_budget.year,
     )
-    db.add(budget)
-    db.flush()  # populate budget.id
-
-    for income in backup_budget.incomes:
-        db.add(
-            Income(
-                budget_id=budget.id,
-                label=income.label,
-                projected_amount=income.projected_amount,
-                actual_amount=income.actual_amount,
-            )
-        )
-
-    for category in backup_budget.categories:
-        new_category = Category(
-            budget_id=budget.id,
-            name=category.name,
-            sort_order=category.sort_order,
-        )
-        db.add(new_category)
-        db.flush()  # populate new_category.id
-
-        for item in category.items:
-            db.add(
-                ExpenseItem(
-                    category_id=new_category.id,
-                    label=item.label,
-                    projected_cost=item.projected_cost,
-                    actual_cost=item.actual_cost,
-                )
-            )
-
+    add_budget_content(db, budget, _budget_content_from_backup(backup_budget))
     return budget
 
 
@@ -133,11 +134,14 @@ def restore_user_backup(
     """Restore budgets from a backup document into the user's account."""
     data = request.data
     if data.version != BACKUP_VERSION:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
+        raise BadRequestError(
+            detail_en=(
                 f"Unsupported backup version {data.version} "
                 f"(this instance supports version {BACKUP_VERSION})."
+            ),
+            detail_de=(
+                f"Nicht unterstützte Backup-Version {data.version} "
+                f"(diese Instanz unterstützt Version {BACKUP_VERSION})."
             ),
         )
 

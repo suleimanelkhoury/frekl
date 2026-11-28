@@ -8,6 +8,7 @@
 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ErrorBanner } from './ErrorBanner';
 import { Modal } from './Modal';
 import { neutralButtonClass } from '../utils/ui';
 
@@ -40,11 +41,7 @@ export function ConfirmDialog({
       <div className="mb-5 text-sm text-gray-600 dark:text-gray-300">
         {message}
       </div>
-      {errorMessage && (
-        <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950 dark:text-red-400">
-          {errorMessage}
-        </p>
-      )}
+      <ErrorBanner message={errorMessage} className="mb-3" />
       <div className="flex justify-end gap-3">
         <button
           type="button"

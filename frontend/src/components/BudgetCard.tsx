@@ -2,7 +2,9 @@
  * BudgetCard — card showing a budget summary on the dashboard.
  *
  * Displays the budget title, month/year, and quick stats (income, expenses,
- * balance). Clicking the card navigates to the budget detail page.
+ * balance). The stats come from the shared comparison query (one request
+ * for the whole dashboard). Clicking the card navigates to the budget
+ * detail page.
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,11 +32,15 @@ export function BudgetCard({
   const queryClient = useQueryClient();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  // Fetch summary for quick stats
-  const { data: summary } = useQuery({
-    queryKey: queryKeys.budget.summary(budget.id),
-    queryFn: () => budgetsApi.getSummary(budget.id),
+  // Quick stats come from the shared comparison query — the same
+  // single request that feeds the year snapshot panel above the cards
+  // (DashboardSummary). One fetch for the whole dashboard instead of
+  // one summary request per card.
+  const { data: comparison } = useQuery({
+    queryKey: queryKeys.comparison,
+    queryFn: budgetsApi.compare,
   });
+  const entry = comparison?.budgets.find((e) => e.budget_id === budget.id);
 
   // ── Clone quick action (current card only) ──
   // Clones this budget into the next month: projected (SOLL) amounts
@@ -59,10 +65,8 @@ export function BudgetCard({
   const deleteMutation = useMutation({
     mutationFn: () => budgetsApi.delete(budget.id),
     onSuccess: () => {
-      // Refresh the dashboard list; the deleted card unmounts, which
-      // inactivates its summary query. We don't removeQueries on the
-      // summary query because this card actively observes it (removing
-      // an observed query triggers a refetch → 404).
+      // Refresh every aggregate view (list, comparisons, recurring,
+      // investments); the deleted card unmounts.
       invalidateGlobalBudgetData(queryClient);
     },
   });
@@ -71,7 +75,7 @@ export function BudgetCard({
     mutationFn: () => budgetsApi.exportExcel(budget.id),
   });
 
-  const balance = summary ? toNumber(summary.actual_balance) : 0;
+  const balance = entry ? toNumber(entry.actual_balance) : 0;
 
   return (
     <div
@@ -148,7 +152,7 @@ export function BudgetCard({
             {t('dashboard.card.labels.gehalt')}
           </p>
           <p className="font-semibold text-gray-900 dark:text-gray-100">
-            {summary ? formatCurrency(summary.total_actual_gehalt) : '—'}
+            {entry ? formatCurrency(entry.total_actual_gehalt) : '—'}
           </p>
         </div>
         <div>
@@ -156,7 +160,7 @@ export function BudgetCard({
             {t('dashboard.card.labels.extra')}
           </p>
           <p className="font-semibold text-gray-900 dark:text-gray-100">
-            {summary ? formatCurrency(summary.total_actual_extra) : '—'}
+            {entry ? formatCurrency(entry.total_actual_extra) : '—'}
           </p>
         </div>
         <div>
@@ -164,7 +168,7 @@ export function BudgetCard({
             {t('dashboard.card.labels.expenses')}
           </p>
           <p className="font-semibold text-gray-900 dark:text-gray-100">
-            {summary ? formatCurrency(summary.total_actual_expenses) : '—'}
+            {entry ? formatCurrency(entry.total_actual_expenses) : '—'}
           </p>
         </div>
         <div>
@@ -172,7 +176,7 @@ export function BudgetCard({
             {t('dashboard.card.labels.balance')}
           </p>
           <p className={`font-semibold ${balanceColor(balance)}`}>
-            {summary ? formatCurrency(summary.actual_balance) : '—'}
+            {entry ? formatCurrency(entry.actual_balance) : '—'}
           </p>
         </div>
       </div>

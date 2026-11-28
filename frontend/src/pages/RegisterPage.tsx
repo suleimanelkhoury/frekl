@@ -12,8 +12,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { useAuth } from '../hooks/useAuth';
+import { ErrorBanner } from '../components/ErrorBanner';
 import { LogoMark } from '../components/Logo';
-import { fieldInputClass } from '../utils/ui';
+import {
+  fieldErrorClass,
+  fieldInputClass,
+  fieldLabelClass,
+  primaryButtonClass,
+} from '../utils/ui';
 
 type RegisterFormData = {
   email: string;
@@ -78,15 +84,11 @@ export function RegisterPage() {
             {t('auth.register.title')}
           </h1>
 
-          {errorMessage && (
-            <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-200">
-              {errorMessage}
-            </div>
-          )}
+          <ErrorBanner message={errorMessage} className="mb-4" />
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('auth.register.email')}
               </label>
               <input
@@ -96,14 +98,14 @@ export function RegisterPage() {
                 placeholder={t('auth.register.emailPlaceholder')}
               />
               {errors.email && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p className={fieldErrorClass}>
                   {errors.email.message}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('auth.register.password')}
               </label>
               <input
@@ -113,14 +115,14 @@ export function RegisterPage() {
                 placeholder={t('auth.register.passwordPlaceholder')}
               />
               {errors.password && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p className={fieldErrorClass}>
                   {errors.password.message}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label className={fieldLabelClass}>
                 {t('auth.register.confirmPassword')}
               </label>
               <input
@@ -130,7 +132,7 @@ export function RegisterPage() {
                 placeholder={t('auth.register.confirmPasswordPlaceholder')}
               />
               {errors.confirmPassword && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                <p className={fieldErrorClass}>
                   {errors.confirmPassword.message}
                 </p>
               )}
@@ -139,7 +141,7 @@ export function RegisterPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+              className={`w-full ${primaryButtonClass}`}
             >
               {isSubmitting
                 ? t('common.actions.creatingAccount')
