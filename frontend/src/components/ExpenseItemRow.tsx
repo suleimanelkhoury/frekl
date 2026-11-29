@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { expenseItemsApi } from '../api';
 import { invalidateBudgetData } from '../utils/queryKeys';
 import { iconDeleteButtonClass } from '../utils/ui';
+import { formatCurrency, toNumber } from '../utils/format';
 import { DifferenceBadge } from './DifferenceBadge';
 import { EditableCell } from './EditableCell';
 import type { ExpenseItem } from '../types';
@@ -57,6 +58,7 @@ export function ExpenseItemRow({ item, budgetId }: ExpenseItemRowProps) {
         <EditableCell
           value={item.projected_cost}
           type="number"
+          format={(v) => formatCurrency(toNumber(v))}
           onSave={(v) =>
             updateMutation.mutate({
               id: item.id,
@@ -69,6 +71,7 @@ export function ExpenseItemRow({ item, budgetId }: ExpenseItemRowProps) {
         <EditableCell
           value={item.actual_cost}
           type="number"
+          format={(v) => formatCurrency(toNumber(v))}
           onSave={(v) =>
             updateMutation.mutate({
               id: item.id,

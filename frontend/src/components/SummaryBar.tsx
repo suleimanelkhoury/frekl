@@ -1,14 +1,17 @@
 /**
- * SummaryBar — sticky bar at bottom showing grand totals.
+ * SummaryBar — floating sticky card at the bottom showing grand totals.
  *
  * Displays SOLL GESAMTKOSTEN, IST GESAMTKOSTEN, GESAMTUNTERSCHIED,
- * SOLL BALANCE, IST BALANCE, and UNTERSCHIED.
+ * SOLL BALANCE, IST BALANCE, and UNTERSCHIED. Styled like the page's
+ * cards (rounded border, shadow, slight transparency with blur) so it
+ * reads as one of them while floating over the scrolling content.
  */
 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency, formatDifference, toNumber } from '../utils/format';
 import { balanceColor } from '../utils/balance';
+import { tableHeadUppercaseClass } from '../utils/ui';
 import type { BudgetSummary } from '../types';
 
 /** One quiet label/value tile in the summary grid. */
@@ -23,7 +26,7 @@ function Tile({
 }) {
   return (
     <div>
-      <p className="text-xs text-gray-500 dark:text-gray-500">{label}</p>
+      <p className={`${tableHeadUppercaseClass} mb-0.5`}>{label}</p>
       <p
         className={`text-sm font-semibold ${
           tone ?? 'text-gray-900 dark:text-gray-100'
@@ -47,7 +50,7 @@ export function SummaryBar({ summary }: SummaryBarProps) {
   const balanceDiff = toNumber(summary.balance_difference);
 
   return (
-    <div className="sticky bottom-0 z-30 border-t border-gray-300 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
+    <div className="sticky bottom-4 z-30 rounded-2xl border border-gray-200 bg-white/95 shadow-lg backdrop-blur dark:border-gray-700 dark:bg-gray-800/95">
       <div className="grid grid-cols-2 gap-4 p-4 md:grid-cols-3 lg:grid-cols-6">
         <Tile label={t('detail.summary.sollTotalCosts')}>
           {formatCurrency(summary.total_projected_expenses)}

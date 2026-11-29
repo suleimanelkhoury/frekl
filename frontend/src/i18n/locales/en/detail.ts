@@ -44,7 +44,6 @@ const detail = {
     deleteTooltip: 'Delete category',
     itemPlaceholder: 'Item name',
     label: 'Label',
-    diff: 'Diff',
     empty: 'No items in this category.',
     subtotal: 'Subtotal',
   },

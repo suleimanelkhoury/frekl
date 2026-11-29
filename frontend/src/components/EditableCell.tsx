@@ -18,6 +18,9 @@ interface EditableCellProps {
   className?: string;
   /** Input type — 'text' or 'number'. */
   type?: 'text' | 'number';
+  /** Optional display formatter (e.g. currency). Editing always starts
+   * from the raw value, only the resting display is formatted. */
+  format?: (value: string) => string;
 }
 
 export function EditableCell({
@@ -26,6 +29,7 @@ export function EditableCell({
   editable = true,
   className = '',
   type = 'text',
+  format,
 }: EditableCellProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(value);
@@ -99,7 +103,7 @@ export function EditableCell({
         editable ? '' : 'cursor-default'
       } ${className}`}
     >
-      {value}
+      {format ? format(value) : value}
     </span>
   );
 }

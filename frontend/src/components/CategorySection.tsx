@@ -104,14 +104,20 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
 
       {/* ── Items table ───────────────────────── */}
       <div className="overflow-x-auto">
+        {/* Column widths mirror the income table's proportions: SOLL/
+            IST/DIFF/delete are pinned, the label column takes the rest
+            (~40%) instead of hogging the card. Auto layout still grows
+            a pinned column if its content ever needs more (e.g. at the
+            narrow-scroll floor). */}
         <table className="w-full min-w-[450px]">
           <thead>
             <tr className={tableHeadUppercaseClass}>
+              {/* Same column labels as the income table (i18n'd). */}
               <th className="px-5 py-2">{t('detail.category.label')}</th>
-              <th className="px-5 py-2 text-right">SOLL</th>
-              <th className="px-5 py-2 text-right">IST</th>
-              <th className="px-5 py-2 text-right">{t('detail.category.diff')}</th>
-              <th className="px-5 py-2"></th>
+              <th className="w-[20%] px-5 py-2 text-right">{t('detail.income.sollProjected')}</th>
+              <th className="w-[20%] px-5 py-2 text-right">{t('detail.income.istActual')}</th>
+              <th className="w-[14%] px-5 py-2 text-right">{t('detail.income.difference')}</th>
+              <th className="w-[6%] px-5 py-2"></th>
             </tr>
           </thead>
           <tbody>

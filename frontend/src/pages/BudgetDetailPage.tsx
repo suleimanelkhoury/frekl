@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { budgetsApi, categoriesApi, expenseItemsApi, incomeApi } from '../api';
+import { budgetsApi, categoriesApi, expenseItemsApi } from '../api';
 import { CategorySection } from '../components/CategorySection';
 import { PendingCategoryCard } from '../components/PendingCategoryCard';
 import { CloneBudgetForm } from '../components/CloneBudgetForm';
@@ -48,12 +48,6 @@ export function BudgetDetailPage() {
     message: string;
   } | null>(null);
   const pendingKeyRef = useRef(0);
-  const [showAddIncome, setShowAddIncome] = useState(false);
-  const [newIncome, setNewIncome] = useState({
-    label: '',
-    projected_amount: '0',
-    actual_amount: '0',
-  });
   const [draggedCategoryId, setDraggedCategoryId] = useState<number | null>(
     null,
   );
@@ -133,19 +127,6 @@ export function BudgetDetailPage() {
     setPendingError(null);
     setShowCategoryPicker(false);
   };
-
-  const addIncomeMutation = useMutation({
-    mutationFn: (data: {
-      label: string;
-      projected_amount: string;
-      actual_amount: string;
-    }) => incomeApi.create(budgetId, data),
-    onSuccess: () => {
-      invalidateBudgetData(queryClient, budgetId);
-      setShowAddIncome(false);
-      setNewIncome({ label: '', projected_amount: '0', actual_amount: '0' });
-    },
-  });
 
   // ── Drag-and-drop category reordering ──────
   const reorderMutation = useMutation({
@@ -260,7 +241,7 @@ export function BudgetDetailPage() {
   }
 
   return (
-    <div className="pb-24">
+    <div className="pb-6">
       {/* ── Header ─────────────────────────────── */}
       <div className="mb-6 flex items-center justify-between">
         <div>
@@ -329,70 +310,7 @@ export function BudgetDetailPage() {
       )}
 
       {/* ── Income section ─────────────────────── */}
-      <div className="mb-4">
-        <div className="mb-2 flex items-center justify-between">
-          <button
-            onClick={() => setShowAddIncome(!showAddIncome)}
-            className="text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300"
-          >
-            {t('detail.page.addIncome')}
-          </button>
-        </div>
-        {showAddIncome && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              addIncomeMutation.mutate(newIncome);
-            }}
-            className="mb-4 flex gap-2 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800"
-          >
-            <input
-              type="text"
-              value={newIncome.label}
-              onChange={(e) =>
-                setNewIncome({ ...newIncome, label: e.target.value })
-              }
-              placeholder={t('detail.page.incomeLabelPlaceholder')}
-              required
-              className={`flex-1 ${fieldInputCompactClass}`}
-            />
-            <input
-              type="number"
-              value={newIncome.projected_amount}
-              onChange={(e) =>
-                setNewIncome({
-                  ...newIncome,
-                  projected_amount: e.target.value,
-                })
-              }
-              placeholder="SOLL"
-              step="0.01"
-              className={`w-24 ${fieldInputCompactClass}`}
-            />
-            <input
-              type="number"
-              value={newIncome.actual_amount}
-              onChange={(e) =>
-                setNewIncome({
-                  ...newIncome,
-                  actual_amount: e.target.value,
-                })
-              }
-              placeholder="IST"
-              step="0.01"
-              className={`w-24 ${fieldInputCompactClass}`}
-            />
-            <button
-              type="submit"
-              disabled={addIncomeMutation.isPending}
-              className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-            >
-              {t('detail.page.add')}
-            </button>
-          </form>
-        )}
-        <IncomeTable budgetId={budgetId} incomes={budget.incomes} />
-      </div>
+      <IncomeTable budgetId={budgetId} incomes={budget.incomes} />
 
       {/* ── Categories ─────────────────────────── */}
       <div className="mb-4">

@@ -48,7 +48,6 @@ const detail = {
     deleteTooltip: 'Kategorie löschen',
     itemPlaceholder: 'Name des Postens',
     label: 'Bezeichnung',
-    diff: 'Diff',
     empty: 'Keine Posten in dieser Kategorie.',
     subtotal: 'Zwischensumme',
   },
