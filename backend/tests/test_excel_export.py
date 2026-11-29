@@ -308,8 +308,9 @@ class TestBuildBudgetExcel:
         bid = _create_budget_with_data(client, auth_headers)
         from app.models.budget import Budget
 
-        # Add a third category (idx 2 → left block), so the left block
-        # holds Wohnen (idx 0) AND Transport (idx 2).
+        # Add a third category (Versicherung, 1 item). With three small
+        # categories the blocks pack left-to-right: everything fits in
+        # the left block, so all tables stack in column B.
         r = client.post(
             f"/api/budgets/{bid}/categories",
             json={"name": "Versicherung", "sort_order": 2},
@@ -328,22 +329,21 @@ class TestBuildBudgetExcel:
         wb = load_workbook(BytesIO(xlsx))
         ws = wb["BUDGET"]
 
-        # Left block: Wohnen rows 12-15, blank row 16, Transport 17-20
-        # (header 17, Hausrat 18, Zwischensumme 19)... Versicherung has
-        # sort_order 2 → idx 2 → LEFT block; Transport (idx 1) → right.
-        # Left: Wohnen (12-15), blank 16, Versicherung (17-19).
+        # Left block: Wohnen rows 12-15 (header 12, Miete 13, Strom 14,
+        # Zwischensumme 15), blank row 16, Transport 17-19, blank 20,
+        # Versicherung 21-23.
         assert ws["B16"].value is None  # the separator row
-        assert ws["B17"].value == "VERSICHERUNG"
-        assert ws["B18"].value == "Hausrat"
+        assert ws["B17"].value == "TRANSPORT"
+        assert ws["B18"].value == "Benzin"
         assert ws["B19"].value == "Zwischensumme"
+        assert ws["B21"].value == "VERSICHERUNG"
+        assert ws["B22"].value == "Hausrat"
+        assert ws["B23"].value == "Zwischensumme"
 
-        # Left block is now taller: 4 + 1 separator + 3 = 8 rows →
-        # last_cat_row = 19, totals at 20/22/24.
-        assert ws["G20"].value == "SOLL GESAMTKOSTEN"
-        # The grand total sums exactly the "Zwischensumme" cells (left
-        # block: Wohnen at 15, Versicherung at 19; right: Transport at
-        # 14) — a range over the blocks would double-count item rows.
-        assert str(ws["J20"].value) == "=SUM(C15,C19,H14)"
+        # Left block holds everything: last_cat_row = 23, totals at
+        # 24/26/28, and the grand total sums only the left subtotals.
+        assert ws["G24"].value == "SOLL GESAMTKOSTEN"
+        assert str(ws["J24"].value) == "=SUM(C15,C19,C23)"
 
     def test_excel_per_row_and_subtotal_difference(
         self, client, auth_headers, db_session
@@ -385,24 +385,23 @@ class TestBuildBudgetExcel:
         wb = load_workbook(BytesIO(xlsx))
         ws = wb["BUDGET"]
 
-        # Income values: SOLL at E4/E5, IST at E9/E10 (one row lower than the
-        # template so the importer's SOLL read window doesn't collide).
+        # Income values: SOLL at E4/E5, IST at E8/E9 (IST block mirrors
+        # the SOLL block one blank row below).
         assert ws["E4"].value == 2500.0
         assert ws["E5"].value == 300.0
-        assert ws["E9"].value == 2600.0
-        assert ws["E10"].value == 450.0
+        assert ws["E8"].value == 2600.0
+        assert ws["E9"].value == 450.0
 
-        # Totals row: the taller category block ends the categories; the
-        # totals are the G/J rows directly below. With Wohnen (left: Miete,
-        # Strom -> rows 12-15) and Transport (right: Benzin -> rows 12-14)
-        # the left block is taller -> last_cat_row = 15, totals at 16/18/20.
-        assert ws["G16"].value == "SOLL GESAMTKOSTEN"
-        assert ws["G18"].value == "IST GESAMTKOSTEN"
-        assert ws["G20"].value == "GESAMTUNTERSCHIED"
-        # Subtotal-cell references (Wohnen subtotal C15, Transport H14)
-        assert str(ws["J16"].value) == "=SUM(C15,H14)"
-        assert str(ws["J18"].value) == "=SUM(D15,I14)"
-        assert str(ws["J20"].value) == "=J16-J18"
+        # Two small categories pack into the left block: Wohnen rows
+        # 12-15 (Zwischensumme 15), blank 16, Transport 17-19
+        # (Zwischensumme 19) → last_cat_row = 19, totals at 20/22/24.
+        assert ws["G20"].value == "SOLL GESAMTKOSTEN"
+        assert ws["G22"].value == "IST GESAMTKOSTEN"
+        assert ws["G24"].value == "GESAMTUNTERSCHIED"
+        # Subtotal-cell references (Wohnen subtotal C15, Transport C19)
+        assert str(ws["J20"].value) == "=SUM(C15,C19)"
+        assert str(ws["J22"].value) == "=SUM(D15,D19)"
+        assert str(ws["J24"].value) == "=J20-J22"
 
     def test_excel_chart_sheet_and_recalc_flags(
         self, client, auth_headers, db_session
@@ -476,10 +475,10 @@ class TestBuildBudgetExcel:
         assert ws["C5"].value == "Extra"
         assert ws["E4"].value == 3200.0
         assert ws["E5"].value == 250.0
-        assert ws["C9"].value == "Gehalt"
-        assert ws["C10"].value == "Extra"
-        assert ws["E9"].value == 3245.5
-        assert ws["E10"].value == 180.0
+        assert ws["C8"].value == "Gehalt"
+        assert ws["C9"].value == "Extra"
+        assert ws["E8"].value == 3245.5
+        assert ws["E9"].value == 180.0
 
     def test_excel_evaluated_totals_match_subtotals(
         self, client, auth_headers, db_session, tmp_path
@@ -530,6 +529,126 @@ class TestBuildBudgetExcel:
         assert _csv_value(rows, "SOLL BALANCE") == 1670.0        # 2800 - 1130
         assert _csv_value(rows, "IST BALANCE") == 1960.0         # 3050 - 1090
         assert _csv_value(rows, "UNTERSCHIED") == 290.0          # 1960 - 1670
+
+    def test_excel_hides_empty_categories(self, client, auth_headers, db_session):
+        """Categories without items are not exported.
+
+        A dash-only table (header + "Zwischensumme") adds nothing to the
+        document, so categories without items are skipped. The JSON
+        backup remains the lossless full-structure path.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+        # Add an empty category between the two existing ones.
+        client.post(
+            f"/api/budgets/{bid}/categories",
+            json={"name": "Versicherung", "sort_order": 1},
+            headers=auth_headers,
+        )
+
+        from app.models.budget import Budget
+
+        budget = db_session.get(Budget, bid)
+        wb = load_workbook(BytesIO(build_budget_excel(budget, db_session)))
+        ws = wb["BUDGET"]
+
+        values = {
+            str(cell.value)
+            for row in ws.iter_rows()
+            for cell in row
+            if cell.value is not None
+        }
+        assert "VERSICHERUNG" not in values
+        # The categories with items are still there, packed into the
+        # left block (small budget → right block stays empty).
+        assert "WOHNEN" in values
+        assert "TRANSPORT" in values
+
+    def test_excel_blocks_pack_left_to_right(
+        self, client, auth_headers, db_session
+    ):
+        """Blocks fill left-to-right in display order, not alternating.
+
+        The left block takes categories until it holds about half the
+        total row height; only then does the right block start.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+        # Two more categories: Versicherung with 8 and Freizeit with 9
+        # items → counts [4, 3, 10, 11], total 32 rows (incl. 3
+        # separators) > LEFT_ONLY_MAX_ROWS → the left block takes the
+        # first three (17 + 2 separator rows ≥ half), the right block
+        # starts with Freizeit.
+        for name, items in (("Versicherung", 8), ("Freizeit", 9)):
+            r = client.post(
+                f"/api/budgets/{bid}/categories",
+                json={"name": name, "sort_order": 2 if name == "Versicherung" else 3},
+                headers=auth_headers,
+            )
+            cat_id = r.json()["id"]
+            for i in range(items):
+                client.post(
+                    f"/api/categories/{cat_id}/items",
+                    json={
+                        "label": f"{name} Post {i}",
+                        "projected_cost": "10",
+                        "actual_cost": "10",
+                    },
+                    headers=auth_headers,
+                )
+
+        from app.models.budget import Budget
+
+        budget = db_session.get(Budget, bid)
+        wb = load_workbook(BytesIO(build_budget_excel(budget, db_session)))
+        ws = wb["BUDGET"]
+
+        col_b = [ws.cell(row=r, column=2).value for r in range(12, ws.max_row + 1)]
+        col_g = [ws.cell(row=r, column=7).value for r in range(12, ws.max_row + 1)]
+        # Left block: Wohnen, Transport, Versicherung (display order).
+        assert "WOHNEN" in col_b
+        assert "TRANSPORT" in col_b
+        assert "VERSICHERUNG" in col_b
+        # Right block starts only after the left reached half the height
+        # and holds the remaining category, in display order.
+        assert "FREIZEIT" in col_g
+        assert "FREIZEIT" not in col_b
+        # No alternation: Freizeit (created last) must not appear in the
+        # left block, Versicherung must not appear in the right block.
+        assert "VERSICHERUNG" not in col_g
+
+    def test_export_uses_brand_table_borders(self, client, auth_headers, db_session):
+        """Every table shares the brand border family.
+
+        Income blocks, category tables, balance boxes, and totals boxes
+        all use the thin brand-200 border (the unified export styling).
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+        from app.models.budget import Budget
+
+        budget = db_session.get(Budget, bid)
+        wb = load_workbook(BytesIO(build_budget_excel(budget, db_session)))
+        ws = wb["BUDGET"]
+
+        def is_brand_border(cell) -> bool:
+            for side in (cell.border.left, cell.border.right,
+                         cell.border.top, cell.border.bottom):
+                if side.style != "thin":
+                    return False
+                color = side.color.rgb if side.color else ""
+                if not str(color).endswith("F5CDBD"):
+                    return False
+            return True
+
+        # Income block (SOLL label cell + first income value cell)
+        assert is_brand_border(ws["B4"])
+        assert is_brand_border(ws["E4"])
+        # Category table (header + first item row)
+        assert is_brand_border(ws["B12"])
+        assert is_brand_border(ws["C13"])
+        # Balance box (label + value) and totals box
+        assert is_brand_border(ws["G4"])
+        assert is_brand_border(ws["J4"])
+        assert is_brand_border(ws["G20"])
+        assert is_brand_border(ws["J20"])
 
 
 def _csv_value(rows: list[list[str]], label: str) -> float:

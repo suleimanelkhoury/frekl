@@ -307,11 +307,19 @@ def _parse_income_from_template(
     income_map: dict[str, IncomeDraft] = {}
 
     def read_rows(start_row: int, *, field: str) -> None:
-        """Read up to 5 income rows starting at start_row into income_map."""
+        """Read income rows starting at start_row into income_map.
+
+        The block ends at its "Monatliches Gsmt.einkommen" total row —
+        reading stops there so the window can never reach the following
+        section's labels (e.g. the IST block sitting directly below the
+        SOLL block with one blank row in between).
+        """
         for r in range(start_row, min(start_row + 5, (ws.max_row or 0) + 1)):  # type: ignore[attr-defined]
             label = _clean_label(ws.cell(row=r, column=label_col).value)  # type: ignore[attr-defined]
-            if not label or _is_subtotal(label) or _is_skip_label(label):
+            if not label or _is_skip_label(label):
                 continue
+            if _is_subtotal(label):
+                break
             if not _is_income_label(label):
                 continue
             amount = _to_decimal(ws.cell(row=r, column=value_col).value)  # type: ignore[attr-defined]

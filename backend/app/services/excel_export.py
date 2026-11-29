@@ -9,14 +9,21 @@ Template layout:
 
   - B2:        budget title, e.g. "OKTOBER 2026 BUDGET" (IBM Plex Sans 22pt,
                medium bottom border)
-  - Income:    "SOLL MONATLICHES EINKOMMEN" (B4:C4, merged B4:B6, label C),
+  - Income:    "SOLL MONATLICHES EINKOMMEN" (B4, merged B4:B6, label C),
                labels C4/C5, values E4/E5, "Monatliches Gsmt.einkommen" (C6,
                merged C6:D6) + SUM in E6 (gray fill)
-               IST block: B8 (merged B8:B10), labels C9/C10, E9/E10, E11 SUM
-  - Balance:   merged labels in G4:I5, G6:I7, G8:I9 with thin borders, values
-               J4:J5, J6:J7, J8:J9 (gray fill, bold) referencing the totals
+               IST block: B8 (merged B8:B10), labels C8/C9, E8/E9, E10 SUM
+               (one blank row between the blocks and before the category
+               section; both blocks framed with the brand table border)
+  - Balance:   merged labels in G4:I5, G6:I7, G8:I9 with the brand table
+               border, values J4:J5, J6:J7, J8:J9 (gray fill, bold)
+               referencing the totals
   - Categories: rows from 12, two side-by-side blocks as real Excel
-                tables (one blank row between consecutive categories):
+                tables (one blank row between consecutive categories).
+                Categories without items are skipped (a dash-only table
+                adds nothing); blocks are packed left to right in display
+                order - small budgets fill the left column only and the
+                right side stays free for the balance/totals boxes:
                Left:  label=B, SOLL=C, IST=D, diff=E
                Right: label=G, SOLL=H, IST=I, diff=J
                Each category is its own named table (Housing, Entertainment,
@@ -26,8 +33,9 @@ Template layout:
                borders (#91D0D4) — matching the original's "Personal monthly
                budget" table style.
   - Totals:    "SOLL GESAMTKOSTEN" / "IST GESAMTKOSTEN" /
-               "GESAMTUNTERSCHIED" in merged G/I rows, J values (bold, gray
-               fill) directly below the last category.
+               "GESAMTUNTERSCHIED" in merged G/I rows (brand table
+               border), J values (bold, gray fill) directly below the
+               last category.
   - DIAGRAMME: a second sheet mirroring the original's chart sheet, linking
                the first few item rows' IST values per category.
 
@@ -45,8 +53,11 @@ from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.drawing.image import Image as XLImage
+from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
+from openpyxl.drawing.xdr import XDRPositiveSize2D
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.utils.units import pixels_to_EMU
 from openpyxl.worksheet.worksheet import Worksheet
 from openpyxl.worksheet.properties import PageSetupProperties
 from sqlalchemy import select
@@ -105,12 +116,6 @@ THIN_BRAND = Side(style="thin", color=BRAND_BORDER)
 TABLE_BORDER = Border(
     left=THIN_BRAND, right=THIN_BRAND, top=THIN_BRAND, bottom=THIN_BRAND
 )
-SIMPLE_BORDER = Border(
-    left=Side(style="thin"),
-    right=Side(style="thin"),
-    top=Side(style="thin"),
-    bottom=Side(style="thin"),
-)
 TITLE_BORDER = Border(bottom=Side(style="medium", color=BRAND_600))
 TOTAL_TOP_BORDER = Border(top=Side(style="double", color=BRAND_ACCENT))
 
@@ -136,6 +141,15 @@ COLUMN_WIDTHS = {
     "K": 2.71,   # right spacer
 }
 
+# Pixel positions derived from COLUMN_WIDTHS (width units ≈ 7 px/char
+# + 5 px padding, the workbook default font's metric) — used to place
+# the logo flush with the right end of the content.
+COLUMN_PX = {letter: round(width * 7) + 5 for letter, width in COLUMN_WIDTHS.items()}
+# Left edge of column I, right edge of column J (where the balance
+# boxes and totals end).
+LOGO_ANCHOR_LEFT_PX = sum(COLUMN_PX[letter] for letter in "ABCDEFGH")
+LOGO_RIGHT_EDGE_PX = sum(COLUMN_PX[letter] for letter in "ABCDEFGHIJ")
+
 # English table names used by the template for the category tables
 TABLE_NAMES = [
     "Housing",
@@ -153,7 +167,8 @@ TABLE_NAMES = [
 ]
 
 
-# Income rows have stunted height in the template
+# Income rows have stunted height in the template (the page-fill
+# stretch may raise them up to MAX_INCOME_ROW_HEIGHT_PT)
 INCOME_ROW_HEIGHT = 13.5
 TITLE_ROW_HEIGHT = 29.25
 
@@ -169,6 +184,28 @@ def _euro(value: Decimal) -> float:
 # unlike cell text rendered with fallback fonts.
 LOGO_PATH = Path(__file__).parent / "assets" / "frekl-corner.png"
 
+# ── A4 page geometry (points; margins in inches as set in _setup_a4) ──
+A4_WIDTH_PT = 595.3
+A4_HEIGHT_PT = 841.89
+PAGE_MARGIN_LR_IN = 0.5
+PAGE_MARGIN_TB_IN = 0.75
+
+# Explicit base row height for every row. Setting heights explicitly
+# (instead of leaving them to the viewer's default) makes Excel and
+# LibreOffice render the sheet identically — and makes the page-fill
+# computation below deterministic.
+BASE_ROW_HEIGHT_PT = 15.0
+# Caps for the page-fill stretch, per section: category/totals rows may
+# grow to at most 2.4x the base height (income rows to double their
+# stunted template height), so very small budgets stay readable
+# instead of being absurdly stretched.
+MAX_ROW_HEIGHT_PT = 36.0
+MAX_INCOME_ROW_HEIGHT_PT = 2 * INCOME_ROW_HEIGHT
+# Target a hair under the full printable height when stretching, so
+# rounding differences between viewers can never spill a row onto a
+# second page.
+HEIGHT_FILL_TARGET = 0.97
+
 
 def _setup_a4(ws: Worksheet) -> None:
     """Print setup: A4, portrait, scaled to exactly one page wide (any
@@ -180,23 +217,96 @@ def _setup_a4(ws: Worksheet) -> None:
     ws.page_setup.fitToHeight = 0  # 0 = as many pages tall as needed
     ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
     # Narrow-ish margins so the fit-to-width scaling stays readable
-    ws.page_margins.left = 0.5
-    ws.page_margins.right = 0.5
-    ws.page_margins.top = 0.75
-    ws.page_margins.bottom = 0.75
+    ws.page_margins.left = PAGE_MARGIN_LR_IN
+    ws.page_margins.right = PAGE_MARGIN_LR_IN
+    ws.page_margins.top = PAGE_MARGIN_TB_IN
+    ws.page_margins.bottom = PAGE_MARGIN_TB_IN
+
+
+def _fill_page_vertically(ws: Worksheet, last_row: int) -> None:
+    """Stretch rows so the sheet fills the A4 page height.
+
+    ``fitToWidth`` derives the print scale from the content *width*
+    (~68% for the two-block layout) — short budgets render at that
+    scale and would leave the lower half of the page empty. This
+    water-fills the slack over the income and category/totals rows
+    (each capped at double its base height), so the printed document
+    fills the page without touching column widths, fonts, or any cell
+    values the import parser reads (row heights and alignment are
+    cosmetic).
+
+    Long budgets whose base height already fills the page are left
+    untouched; they simply flow onto further pages (fitToHeight=0).
+    """
+    content_width_pt = sum(COLUMN_PX.values()) * 0.75
+    printable_width_pt = A4_WIDTH_PT - 2 * PAGE_MARGIN_LR_IN * 72
+    scale = min(1.0, printable_width_pt / content_width_pt)
+    printable_height_pt = A4_HEIGHT_PT - 2 * PAGE_MARGIN_TB_IN * 72
+    target_height_pt = printable_height_pt * HEIGHT_FILL_TARGET / scale
+
+    # Deterministic base heights for every row first (viewers would
+    # otherwise apply their own default row height).
+    current_height = 0.0
+    for row in range(1, last_row + 1):
+        height = ws.row_dimensions[row].height or BASE_ROW_HEIGHT_PT
+        ws.row_dimensions[row].height = height
+        current_height += height
+
+    # (row, cap) pairs that may be stretched: the income section rows
+    # and everything from the category section down.
+    stretchable = [
+        (row, MAX_INCOME_ROW_HEIGHT_PT)
+        for row in range(SOLL_INCOME_HEADER_ROW, CATEGORY_START_ROW)
+    ] + [
+        (row, MAX_ROW_HEIGHT_PT) for row in range(CATEGORY_START_ROW, last_row + 1)
+    ]
+
+    # Water-fill: raise all uncapped rows together until the slack is
+    # used up or every row has reached its cap.
+    slack = target_height_pt - current_height
+    uncapped = stretchable
+    while slack > 0.01 and uncapped:
+        share = slack / len(uncapped)
+        still_uncapped = []
+        for row, cap in uncapped:
+            height = ws.row_dimensions[row].height
+            new_height = min(height + share, cap)
+            ws.row_dimensions[row].height = new_height
+            slack -= new_height - height
+            if new_height < cap - 0.01:
+                still_uncapped.append((row, cap))
+        uncapped = still_uncapped
 
 
 def _add_logo(ws: Worksheet) -> None:
     """Place the frekl. brand corner (pig + wordmark) at the sheet's
-    top right (I2 — starts at the title row so it lines up with the
-    page title, and ends flush inside the used range). Images float
-    over cells, so the import layout is untouched — and a picture can
-    never overflow the sheet's borders the way cell text with fallback
-    fonts can."""
+    top right: the image's right edge is flush with the right edge of
+    the last content column (J — where the balance boxes and totals
+    end), mirroring the title's inset from the left edge (A spacer;
+    the K spacer plays the same role on the right). Images float over
+    cells, so the import layout is untouched — and a picture can never
+    overflow the sheet's borders the way cell text with fallback fonts
+    can."""
     logo = XLImage(str(LOGO_PATH))
     logo.width = 158
     logo.height = 64
-    ws.add_image(logo, "I2")
+    # One-cell anchor with a pixel offset: anchoring at I2 with the
+    # offset computed from the column widths puts the image's right
+    # edge exactly on column J's right edge.
+    offset_px = LOGO_RIGHT_EDGE_PX - logo.width - LOGO_ANCHOR_LEFT_PX
+    marker = AnchorMarker(
+        col=8,  # column I
+        colOff=pixels_to_EMU(offset_px),
+        row=1,  # row 2
+        rowOff=0,
+    )
+    logo.anchor = OneCellAnchor(
+        _from=marker,
+        ext=XDRPositiveSize2D(
+            pixels_to_EMU(logo.width), pixels_to_EMU(logo.height)
+        ),
+    )
+    ws.add_image(logo)
 
 
 def _diff_font(soll: Decimal, ist: Decimal, *, bold: bool) -> Font:
@@ -222,6 +332,7 @@ def _write_number(
     """Write a decimal amount as a number with the template Euro format."""
     cell = ws.cell(row=row, column=col, value=_euro(value))
     cell.number_format = EURO_NUMBER_FORMAT
+    cell.alignment = Alignment(vertical="center")
 
 
 def _write_formula(
@@ -232,6 +343,7 @@ def _write_formula(
     cell.number_format = EURO_NUMBER_FORMAT
     cell.font = FONT_BOLD
     cell.fill = TOTAL_FILL
+    cell.alignment = Alignment(vertical="center")
 
 
 def _set_worksheet_widths(ws: Worksheet) -> None:
@@ -244,9 +356,43 @@ def _category_groups(budget: Budget) -> list[tuple[Category, list]]:
     """Return (category, [items]) pairs in deterministic display order.
 
     Categories come back sorted by ``sort_order`` (then id); items in id order.
-    Empty categories are included (with an empty list) so they are not lost.
+    Empty categories are included (with an empty list); the export filters
+    them out (a dash-only table adds nothing to the document).
     """
     return [(cat, list(cat.items)) for cat in display_ordered_categories(budget)]
+
+
+# A left column of up to this many rows can fill the whole A4 page on
+# its own (the page-fill stretch caps rows at MAX_ROW_HEIGHT_PT) —
+# smaller budgets keep everything in the left block and leave the right
+# side to the balance/totals boxes.
+LEFT_ONLY_MAX_ROWS = 30
+
+
+def _distribute_blocks(
+    groups: list[tuple[Category, list]],
+) -> tuple[list, list]:
+    """Pack categories into the two side-by-side blocks, left to right.
+
+    Categories keep their display order: the left block takes them
+    until it holds about half the total row height, and only then does
+    the right block start. Small budgets therefore fill the left column
+    and leave the right side empty (the balance/totals boxes live
+    there), while large budgets get two roughly equal columns that read
+    top-to-bottom, left column first.
+    """
+    if not groups:
+        return [], []
+    counts = [2 + len(items) for _, items in groups]
+    total = sum(counts) + len(groups) - 1  # + blank separator rows
+    if total <= LEFT_ONLY_MAX_ROWS:
+        return groups, []
+    acc = 0
+    for index, count in enumerate(counts):
+        acc += count
+        if acc >= total / 2:
+            return groups[: index + 1], groups[index + 1 :]
+    return groups, []
 
 
 def _set_row_height(ws: Worksheet, rows: range) -> None:
@@ -270,10 +416,12 @@ def _merge_and_center(
 
 
 def _style_balance_boxes(ws: Worksheet, rows: list[int]) -> None:
-    """Add thin borders + center alignment to the balance label boxes."""
+    """Add the brand table border + center alignment to the balance and
+    totals boxes (G..J over the given rows) — same border family as the
+    category tables and the income blocks."""
     for r in rows:
         for col in range(7, 11):  # G..J
-            ws.cell(row=r, column=col).border = SIMPLE_BORDER
+            ws.cell(row=r, column=col).border = TABLE_BORDER
             ws.cell(row=r, column=col).alignment = Alignment(
                 horizontal="center", vertical="center", wrap_text=True
             )
@@ -294,9 +442,8 @@ def _write_income_block(
     the row labels sit at ``label_start`` (merged across C:D, right
     aligned) with their amount in column E, and the block ends with the
     merged "Monatliches Gsmt.einkommen" total row + its SUM formula.
-    The SOLL block's labels start at its header row; the IST block's
-    start one row below so the importer's SOLL read window never
-    reaches the IST block.
+    The block is framed with the same brand table borders as the
+    category tables, so the income section reads as a table too.
     """
     _merge_and_center(
         ws, f"B{header_row}:B{header_row + 2}", header_label, FONT_SECTION
@@ -307,7 +454,9 @@ def _write_income_block(
         _write_number(ws, row, 5, amount(inc))
         # Merge the label across C:D like the template
         ws.merge_cells(f"C{row}:D{row}")
-        ws.cell(row=row, column=3).alignment = Alignment(horizontal="right")
+        ws.cell(row=row, column=3).alignment = Alignment(
+            horizontal="right", vertical="center"
+        )
     total_row = label_start + 2
     _merge_and_center(
         ws,
@@ -316,6 +465,12 @@ def _write_income_block(
         FONT_BOLD,
     )
     _write_formula(ws, total_row, 5, f"=SUM(E{label_start}:E{label_start + 1})")
+
+    # Frame the block with the brand table border (B..E over the three
+    # rows; borders on merged members render as the merge's outline).
+    for row in range(header_row, header_row + 3):
+        for col in range(2, 6):
+            ws.cell(row=row, column=col).border = TABLE_BORDER
 
 
 def _write_income_section(
@@ -357,12 +512,17 @@ def _write_income_section(
         amount=lambda inc: inc.projected_amount,
     )
 
-    # ── IST block (labels one row lower than the template) ──
-    ist_label_start = IST_INCOME_HEADER_ROW + 1
+    # ── IST block ─────────────────────────────
+    # Mirrors the SOLL block exactly: header row 8, labels 8-9, total
+    # 10 — separated from SOLL by the blank row 7 and from the category
+    # section by the blank row 11. The importer's income parser stops
+    # at each block's "Monatliches Gsmt.einkommen" total row, so the
+    # SOLL read window can never reach the IST labels.
+    ist_label_start = IST_INCOME_HEADER_ROW
     _write_income_block(
         ws,
         header_label="IST MONATLICHES EINKOMMEN",
-        header_row=IST_INCOME_HEADER_ROW,
+        header_row=ist_label_start,
         label_start=ist_label_start,
         income_rows=income_rows,
         amount=lambda inc: inc.actual_amount,
@@ -466,6 +626,7 @@ def _write_category_block(
             diff.number_format = EURO_NUMBER_FORMAT
             diff.font = _diff_font(soll, ist, bold=bold)
             diff.border = TABLE_BORDER
+            diff.alignment = Alignment(vertical="center")
 
         for idx, item in enumerate(items):
             soll = item.projected_cost or Decimal("0")
@@ -473,6 +634,7 @@ def _write_category_block(
             label_cell = ws.cell(row=row, column=label_col, value=item.label)
             label_cell.font = FONT_BODY
             label_cell.border = TABLE_BORDER
+            label_cell.alignment = Alignment(vertical="center")
             _write_number(ws, row, soll_col, soll)
             ws.cell(row=row, column=soll_col).border = TABLE_BORDER
             _write_number(ws, row, ist_col, ist)
@@ -489,6 +651,7 @@ def _write_category_block(
         cell = ws.cell(row=row, column=label_col, value=SUBTOTAL_LABEL)
         cell.font = FONT_BOLD
         cell.border = TABLE_BORDER
+        cell.alignment = Alignment(vertical="center")
         if items:
             _write_formula(
                 ws, row, soll_col,
@@ -596,15 +759,16 @@ def build_budget_excel(
 
     # ── Distribute categories across the two blocks first (so we can compute
     #    the totals rows before writing the income balance formulas). ────────
-    groups = _category_groups(loaded)
-    left_block: list = []
-    right_block: list = []
-    for idx, (cat, items) in enumerate(groups):
-        # Empty categories go to the left block so they are not lost.
-        if not items or idx % 2 == 0:
-            left_block.append((cat, items))
-        else:
-            right_block.append((cat, items))
+    # Categories without items are skipped: a header + "Zwischensumme"
+    # table full of dashes adds nothing to the document, and re-imports
+    # reproduce every category that actually has data. (The JSON backup
+    # remains the lossless full-structure path.)
+    groups = [
+        (cat, items)
+        for cat, items in _category_groups(loaded)
+        if items
+    ]
+    left_block, right_block = _distribute_blocks(groups)
 
     # Totals sit directly below the taller of the two category blocks.
     last_cat_row = (
@@ -671,7 +835,9 @@ def build_budget_excel(
         )
         ws[f"J{row}"].fill = TOTAL_FILL
         ws[f"J{row}"].number_format = EURO_NUMBER_FORMAT
-        _style_balance_boxes(ws, [row])
+        # Both rows of the merged box carry the border, so the outline
+        # wraps the full box height.
+        _style_balance_boxes(ws, [row, row + 1])
 
     # ── DIAGRAMME sheet (Excel only — the PDF export converts the
     #    BUDGET sheet alone) ───────────────────
@@ -680,6 +846,15 @@ def build_budget_excel(
 
     # ── frekl. logo (top right, floating over free columns) ──
     _add_logo(ws)
+
+    # ── Page composition ──────────────────────
+    # Pin the print area to the content (A..K incl. the right spacer)
+    # so the fit-to-width scale matches the column widths exactly, and
+    # stretch the rows below the income section so short budgets fill
+    # the page instead of leaving the lower half empty.
+    last_row = total_diff_row + 1
+    ws.print_area = f"A1:K{last_row}"
+    _fill_page_vertically(ws, last_row)
 
     buf = BytesIO()
     wb.save(buf)

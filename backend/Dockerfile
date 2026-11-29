@@ -8,9 +8,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Install system dependencies required by psycopg2 — plus LibreOffice
-# (headless Calc) to convert the Excel export into PDF exports.
+# (headless Calc) to convert the Excel export into PDF exports, and
+# Carlito (metric-compatible with Calibri, the workbook default font)
+# so LibreOffice computes column widths exactly like Excel does.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libpq-dev libreoffice-calc \
+    && apt-get install -y --no-install-recommends \
+        gcc libpq-dev libreoffice-calc fonts-crosextra-carlito \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies first (better layer caching)
