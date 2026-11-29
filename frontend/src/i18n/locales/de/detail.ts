@@ -29,6 +29,11 @@ const detail = {
     categoryNamePlaceholder: 'Name der Kategorie (z. B. Wohnen)',
     noCategories:
       'Noch keine Kategorien. Füge eine Kategorie hinzu, um Ausgaben zu erfassen.',
+    emptyCategoriesHeading: 'Leere Kategorien',
+    suggestedCategoriesHeading: 'Vorschläge',
+    pendingHint: 'Füge die erste Zeile hinzu, um die Kategorie zu erstellen.',
+    categoryNameRequired: 'Bitte gib der Kategorie einen Namen.',
+    discardCategory: 'Verwerfen',
   },
   income: {
     heading: 'Einnahmen',

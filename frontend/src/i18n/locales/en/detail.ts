@@ -25,6 +25,11 @@ const detail = {
     categoryNamePlaceholder: 'Category name (e.g. Housing)',
     noCategories:
       'No categories yet. Add a category to start tracking expenses.',
+    emptyCategoriesHeading: 'Empty categories',
+    suggestedCategoriesHeading: 'Suggestions',
+    pendingHint: 'Add the first row to create the category.',
+    categoryNameRequired: 'Please give the category a name.',
+    discardCategory: 'Discard',
   },
   income: {
     heading: 'Income',

@@ -44,3 +44,22 @@ export function categoryDisplayName(name: string): string {
   }
   return name;
 }
+
+/** One suggestion in the "add category" picker: the German name to
+ * create (stored name) and what the chip shows (display name). */
+export interface KnownCategoryChoice {
+  name: string;
+  display: string;
+}
+
+/** The fixed category vocabulary as picker suggestions — the table's
+ * keys, Title Case, with their display names. */
+export function knownCategoryChoices(): KnownCategoryChoice[] {
+  return Object.keys(CATEGORY_NAME_TRANSLATIONS).map((key) => {
+    const titleCased = key
+      .split(' ')
+      .map((word) => (word ? word[0].toUpperCase() + word.slice(1) : word))
+      .join(' ');
+    return { name: titleCased, display: categoryDisplayName(titleCased) };
+  });
+}
