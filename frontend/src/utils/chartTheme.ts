@@ -40,9 +40,7 @@ export const PIE_COLORS = [
  * and balance) use it, so dashed gray consistently means "plan".
  */
 export const SERIES_COLORS = {
-  Gehalt: '#10b981',
   Income: '#0d9488',
-  Extra: '#f59e0b',
   Expenses: '#9f1239',
   Balance: '#b8492c',
   Invested: '#b8492c',

@@ -36,7 +36,7 @@ const dashboard = {
     deleteTitle: 'Delete budget',
     deleteAriaLabel: 'Delete budget {{title}}',
     labels: {
-      gehalt: 'Gehalt',
+      gehalt: 'Salary',
       extra: 'Extra',
       expenses: 'Expenses',
       balance: 'Balance',

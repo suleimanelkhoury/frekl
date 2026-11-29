@@ -38,7 +38,7 @@ const charts = {
     },
   },
   series: {
-    incomeGehaltExtra: 'Income (Gehalt + Extra)',
+    incomeGehaltExtra: 'Income (Salary + Extra)',
     expensesActual: 'Expenses (actual)',
     expensesPlan: 'Expenses (plan)',
     balanceActual: 'Balance (actual)',
