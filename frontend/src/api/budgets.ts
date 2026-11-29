@@ -127,17 +127,26 @@ export const budgetsApi = {
    * workbook as a PDF (server-side, via LibreOffice).
    *
    * Fetches the binary blob with the auth token attached and triggers
-   * a browser download of it.
+   * a browser download of it. The download filename comes from the
+   * server's Content-Disposition header (budget-<title>.<ext>);
+   * `fallbackTitle` is used when the header isn't readable (e.g. a
+   * backend that doesn't expose it cross-origin).
    */
-  exportBudget: async (id: number, format: 'excel' | 'pdf'): Promise<void> => {
+  exportBudget: async (
+    id: number,
+    format: 'excel' | 'pdf',
+    fallbackTitle?: string,
+  ): Promise<void> => {
     const path =
       format === 'pdf' ? `/budgets/${id}/export/pdf` : `/budgets/${id}/export`;
     const response = await api.get<Blob>(path, {
       responseType: 'blob',
     });
 
-    // Extract the filename from the Content-Disposition header if present.
-    let filename = `budget-${id}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
+    const extension = format === 'pdf' ? 'pdf' : 'xlsx';
+    let filename = `budget-${(fallbackTitle ?? String(id))
+      .replace(/[/\\]/g, '-')
+      .trim()}.${extension}`;
     const disposition = response.headers['content-disposition'];
     if (typeof disposition === 'string') {
       const match = /filename="?([^"]+)"?/.exec(disposition);

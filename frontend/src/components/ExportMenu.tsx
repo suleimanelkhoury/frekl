@@ -70,7 +70,7 @@ export function ExportMenu({
     setPending(format);
     setFailed(false);
     try {
-      await budgetsApi.exportBudget(budgetId, format);
+      await budgetsApi.exportBudget(budgetId, format, budgetTitle);
       setOpen(false);
     } catch {
       // Keep the menu open so the error line inside it is visible.

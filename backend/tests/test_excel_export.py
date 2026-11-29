@@ -326,6 +326,27 @@ class TestExcelExport:
         response = client.get("/api/budgets/1/export")
         assert response.status_code == 401
 
+    def test_export_exposes_content_disposition_via_cors(
+        self, client, auth_headers
+    ):
+        """CORS exposes Content-Disposition so the frontend can read the
+        download filename (budget-<title>.<ext>).
+
+        Without Access-Control-Expose-Headers the browser hides the
+        header from cross-origin JS and the download falls back to
+        "budget-<id>".
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+
+        response = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Origin": "http://localhost:5173"},
+        )
+
+        assert response.status_code == 200
+        exposed = response.headers.get("access-control-expose-headers", "")
+        assert "content-disposition" in exposed.lower()
+
     def test_export_nonexistent(self, client, auth_headers):
         """Exporting a budget that doesn't exist returns 404."""
         response = client.get("/api/budgets/99999/export", headers=auth_headers)

@@ -59,6 +59,11 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Content-Disposition carries the export's download filename
+    # (budget-<title>.xlsx/pdf); without exposing it the browser hides
+    # the header from the frontend and downloads fall back to
+    # "budget-<id>".
+    expose_headers=["Content-Disposition"],
 )
 
 # Rate limiting — brute-force protection for login/register
