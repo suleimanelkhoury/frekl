@@ -39,6 +39,7 @@ import { ChartContainer } from '../components/ChartContainer';
 import { Spinner } from '../components/Spinner';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useHistoryDrillDown } from '../hooks/useHistoryDrillDown';
+import { categoryDisplayName } from '../utils/categoryDisplay';
 import { formatCurrency, formatMonthYear, toNumber } from '../utils/format';
 import { latestBudget } from '../utils/budgets';
 import { queryKeys } from '../utils/queryKeys';
@@ -243,16 +244,30 @@ export function ChartsPage() {
       (c) => toNumber(c.projected) > 0 || toNumber(c.actual) > 0,
     ) ?? [];
 
+  // Chart copies with display labels (the English UI translates the
+  // fixed categories — see categoryDisplay). The stored name stays in
+  // `label`/`storedName`: click handlers and the drill-down modal use
+  // it for lookups and API calls.
+  const displayCategories = activeCategories.map((c) => ({
+    ...c,
+    labelDisplay: categoryDisplayName(c.label),
+  }));
+
   // Prepare data for the pie chart (actual expenses by category)
-  const pieData = activeCategories
-    .map((c) => ({ name: c.label, value: toNumber(c.actual) }))
+  const pieData = displayCategories
+    .map((c) => ({
+      name: c.labelDisplay,
+      storedName: c.label,
+      value: toNumber(c.actual),
+    }))
     .filter((d) => d.value > 0);
 
   // Variance per category: SOLL − IST (positive = under budget,
   // negative = overspent), sorted best-to-worst.
-  const varianceData = activeCategories
+  const varianceData = displayCategories
     .map((c) => ({
       label: c.label,
+      labelDisplay: c.labelDisplay,
       variance: toNumber(c.projected) - toNumber(c.actual),
     }))
     .sort((a, b) => b.variance - a.variance);
@@ -479,12 +494,12 @@ export function ChartsPage() {
               <ChartContainer title={t('charts.charts.expensesByCategory.title')}>
                 <ResponsiveContainer width="100%" height={chartHeight}>
                   <BarChart
-                    data={activeCategories}
+                    data={displayCategories}
                     layout="vertical"
                     margin={vBarMargin(isMobile)}
                   >
                     <XAxis {...numberXAxisProps} />
-                    <YAxis {...categoryYAxisProps('label', isMobile)} />
+                    <YAxis {...categoryYAxisProps('labelDisplay', isMobile)} />
                     <Tooltip {...currencyTooltipProps} />
                     <Legend {...LEGEND_PROPS} />
                     <Bar
@@ -537,7 +552,7 @@ export function ChartsPage() {
                       }
                       fontSize={isMobile ? 10 : 11}
                       onClick={(entry) =>
-                        selectCategory((entry as { name?: string })?.name)
+                        selectCategory((entry as { storedName?: string })?.storedName)
                       }
                       className="cursor-pointer"
                     >
@@ -567,7 +582,7 @@ export function ChartsPage() {
                   >
                     <CartesianGrid {...gridProps} />
                     <XAxis {...numberXAxisProps} />
-                    <YAxis {...categoryYAxisProps('label', isMobile)} />
+                    <YAxis {...categoryYAxisProps('labelDisplay', isMobile)} />
                     <Tooltip {...currencyTooltipProps} />
                     <ReferenceLine x={0} stroke={SERIES_COLORS.Plan} />
                     <Bar

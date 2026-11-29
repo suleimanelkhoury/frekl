@@ -12,6 +12,7 @@ import { categoriesApi, expenseItemsApi } from '../api';
 import { AddRowForm } from './AddRowForm';
 import { invalidateBudgetData } from '../utils/queryKeys';
 import { balanceColor } from '../utils/balance';
+import { categoryDisplayName } from '../utils/categoryDisplay';
 import { formatCurrency, formatDifference, toNumber } from '../utils/format';
 import {
   iconDeleteButtonClass,
@@ -66,7 +67,7 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
       {/* ── Category header ───────────────────── */}
       <div className="flex items-center justify-between border-b border-gray-200 px-5 py-3 dark:border-gray-700">
         <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-          {category.name}
+          {categoryDisplayName(category.name)}
         </h3>
         <div className="flex items-center gap-2">
           <button

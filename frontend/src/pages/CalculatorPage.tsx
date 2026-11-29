@@ -38,6 +38,7 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Spinner } from '../components/Spinner';
 import { evaluateExpression, isOperatorChar } from '../utils/calculator';
 import { latestBudget } from '../utils/budgets';
+import { categoryDisplayName } from '../utils/categoryDisplay';
 import { formatCurrency, formatDateTime, formatDifference, formatRelativeTime, toNumber } from '../utils/format';
 import { balanceColor } from '../utils/balance';
 import { queryKeys, invalidateBudgetData } from '../utils/queryKeys';
@@ -675,7 +676,7 @@ function BudgetOverview({
               id: item.id,
               label: item.label,
               context: t('calculator.deleteDialog.context', {
-                category: category.name,
+                category: categoryDisplayName(category.name),
               }),
             })
           }
@@ -758,14 +759,14 @@ function CategoryOverviewCard({
       }`}
     >
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          {category.name}
+        <h2 className="text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400">
+          {categoryDisplayName(category.name)}
         </h2>
         <button
           type="button"
           onClick={() => onAddRow(category.id)}
           title={t('calculator.category.addRowTitle', {
-            category: category.name,
+            category: categoryDisplayName(category.name),
           })}
           className="rounded-lg bg-brand-50 px-2 py-0.5 text-sm font-semibold leading-5 text-brand-600 hover:bg-brand-100 dark:bg-brand-900/40 dark:text-brand-300 dark:hover:bg-brand-900/60"
         >

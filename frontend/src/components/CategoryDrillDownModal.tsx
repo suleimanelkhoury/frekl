@@ -22,6 +22,7 @@ import { budgetsApi } from '../api';
 import { Modal } from './Modal';
 import { Spinner } from './Spinner';
 import { balanceColor } from '../utils/balance';
+import { categoryDisplayName } from '../utils/categoryDisplay';
 import { formatCurrency, formatMonthShort, toNumber } from '../utils/format';
 import {
   currencyTooltipProps,
@@ -72,7 +73,9 @@ export function CategoryDrillDownModal({
 
   return (
     <Modal
-      title={t('detail.drillDown.title', { name: categoryName })}
+      title={t('detail.drillDown.title', {
+        name: categoryDisplayName(categoryName),
+      })}
       onClose={onClose}
       widthClassName="max-w-2xl"
     >

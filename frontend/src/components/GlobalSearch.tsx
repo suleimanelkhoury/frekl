@@ -22,6 +22,7 @@ import { useNavigate } from 'react-router-dom';
 import { searchApi } from '../api';
 import { useHistoryDrillDown } from '../hooks/useHistoryDrillDown';
 import { SearchIcon, XIcon } from './Icons';
+import { categoryDisplayName } from '../utils/categoryDisplay';
 import { queryKeys } from '../utils/queryKeys';
 import { formatMonthYear } from '../utils/format';
 
@@ -177,7 +178,7 @@ export function GlobalSearch() {
                 onClick={() => goToBudget(hit.budget_id)}
               >
                 <span className="font-medium text-gray-900 dark:text-gray-100">
-                  {hit.label}
+                  {categoryDisplayName(hit.label)}
                 </span>
                 <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">
                   {hit.occurrences}× · {hit.budget_title}

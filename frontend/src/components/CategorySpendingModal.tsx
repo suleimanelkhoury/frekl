@@ -25,6 +25,7 @@ import {
 import { budgetsApi } from '../api';
 import { Modal } from './Modal';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { categoryDisplayName } from '../utils/categoryDisplay';
 import { formatCurrency, formatDifference, toNumber } from '../utils/format';
 import {
   categoryYAxisProps,
@@ -66,20 +67,28 @@ export function CategorySpendingModal({
   // Sorted by current-year amount descending; horizontal layout keeps
   // all category labels visible and unambiguous. In comparison mode,
   // categories from either year are included (missing amounts = 0).
+  // Labels use the category display name (English UI translates the
+  // fixed categories) — display only, nothing is persisted here.
   const chartData = [...(active?.categories ?? [])]
     .sort((a, b) => toNumber(b.total) - toNumber(a.total))
     .map((c) => ({
-      Category: c.name,
+      Category: categoryDisplayName(c.name),
       Spent: toNumber(c.total),
       Prev: 0,
     }));
   if (compare && previous) {
     for (const c of previous.categories) {
-      const existing = chartData.find((d) => d.Category === c.name);
+      const existing = chartData.find(
+        (d) => d.Category === categoryDisplayName(c.name),
+      );
       if (existing) {
         existing.Prev = toNumber(c.total);
       } else {
-        chartData.push({ Category: c.name, Spent: 0, Prev: toNumber(c.total) });
+        chartData.push({
+          Category: categoryDisplayName(c.name),
+          Spent: 0,
+          Prev: toNumber(c.total),
+        });
       }
     }
     // Re-sort by current-year spending so categories that only
