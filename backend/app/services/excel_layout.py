@@ -57,6 +57,32 @@ IST_INCOME_HEADER_ROW = 8
 # First row of the category blocks.
 CATEGORY_START_ROW = 12
 
+# German → English translations for the template's fixed category
+# names. "Fixed for now": categories outside this table are exported
+# as-is — the user's own naming always wins (item labels are never
+# translated). Keys are lowercase; the exporter looks the display name
+# up by the stored category name.
+CATEGORY_NAME_TRANSLATIONS: dict[str, str] = {
+    "wohnen": "Housing",
+    "transport": "Transportation",
+    "essen": "Food",
+    "versicherung": "Insurance",
+    "investitionen": "Investments",
+    "haustiere": "Pets",
+    "geschenke": "Gifts",
+    "persönliche pflege": "Personal Care",
+    "bank konto": "Bank Account",
+    "bankkonto": "Bank Account",
+    "bank": "Bank",
+    "steuer": "Taxes",
+    "steuern": "Taxes",
+    "lebensmittel": "Groceries",
+    "freizeit": "Leisure",
+    "gesundheit": "Health",
+    "spenden": "Donations",
+    "bildung": "Education",
+}
+
 
 @dataclass(frozen=True)
 class ExportLabels:
@@ -81,6 +107,10 @@ class ExportLabels:
     balance_labels: tuple[str, str, str]
     # Grand totals below the category blocks.
     total_labels: tuple[str, str, str]
+    # Display translations for the template's fixed category names
+    # (lowercase stored name → display name); empty for German, where
+    # the user's names are already the canonical ones.
+    category_translations: dict[str, str]
 
 
 GERMAN_LABELS = ExportLabels(
@@ -96,6 +126,7 @@ GERMAN_LABELS = ExportLabels(
         "UNTERSCHIED \n(Ist minus soll)",
     ),
     total_labels=("SOLL GESAMTKOSTEN", "IST GESAMTKOSTEN", "GESAMTUNTERSCHIED"),
+    category_translations={},
 )
 
 ENGLISH_LABELS = ExportLabels(
@@ -111,6 +142,7 @@ ENGLISH_LABELS = ExportLabels(
         "DIFFERENCE \n(Actual minus projected)",
     ),
     total_labels=("TOTAL PROJECTED COSTS", "TOTAL ACTUAL COSTS", "TOTAL DIFFERENCE"),
+    category_translations=CATEGORY_NAME_TRANSLATIONS,
 )
 
 EXPORT_LABELS: dict[str, ExportLabels] = {

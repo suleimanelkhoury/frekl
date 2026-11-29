@@ -577,6 +577,19 @@ def _write_income_section(
     )
 
 
+def _category_header_name(cat: Category, labels: ExportLabels) -> str:
+    """Display name for a category header row.
+
+    The template's fixed categories are translated in the English
+    export ("Wohnen" → "Housing"); everything else keeps the user's
+    name. Title Case in every language — first letter big, the rest
+    small (the ALL-CAPS template style is gone).
+    """
+    translated = labels.category_translations.get(cat.name.strip().lower())
+    name = translated if translated is not None else cat.name
+    return name.title()
+
+
 def _write_category_block(
     ws: Worksheet,
     block: list[tuple[Category, list]],
@@ -590,9 +603,10 @@ def _write_category_block(
     """Write one side-by-side category block as a styled Excel table.
 
     Each category is written as:
-      - header row: UPPERCASE name + the localized sub-headers
-        ("Geschätzte Kosten"/"Estimated Cost", …; dark teal fill, white
-        bold text)
+      - header row: the name in Title Case (fixed categories translated
+        in the English export, e.g. "Wohnen" → "Housing") + the
+        localized sub-headers ("Geschätzte Kosten"/"Estimated Cost", …;
+        dark teal fill, white bold text)
       - banded item rows (light teal on alternate rows) with a per-row
         difference formula
       - a subtotal row ("Zwischensumme"/"Subtotal", double top border)
@@ -611,8 +625,8 @@ def _write_category_block(
     for index, (cat, items) in enumerate(block):
         if index > 0:
             row += 1  # blank separator row between categories
-        # Header row (UPPERCASE like the template)
-        headers = [cat.name.upper(), *labels.category_headers]
+        # Header row (Title Case — see _category_header_name)
+        headers = [_category_header_name(cat, labels), *labels.category_headers]
         for i, header in enumerate(headers):
             cell = ws.cell(row=row, column=label_col + i, value=header)
             cell.font = FONT_WHITE_BOLD

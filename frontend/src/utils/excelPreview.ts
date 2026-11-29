@@ -22,6 +22,22 @@ const KNOWN_CATEGORIES = [
   'Bank',
   'Steuer',
   'Steuern',
+  // English names of the translated fixed categories (English exports
+  // write these; mirrors excel_layout.CATEGORY_NAME_TRANSLATIONS).
+  'Housing',
+  'Transportation',
+  'Food',
+  'Insurance',
+  'Investments',
+  'Pets',
+  'Gifts',
+  'Bank Account',
+  'Taxes',
+  'Groceries',
+  'Leisure',
+  'Health',
+  'Donations',
+  'Education',
 ];
 
 const INCOME_LABELS = new Set([
@@ -137,6 +153,13 @@ function isCategoryHeader(
 ): boolean {
   const lower = label.trim().toLowerCase();
   if (KNOWN_CATEGORY_SET.has(lower)) return true;
+  // Rows carrying the template's sub-header trio in the SOLL column are
+  // category headers — our exports write names in Title Case, so casing
+  // alone can't identify them. (Mirrors the backend's structural check.)
+  if (sollCol >= 0) {
+    const sollVal = String(row[sollCol] ?? '').trim().toLowerCase();
+    if (SUB_HEADER_LABELS.has(sollVal)) return true;
+  }
   // Uppercase labels with no numbers are category headers (WOHNEN, TRANSPORT…).
   // (Mirrors the backend's `_row_has_numbers` check — a row with numeric
   // SOLL/IST values is an expense item, not a category header.)

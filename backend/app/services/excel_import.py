@@ -9,8 +9,11 @@ layout:
   - Income: labels in col C, values in col E, split into SOLL rows (4-5)
             and IST rows (8-9)
 
-Category headers are uppercase (WOHNEN, TRANSPORT, …) and are followed by a
-sub-header row ("Geschätzte Kosten"/"Estimated Cost", "Tatsächl. Kosten"/
+Category headers are known category names ("Wohnen"/"Housing", …) or rows
+that carry the template's sub-header trio in the SOLL column; the original
+template also writes them UPPERCASE (WOHNEN, TRANSPORT, …), which is
+detected as an uppercase label without numbers. Header rows are followed by
+sub-headers ("Geschätzte Kosten"/"Estimated Cost", "Tatsächl. Kosten"/
 "Actual Cost", "Unterschied"/"Difference"). Subtotal rows ("Zwischensumme"/
 "Subtotal", "Monatliches Gsmt.einkommen"/"Total Monthly Income") are
 skipped — the importer tolerates every label language the exporter writes
@@ -43,6 +46,7 @@ from app.services.budget_content import (
     create_budget,
 )
 from app.services.excel_layout import (
+    CATEGORY_NAME_TRANSLATIONS,
     EXPORT_LABELS,
     month_number_from_name,
 )
@@ -50,8 +54,9 @@ from app.models.user import User
 
 # Known category names from the spec — used to detect category header rows.
 # Matching is case-insensitive. These are the *top-level* category headers
-# from the personal budget template (always UPPERCASE in the file).
-# Item-level labels like "Lebensmittel" are NOT here — they're items.
+# from the personal budget template (the original writes them UPPERCASE,
+# our exports in Title Case). Item-level labels like "Lebensmittel" are NOT
+# here — they're items.
 KNOWN_CATEGORIES = {
     "wohnen",
     "transport",
@@ -68,6 +73,11 @@ KNOWN_CATEGORIES = {
     "bank",
     "steuer",
     "steuern",
+    # English names of the translated fixed categories (English exports
+    # write "Housing", "Food", … — see excel_layout's
+    # CATEGORY_NAME_TRANSLATIONS).
+} | {
+    name.lower() for name in CATEGORY_NAME_TRANSLATIONS.values()
 }
 
 # Known income labels (case-insensitive)
@@ -548,11 +558,18 @@ def parse_excel_and_create_budget(
                 continue
 
             # ── Category header ──────────────────
-            # Known category name, OR an uppercase label with no numbers
-            # (the template uses UPPERCASE category names like "WOHNEN").
+            # Known category name, OR a row that carries the template's
+            # sub-header trio in its SOLL column (our exports write the
+            # name in Title Case, so casing alone can't identify the
+            # header row — the sub-headers next to the name can), OR an
+            # uppercase label with no numbers (the original template
+            # uses UPPERCASE names like "WOHNEN").
             # Exclude the budget title and labels containing "BUDGET".
             if label.upper() == budget_title.upper() or "BUDGET" in label.upper():
                 continue
+            is_structural = _is_sub_header(
+                _clean_label(ws.cell(row=r, column=soll_col).value)
+            )
             is_known = _is_category_header(label)
             is_uppercase = (
                 label == label.upper()
@@ -560,7 +577,7 @@ def parse_excel_and_create_budget(
                 and any(c.isalpha() for c in label)
                 and not _row_has_numbers(ws, r, soll_col, ist_col)
             )
-            if is_known or is_uppercase:
+            if is_structural or is_known or is_uppercase:
                 # Avoid duplicate categories across blocks
                 current_category = next(
                     (

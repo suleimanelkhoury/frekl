@@ -132,9 +132,12 @@ class TestExcelExport:
         assert en_ws["B15"].value == "Subtotal"
         assert en_ws["G20"].value == "TOTAL PROJECTED COSTS"
         assert default_ws["B4"].value == "PROJECTED MONTHLY INCOME"
+        # Known categories are translated in the English export; both
+        # languages use Title Case.
+        assert de_ws["B12"].value == "Wohnen"
+        assert en_ws["B12"].value == "Housing"
         # User data is identical in both languages.
         assert de_ws["C4"].value == en_ws["C4"].value == "Einkommen"
-        assert de_ws["B12"].value == en_ws["B12"].value == "WOHNEN"
 
     def test_export_english_roundtrip_reimport(
         self, client, auth_headers, second_auth_headers
@@ -176,16 +179,17 @@ class TestExcelExport:
         assert imported["month"] == 7
         assert imported["year"] == 2026
 
-        # Same content as the source budget.
+        # Same content as the source budget — fixed category names are
+        # translated ("Wohnen" → "Housing"), items keep their labels.
         assert len(imported["incomes"]) == 2
         income_by_label = {i["label"]: i for i in imported["incomes"]}
         assert income_by_label["Einkommen"]["projected_amount"] == "2500.00"
         assert income_by_label["Einkommen"]["actual_amount"] == "2600.00"
         cats_by_name = {c["name"]: c for c in imported["categories"]}
-        assert set(cats_by_name) == {"Wohnen", "Transport"}
-        wohnen_items = {i["label"]: i for i in cats_by_name["Wohnen"]["items"]}
-        assert wohnen_items["Miete"]["projected_cost"] == "900.00"
-        assert wohnen_items["Miete"]["actual_cost"] == "850.00"
+        assert set(cats_by_name) == {"Housing", "Transportation"}
+        housing_items = {i["label"]: i for i in cats_by_name["Housing"]["items"]}
+        assert housing_items["Miete"]["projected_cost"] == "900.00"
+        assert housing_items["Miete"]["actual_cost"] == "850.00"
 
     def test_export_roundtrip_reimport(self, client, auth_headers, second_auth_headers):
         """Exporting a budget then re-importing it preserves all data.
@@ -372,20 +376,20 @@ class TestBuildBudgetExcel:
         assert "IST BALANCE" in balance_texts
         assert "UNTERSCHIED" in balance_texts
 
-        # Category headers present in UPPERCASE form
+        # Category headers present in Title Case (first letter big)
         col_b = [ws.cell(row=r, column=2).value for r in range(1, ws.max_row + 1)]
         headerless_b = [v for v in col_b if v and v != "Zwischensumme"]
         # Categories are distributed across the two blocks; both headers must
         # appear somewhere.
-        assert ("WOHNEN" in headerless_b) or ("WOHNEN" in col_g)
-        assert ("TRANSPORT" in headerless_b) or ("TRANSPORT" in col_g)
+        assert ("Wohnen" in headerless_b) or ("Wohnen" in col_g)
+        assert ("Transport" in headerless_b) or ("Transport" in col_g)
 
         # Item labels present (preserve their original case)
         item_labels = [
             v
             for v in col_b + col_g
             if v
-            and v not in ("Zwischensumme", "WOHNEN", "TRANSPORT")
+            and v not in ("Zwischensumme", "Wohnen", "Transport")
             and not str(v).startswith(("SOLL ", "IST ", "GESAMT", "UNTERSCHIED"))
         ]
         assert "Miete" in item_labels
@@ -433,10 +437,10 @@ class TestBuildBudgetExcel:
         # Zwischensumme 15), blank row 16, Transport 17-19, blank 20,
         # Versicherung 21-23.
         assert ws["B16"].value is None  # the separator row
-        assert ws["B17"].value == "TRANSPORT"
+        assert ws["B17"].value == "Transport"
         assert ws["B18"].value == "Benzin"
         assert ws["B19"].value == "Zwischensumme"
-        assert ws["B21"].value == "VERSICHERUNG"
+        assert ws["B21"].value == "Versicherung"
         assert ws["B22"].value == "Hausrat"
         assert ws["B23"].value == "Zwischensumme"
 
@@ -657,11 +661,11 @@ class TestBuildBudgetExcel:
             for cell in row
             if cell.value is not None
         }
-        assert "VERSICHERUNG" not in values
+        assert "Versicherung" not in values
         # The categories with items are still there, packed into the
         # left block (small budget → right block stays empty).
-        assert "WOHNEN" in values
-        assert "TRANSPORT" in values
+        assert "Wohnen" in values
+        assert "Transport" in values
 
     def test_excel_blocks_pack_left_to_right(
         self, client, auth_headers, db_session
@@ -704,16 +708,16 @@ class TestBuildBudgetExcel:
         col_b = [ws.cell(row=r, column=2).value for r in range(12, ws.max_row + 1)]
         col_g = [ws.cell(row=r, column=7).value for r in range(12, ws.max_row + 1)]
         # Left block: Wohnen, Transport, Versicherung (display order).
-        assert "WOHNEN" in col_b
-        assert "TRANSPORT" in col_b
-        assert "VERSICHERUNG" in col_b
+        assert "Wohnen" in col_b
+        assert "Transport" in col_b
+        assert "Versicherung" in col_b
         # Right block starts only after the left reached half the height
         # and holds the remaining category, in display order.
-        assert "FREIZEIT" in col_g
-        assert "FREIZEIT" not in col_b
+        assert "Freizeit" in col_g
+        assert "Freizeit" not in col_b
         # No alternation: Freizeit (created last) must not appear in the
         # left block, Versicherung must not appear in the right block.
-        assert "VERSICHERUNG" not in col_g
+        assert "Versicherung" not in col_g
 
     def test_export_uses_brand_table_borders(self, client, auth_headers, db_session):
         """Every table shares the brand border family.
@@ -776,7 +780,9 @@ class TestBuildBudgetExcel:
         assert ws["G4"].value == "PROJECTED BALANCE \n(Projected income minus expenses)"
         assert ws["G6"].value == "ACTUAL BALANCE \n(Actual income minus expenses)"
         assert ws["G8"].value == "DIFFERENCE \n(Actual minus projected)"
-        # Category table: sub-headers and subtotal row
+        # Category table: translated name (Wohnen → Housing), Title
+        # Case sub-headers and subtotal row
+        assert ws["B12"].value == "Housing"
         assert ws["C12"].value == "Estimated Cost"
         assert ws["D12"].value == "Actual Cost"
         assert ws["E12"].value == "Difference"
@@ -788,6 +794,101 @@ class TestBuildBudgetExcel:
         # Formulas are untouched by the language.
         assert str(ws["J20"].value) == "=SUM(C15,C19)"
         assert str(ws["J24"].value) == "=J20-J22"
+
+    def test_excel_category_names_title_case(self, client, auth_headers, db_session):
+        """Category headers use Title Case, not ALL CAPS.
+
+        First letter big, the rest small — matching how the app stores
+        and normalizes category names. Unknown user categories keep
+        their name; a stored name in the wrong casing is normalized.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+        # An unknown category stored with odd casing (as if typed that way).
+        r = client.post(
+            f"/api/budgets/{bid}/categories",
+            json={"name": "sonderausgaben", "sort_order": 2},
+            headers=auth_headers,
+        )
+        cat_id = r.json()["id"]
+        client.post(
+            f"/api/categories/{cat_id}/items",
+            json={"label": "Spende", "projected_cost": "25", "actual_cost": "25"},
+            headers=auth_headers,
+        )
+
+        from app.models.budget import Budget
+
+        budget = db_session.get(Budget, bid)
+        wb = load_workbook(BytesIO(build_budget_excel(budget, db_session)))
+        ws = wb["BUDGET"]
+
+        # Known categories: Title Case (no translation in German).
+        assert ws["B12"].value == "Wohnen"
+        assert ws["B17"].value == "Transport"
+        # Unknown category: Title Case normalization, name preserved.
+        assert ws["B21"].value == "Sonderausgaben"
+        # Item labels keep their original case.
+        assert ws["B13"].value == "Miete"
+        assert ws["B22"].value == "Spende"
+
+    def test_export_title_case_roundtrip_unknown_category(
+        self, client, auth_headers, second_auth_headers
+    ):
+        """An unknown Title Case category re-imports with its items.
+
+        The export no longer writes ALL CAPS, so the importer's old
+        casing heuristic can't find unknown category headers — the
+        structural check (sub-header trio in the SOLL column) does.
+        Without it, the category's items would land under the previous
+        category.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+        r = client.post(
+            f"/api/budgets/{bid}/categories",
+            json={"name": "Sonderausgaben", "sort_order": 2},
+            headers=auth_headers,
+        )
+        cat_id = r.json()["id"]
+        client.post(
+            f"/api/categories/{cat_id}/items",
+            json={"label": "Spende", "projected_cost": "25", "actual_cost": "30"},
+            headers=auth_headers,
+        )
+
+        exported = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "de"},
+        )
+        assert exported.status_code == 200
+
+        reimport = client.post(
+            "/api/budgets/import",
+            files={
+                "file": (
+                    "exported.xlsx",
+                    exported.content,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+            headers=second_auth_headers,
+        )
+        assert reimport.status_code == 201
+        imported = client.get(
+            f"/api/budgets/{reimport.json()['budget_id']}",
+            headers=second_auth_headers,
+        ).json()
+
+        cats_by_name = {c["name"]: c for c in imported["categories"]}
+        assert set(cats_by_name) == {"Wohnen", "Transport", "Sonderausgaben"}
+        sonder_items = {
+            i["label"]: i for i in cats_by_name["Sonderausgaben"]["items"]
+        }
+        assert sonder_items["Spende"]["projected_cost"] == "25.00"
+        assert sonder_items["Spende"]["actual_cost"] == "30.00"
+        # The other categories keep their items too.
+        assert {
+            i["label"] for i in cats_by_name["Wohnen"]["items"]
+        } == {"Miete", "Strom"}
 
 
 def _csv_value(rows: list[list[str]], label: str) -> float:
