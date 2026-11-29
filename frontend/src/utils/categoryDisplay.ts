@@ -63,3 +63,25 @@ export function knownCategoryChoices(): KnownCategoryChoice[] {
     return { name: titleCased, display: categoryDisplayName(titleCased) };
   });
 }
+
+/** Known vocabulary suggestions that aren't in the budget yet. The
+ * match is alias-based — stored name AND its display translation, case-
+ * and whitespace-insensitive — so "Bankkonto" also hides the "Bank
+ * Konto" suggestion, and an English-named "Housing" hides "Wohnen"
+ * (both display as "Housing"). */
+export function knownCategorySuggestions(
+  existingNames: string[],
+): KnownCategoryChoice[] {
+  const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, '');
+  const aliases = new Set(
+    existingNames.flatMap((name) => [
+      normalize(name),
+      normalize(categoryDisplayName(name)),
+    ]),
+  );
+  return knownCategoryChoices().filter(
+    (choice) =>
+      !aliases.has(normalize(choice.name)) &&
+      !aliases.has(normalize(choice.display)),
+  );
+}

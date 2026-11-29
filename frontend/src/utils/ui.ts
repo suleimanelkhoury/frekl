@@ -79,6 +79,17 @@ export const tableHeadRowClass =
 export const tableHeadUppercaseClass =
   'text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-500';
 
+/**
+ * Column widths shared by the detail page's tables (income + category
+ * cards): the numeric/action columns are pinned, the label column
+ * takes the remaining space — keeps the two tables' geometry in sync.
+ */
+export const detailTableColumns = {
+  number: 'w-[20%]',
+  diff: 'w-[14%]',
+  actions: 'w-[6%]',
+} as const;
+
 /** Pill badge shell (rounded, small) — DifferenceBadge, TrendBadge. */
 export const badgeShellClass =
   'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium';

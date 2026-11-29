@@ -15,6 +15,7 @@ import { balanceColor } from '../utils/balance';
 import { categoryDisplayName } from '../utils/categoryDisplay';
 import { formatCurrency, formatDifference, toNumber } from '../utils/format';
 import {
+  detailTableColumns,
   iconDeleteButtonClass,
   tableHeadUppercaseClass,
 } from '../utils/ui';
@@ -112,12 +113,20 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
         <table className="w-full min-w-[450px]">
           <thead>
             <tr className={tableHeadUppercaseClass}>
-              {/* Same column labels as the income table (i18n'd). */}
+              {/* Same column labels as the income table (i18n'd); the
+                  widths come from the shared detailTableColumns so both
+                  tables' geometry stays in sync. */}
               <th className="px-5 py-2">{t('detail.category.label')}</th>
-              <th className="w-[20%] px-5 py-2 text-right">{t('detail.income.sollProjected')}</th>
-              <th className="w-[20%] px-5 py-2 text-right">{t('detail.income.istActual')}</th>
-              <th className="w-[14%] px-5 py-2 text-right">{t('detail.income.difference')}</th>
-              <th className="w-[6%] px-5 py-2"></th>
+              <th className={`${detailTableColumns.number} px-5 py-2 text-right`}>
+                {t('detail.income.sollProjected')}
+              </th>
+              <th className={`${detailTableColumns.number} px-5 py-2 text-right`}>
+                {t('detail.income.istActual')}
+              </th>
+              <th className={`${detailTableColumns.diff} px-5 py-2 text-right`}>
+                {t('detail.income.difference')}
+              </th>
+              <th className={`${detailTableColumns.actions} px-5 py-2`}></th>
             </tr>
           </thead>
           <tbody>

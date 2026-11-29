@@ -11,10 +11,11 @@ import { useTranslation } from 'react-i18next';
 import { incomeApi } from '../api';
 import { invalidateBudgetData } from '../utils/queryKeys';
 import {
-  fieldInputCompactClass,
+  detailTableColumns,
   iconDeleteButtonClass,
   tableHeadUppercaseClass,
 } from '../utils/ui';
+import { AddRowForm } from './AddRowForm';
 import { DifferenceBadge } from './DifferenceBadge';
 import { EditableCell } from './EditableCell';
 import type { Income } from '../types';
@@ -29,11 +30,6 @@ export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [showAddIncome, setShowAddIncome] = useState(false);
-  const [newIncome, setNewIncome] = useState({
-    label: '',
-    projected_amount: '0',
-    actual_amount: '0',
-  });
 
   const updateMutation = useMutation({
     mutationFn: ({
@@ -68,7 +64,6 @@ export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
     onSuccess: () => {
       invalidateBudgetData(queryClient, budgetId);
       setShowAddIncome(false);
-      setNewIncome({ label: '', projected_amount: '0', actual_amount: '0' });
     },
   });
 
@@ -87,57 +82,18 @@ export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
         </button>
       </div>
       {showAddIncome && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            addIncomeMutation.mutate(newIncome);
-          }}
+        <AddRowForm
+          onSubmit={(values) =>
+            addIncomeMutation.mutate({
+              label: values.label,
+              projected_amount: values.projected,
+              actual_amount: values.actual,
+            })
+          }
+          isPending={addIncomeMutation.isPending}
+          labelPlaceholder={t('detail.page.incomeLabelPlaceholder')}
           className="mb-4 flex gap-2 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800"
-        >
-          <input
-            type="text"
-            value={newIncome.label}
-            onChange={(e) =>
-              setNewIncome({ ...newIncome, label: e.target.value })
-            }
-            placeholder={t('detail.page.incomeLabelPlaceholder')}
-            required
-            className={`flex-1 ${fieldInputCompactClass}`}
-          />
-          <input
-            type="number"
-            value={newIncome.projected_amount}
-            onChange={(e) =>
-              setNewIncome({
-                ...newIncome,
-                projected_amount: e.target.value,
-              })
-            }
-            placeholder="SOLL"
-            step="0.01"
-            className={`w-24 ${fieldInputCompactClass}`}
-          />
-          <input
-            type="number"
-            value={newIncome.actual_amount}
-            onChange={(e) =>
-              setNewIncome({
-                ...newIncome,
-                actual_amount: e.target.value,
-              })
-            }
-            placeholder="IST"
-            step="0.01"
-            className={`w-24 ${fieldInputCompactClass}`}
-          />
-          <button
-            type="submit"
-            disabled={addIncomeMutation.isPending}
-            className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-          >
-            {t('detail.page.add')}
-          </button>
-        </form>
+        />
       )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[500px]">
@@ -145,14 +101,20 @@ export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
             <tr
               className={`${tableHeadUppercaseClass} border-b border-gray-200 dark:border-gray-700`}
             >
-              {/* Column proportions mirror the category cards
-                  (label ~40% absorbs the rest, numbers 20/20/14,
-                  delete 6%) so both sections' columns line up. */}
+              {/* Column proportions mirror the category cards (shared
+                  detailTableColumns; the label column takes the rest)
+                  so both sections' columns line up. */}
               <th className="py-2 pl-0 pr-4">{t('detail.income.label')}</th>
-              <th className="w-[20%] py-2 pr-4 text-right">{t('detail.income.sollProjected')}</th>
-              <th className="w-[20%] py-2 pr-4 text-right">{t('detail.income.istActual')}</th>
-              <th className="w-[14%] py-2 pr-4 text-right">{t('detail.income.difference')}</th>
-              <th className="w-[6%] py-2"></th>
+              <th className={`${detailTableColumns.number} py-2 pr-4 text-right`}>
+                {t('detail.income.sollProjected')}
+              </th>
+              <th className={`${detailTableColumns.number} py-2 pr-4 text-right`}>
+                {t('detail.income.istActual')}
+              </th>
+              <th className={`${detailTableColumns.diff} py-2 pr-4 text-right`}>
+                {t('detail.income.difference')}
+              </th>
+              <th className={`${detailTableColumns.actions} py-2`}></th>
             </tr>
           </thead>
           <tbody>

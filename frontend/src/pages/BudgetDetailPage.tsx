@@ -10,6 +10,7 @@ import { useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { budgetsApi, categoriesApi, expenseItemsApi } from '../api';
+import { CategoryPicker } from '../components/CategoryPicker';
 import { CategorySection } from '../components/CategorySection';
 import { PendingCategoryCard } from '../components/PendingCategoryCard';
 import { CloneBudgetForm } from '../components/CloneBudgetForm';
@@ -18,12 +19,9 @@ import { IncomeTable } from '../components/IncomeTable';
 import { Spinner } from '../components/Spinner';
 import { SummaryBar } from '../components/SummaryBar';
 import { invalidateBudgetData, queryKeys } from '../utils/queryKeys';
-import {neutralButtonClass, pageTitleClass, fieldInputCompactClass} from '../utils/ui';
+import { neutralButtonClass, pageTitleClass } from '../utils/ui';
 import { apiErrorMessage } from '../utils/apiError';
-import {
-  categoryDisplayName,
-  knownCategoryChoices,
-} from '../utils/categoryDisplay';
+import { knownCategorySuggestions } from '../utils/categoryDisplay';
 import type { Category } from '../types';
 import { CalendarDaysIcon, Trash2Icon } from '../components/Icons';
 import { ExportMenu } from '../components/ExportMenu';
@@ -42,7 +40,6 @@ export function BudgetDetailPage() {
     { key: number; name: string; existingId?: number }[]
   >([]);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
-  const [customCategoryName, setCustomCategoryName] = useState('');
   const [pendingError, setPendingError] = useState<{
     key: number;
     message: string;
@@ -186,23 +183,8 @@ export function BudgetDetailPage() {
     budget?.categories.filter((c) => c.items.length > 0) ?? [];
   const emptyCategories =
     budget?.categories.filter((c) => c.items.length === 0) ?? [];
-  // Fixed vocabulary suggestions that aren't in the budget yet. The
-  // match is alias-based — stored name AND its display translation,
-  // case- and whitespace-insensitive — so "Bankkonto" also hides the
-  // "Bank Konto" suggestion, and an English-named "Housing" hides
-  // "Wohnen" (both display as "Housing").
-  const normalizeName = (value: string) =>
-    value.toLowerCase().replace(/\s+/g, '');
-  const categoryAliases = new Set(
-    (budget?.categories ?? []).flatMap((c) => [
-      normalizeName(c.name),
-      normalizeName(categoryDisplayName(c.name)),
-    ]),
-  );
-  const suggestedCategories = knownCategoryChoices().filter(
-    (choice) =>
-      !categoryAliases.has(normalizeName(choice.name)) &&
-      !categoryAliases.has(normalizeName(choice.display)),
+  const suggestedCategories = knownCategorySuggestions(
+    budget?.categories.map((c) => c.name) ?? [],
   );
 
   // ── Delete budget ──────────────────────────
@@ -358,75 +340,11 @@ export function BudgetDetailPage() {
           {t('detail.page.addCategory')}
         </button>
         {showCategoryPicker && (
-          <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-            {emptyCategories.length > 0 && (
-              <>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                  {t('detail.page.emptyCategoriesHeading')}
-                </p>
-                <div className="mb-4 flex flex-wrap gap-2">
-                  {emptyCategories.map((category) => (
-                    <button
-                      key={category.id}
-                      type="button"
-                      onClick={() =>
-                        addPendingCategory({
-                          name: category.name,
-                          existingId: category.id,
-                        })
-                      }
-                      className="rounded-full border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:border-brand-400 hover:text-brand-600 dark:border-gray-600 dark:text-gray-300 dark:hover:text-brand-300"
-                    >
-                      {categoryDisplayName(category.name)}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {suggestedCategories.length > 0 && (
-              <>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
-                  {t('detail.page.suggestedCategoriesHeading')}
-                </p>
-                <div className="mb-4 flex flex-wrap gap-2">
-                  {suggestedCategories.map((choice) => (
-                    <button
-                      key={choice.name}
-                      type="button"
-                      onClick={() => addPendingCategory({ name: choice.name })}
-                      className="rounded-full border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:border-brand-400 hover:text-brand-600 dark:border-gray-600 dark:text-gray-300 dark:hover:text-brand-300"
-                    >
-                      {choice.display}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const name = customCategoryName.trim();
-                if (!name) return;
-                addPendingCategory({ name });
-                setCustomCategoryName('');
-              }}
-              className="flex gap-2"
-            >
-              <input
-                type="text"
-                value={customCategoryName}
-                onChange={(e) => setCustomCategoryName(e.target.value)}
-                placeholder={t('detail.page.categoryNamePlaceholder')}
-                className={`flex-1 ${fieldInputCompactClass}`}
-              />
-              <button
-                type="submit"
-                className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
-              >
-                {t('detail.page.add')}
-              </button>
-            </form>
-          </div>
+          <CategoryPicker
+            emptyCategories={emptyCategories}
+            suggestions={suggestedCategories}
+            onPick={addPendingCategory}
+          />
         )}
         {budget.categories.length === 0 && (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center dark:border-gray-700 dark:bg-gray-800">
