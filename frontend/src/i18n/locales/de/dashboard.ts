@@ -36,8 +36,6 @@ const dashboard = {
     current: 'Aktuell',
     cloneTitle:
       'Dieses Budget nach {{month}} klonen — geplante Beträge werden übernommen, tatsächliche Beträge starten bei null',
-    exportTitle: 'Budget als Excel exportieren',
-    exportAriaLabel: 'Budget {{title}} als Excel exportieren',
     deleteTitle: 'Budget löschen',
     deleteAriaLabel: 'Budget {{title}} löschen',
     labels: {

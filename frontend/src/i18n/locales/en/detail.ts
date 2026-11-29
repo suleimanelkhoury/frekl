@@ -10,10 +10,6 @@ const detail = {
     notFound: 'Budget not found.',
     cloneButton: 'Clone to New Month',
     cloneTooltip: 'Clone this budget for a new month (recurring expenses)',
-    exportButton: 'Export Excel',
-    exporting: 'Exporting…',
-    exportTooltip:
-      'Export this budget to an Excel file (same format as the import template)',
     deleteButton: 'Delete',
     deleteTooltip: 'Delete this budget and all its data',
     deleteDialogTitle: 'Delete Budget',

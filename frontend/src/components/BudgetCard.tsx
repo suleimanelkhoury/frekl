@@ -17,8 +17,9 @@ import { toNumber } from '../utils/format';
 import { balanceColor } from '../utils/balance';
 import { invalidateGlobalBudgetData, queryKeys } from '../utils/queryKeys';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ExportMenu } from './ExportMenu';
 import type { Budget } from '../types';
-import { DownloadIcon, Trash2Icon } from './Icons';
+import { Trash2Icon } from './Icons';
 
 export function BudgetCard({
   budget,
@@ -71,10 +72,6 @@ export function BudgetCard({
     },
   });
 
-  const exportMutation = useMutation({
-    mutationFn: () => budgetsApi.exportExcel(budget.id),
-  });
-
   const balance = entry ? toNumber(entry.actual_balance) : 0;
 
   return (
@@ -116,20 +113,7 @@ export function BudgetCard({
               +
             </button>
           )}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              exportMutation.mutate();
-            }}
-            disabled={exportMutation.isPending}
-            className="rounded-md p-1 text-gray-400 transition-colors hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-950 dark:hover:text-brand-400 disabled:opacity-50"
-            title={t('dashboard.card.exportTitle')}
-            aria-label={t('dashboard.card.exportAriaLabel', {
-              title: budget.title,
-            })}
-          >
-            <DownloadIcon size={16} />
-          </button>
+          <ExportMenu budgetId={budget.id} budgetTitle={budget.title} variant="icon" />
           <button
             onClick={(e) => {
               e.stopPropagation();

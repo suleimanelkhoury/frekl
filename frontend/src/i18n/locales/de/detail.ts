@@ -13,10 +13,6 @@ const detail = {
     cloneButton: 'In neuen Monat klonen',
     cloneTooltip:
       'Dieses Budget für einen neuen Monat klonen (wiederkehrende Ausgaben)',
-    exportButton: 'Excel exportieren',
-    exporting: 'Wird exportiert…',
-    exportTooltip:
-      'Dieses Budget in eine Excel-Datei exportieren (gleiches Format wie die Importvorlage)',
     deleteButton: 'Löschen',
     deleteTooltip: 'Dieses Budget und alle zugehörigen Daten löschen',
     deleteDialogTitle: 'Budget löschen',

@@ -339,11 +339,10 @@ def _write_income_section(
         if inc.label not in seen:
             seen.add(inc.label)
             ordered.append(inc)
-    # Ensure at least one row is labeled "Einkommen" so the importer's income
-    # detection (anchored on the exact label) can find the section.
-    if "Einkommen" not in seen and ordered:
-        ordered.insert(0, ordered[0])
-    # Only the first 2 rows fit the template layout.
+    # Only the first 2 rows fit the template layout. The rows are written
+    # as-is — no placeholder relabeling: the importer detects the income
+    # section on any known income label (Einkommen, Gehalt, Extra, …),
+    # see _detect_income_layout in excel_import.py.
     income_rows = ordered[:2]
 
     _set_row_height(ws, range(4, 12))
@@ -419,7 +418,7 @@ def _write_category_block(
     soll_col: int,
     ist_col: int,
     diff_col: int,
-) -> int:
+) -> tuple[int, list[int]]:
     """Write one side-by-side category block as a styled Excel table.
 
     Each category is written as:
@@ -433,9 +432,12 @@ def _write_category_block(
     its own block (the importer skips empty rows, so files still
     round-trip).
 
-    Returns the first free row below the block.
+    Returns the first free row below the block and the rows of the
+    "Zwischensumme" subtotal cells (the grand totals sum exactly these
+    — summing the whole block range would double-count item rows).
     """
     row = start_row
+    subtotal_rows: list[int] = []
     for index, (cat, items) in enumerate(block):
         if index > 0:
             row += 1  # blank separator row between categories
@@ -513,9 +515,10 @@ def _write_category_block(
             top=Side(style="double", color=BRAND_ACCENT),
             left=THIN_BRAND, right=THIN_BRAND, bottom=THIN_BRAND,
         )
+        subtotal_rows.append(row)
         row += 1
 
-    return row
+    return row, subtotal_rows
 
 
 def _block_row_count(block: list[tuple[Category, list]]) -> int:
@@ -555,14 +558,30 @@ def _write_diagramme_sheet(wb: Workbook, budget: Budget) -> None:
             ws.append([cat.name, item.label, None])
 
 
-def build_budget_excel(budget: Budget, db: Session) -> bytes:
+def build_budget_excel(
+    budget: Budget,
+    db: Session,
+    *,
+    include_chart_sheet: bool = True,
+) -> bytes:
     """Build an .xlsx file (bytes) representing the given budget.
 
     Loads the budget's categories/items/incomes fresh from the DB so the
     caller can pass a budget with unloaded relationships.
 
+    Args:
+        include_chart_sheet: Write the cosmetic DIAGRAMME sheet (Excel
+            export keeps it for template fidelity; the PDF export skips
+            it so the converted file only contains the BUDGET sheet).
+
     Returns:
         The raw .xlsx file bytes.
+
+    Note:
+        openpyxl always writes ``<calcPr fullCalcOnLoad="1"/>`` — every
+        generated workbook asks viewers to recalculate on open, so the
+        SUM formulas (written without cached results) display computed
+        values in Excel, LibreOffice, and the PDF conversion alike.
     """
     loaded = db.scalar(
         select(Budget)
@@ -616,21 +635,28 @@ def build_budget_excel(budget: Budget, db: Session) -> bytes:
     _write_income_section(ws, loaded, total_soll_row, total_ist_row)
 
     # ── Categories ─────────────────────────────
-    _write_category_block(ws, left_block, CATEGORY_START_ROW, *LEFT_BLOCK)
-    _write_category_block(ws, right_block, CATEGORY_START_ROW, *RIGHT_BLOCK)
+    _, left_subtotal_rows = _write_category_block(
+        ws, left_block, CATEGORY_START_ROW, *LEFT_BLOCK
+    )
+    _, right_subtotal_rows = _write_category_block(
+        ws, right_block, CATEGORY_START_ROW, *RIGHT_BLOCK
+    )
 
     # ── Totals section (bottom right, merged rows) ──
     l_soll, l_ist = "C", "D"      # left block SOLL/IST columns
     r_soll, r_ist = "H", "I"      # right block SOLL/IST columns
+    # The grand totals sum exactly the per-category "Zwischensumme" cells —
+    # a plain range over the blocks would count every item row twice
+    # (once directly, once via its category's subtotal).
+    soll_refs = [f"{l_soll}{r}" for r in left_subtotal_rows] + [
+        f"{r_soll}{r}" for r in right_subtotal_rows
+    ]
+    ist_refs = [f"{l_ist}{r}" for r in left_subtotal_rows] + [
+        f"{r_ist}{r}" for r in right_subtotal_rows
+    ]
     total_formulas = {
-        total_soll_row: (
-            f"=SUM({l_soll}{CATEGORY_START_ROW}:{l_soll}{last_cat_row},"
-            f"{r_soll}{CATEGORY_START_ROW}:{r_soll}{last_cat_row})"
-        ),
-        total_ist_row: (
-            f"=SUM({l_ist}{CATEGORY_START_ROW}:{l_ist}{last_cat_row},"
-            f"{r_ist}{CATEGORY_START_ROW}:{r_ist}{last_cat_row})"
-        ),
+        total_soll_row: f"=SUM({','.join(soll_refs)})" if soll_refs else 0,
+        total_ist_row: f"=SUM({','.join(ist_refs)})" if ist_refs else 0,
         total_diff_row: f"=J{total_soll_row}-J{total_ist_row}",
     }
     for label, row in (
@@ -647,8 +673,10 @@ def build_budget_excel(budget: Budget, db: Session) -> bytes:
         ws[f"J{row}"].number_format = EURO_NUMBER_FORMAT
         _style_balance_boxes(ws, [row])
 
-    # ── DIAGRAMME sheet ───────────────────────
-    _write_diagramme_sheet(wb, loaded)
+    # ── DIAGRAMME sheet (Excel only — the PDF export converts the
+    #    BUDGET sheet alone) ───────────────────
+    if include_chart_sheet:
+        _write_diagramme_sheet(wb, loaded)
 
     # ── frekl. logo (top right, floating over free columns) ──
     _add_logo(ws)

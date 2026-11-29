@@ -38,6 +38,15 @@ const common = {
     passwordMinLength: 'Password must be at least 8 characters',
     passwordsDoNotMatch: 'Passwords do not match',
   },
+  exportMenu: {
+    label: 'Export budget',
+    excel: 'Export as Excel',
+    pdf: 'Export as PDF',
+    excelAriaLabel: 'Export budget {{title}} as Excel',
+    pdfAriaLabel: 'Export budget {{title}} as PDF',
+    exporting: 'Exporting…',
+    error: 'Export failed. Please try again.',
+  },
   theme: {
     toDark: 'Switch to dark mode',
     toLight: 'Switch to light mode',

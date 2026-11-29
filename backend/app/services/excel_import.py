@@ -257,34 +257,39 @@ def _detect_income_layout(
     Only returns a layout when the two-block template structure is detected
     (i.e. the value column is different from the SOLL/IST columns used by
     the simple block layout).
+
+    The section is anchored on any known income label (Einkommen, Gehalt,
+    Extra, … — the exporter writes the budget's real labels, which are not
+    necessarily "Einkommen"). The SOLL block starts at the first match; the
+    IST block starts at the first match at least 3 rows below with the same
+    label/value columns — the SOLL block's own second row sits directly
+    below its start and is thereby excluded.
     """
-    # Look for "Einkommen" in the first 5 columns with a number 2-3 columns
-    # to the right (the template has label in col C, value in col E).
+    hits: list[tuple[int, int, int]] = []  # (row, label_col, value_col)
     for r in range(1, min(max_row + 1, 20)):
         for c in range(1, 6):
             val = _clean_label(ws.cell(row=r, column=c).value)  # type: ignore[attr-defined]
-            if val.lower() == "einkommen":
-                # Check if there's a number a couple columns to the right
-                for vc in range(c + 1, c + 4):
-                    cell_val = ws.cell(row=r, column=vc).value  # type: ignore[attr-defined]
-                    if isinstance(cell_val, int | float) and cell_val != 0:
-                        # Only use this layout if the value column is at least
-                        # 2 columns away from the label (template style).
-                        # In the simple layout, SOLL is in label_col+1.
-                        if vc <= c + 1:
-                            continue
-                        # Found the income value column. Now find the IST
-                        # income block by looking for another "Einkommen"
-                        # label below with a number in the same value column.
-                        for r2 in range(r + 1, min(max_row + 1, r + 10)):
-                            val2 = _clean_label(
-                                ws.cell(row=r2, column=c).value  # type: ignore[attr-defined]
-                            )
-                            if val2.lower() == "einkommen":
-                                return (c, vc, r, r2)
-                        # If no separate IST block, this is not the template
-                        # layout — fall back to the simple block parser.
-                        return None
+            if val.lower() not in INCOME_LABELS:
+                continue
+            # Check if there's a number a couple columns to the right
+            for vc in range(c + 1, c + 4):
+                cell_val = ws.cell(row=r, column=vc).value  # type: ignore[attr-defined]
+                if isinstance(cell_val, int | float) and cell_val != 0:
+                    # Only use this layout if the value column is at least
+                    # 2 columns away from the label (template style).
+                    # In the simple layout, SOLL is in label_col+1.
+                    if vc <= c + 1:
+                        continue
+                    hits.append((r, c, vc))
+                    break
+    if not hits:
+        return None
+    soll_row, label_col, value_col = hits[0]
+    for row, col, vc in hits[1:]:
+        if col == label_col and vc == value_col and row >= soll_row + 3:
+            return (label_col, value_col, soll_row, row)
+    # No separate IST block — not the template layout, fall back to the
+    # simple block parser.
     return None
 
 

@@ -19,7 +19,8 @@ import { SummaryBar } from '../components/SummaryBar';
 import { invalidateBudgetData, queryKeys } from '../utils/queryKeys';
 import {neutralButtonClass, pageTitleClass, fieldInputCompactClass} from '../utils/ui';
 import type { Category } from '../types';
-import { CalendarDaysIcon, DownloadIcon, Trash2Icon } from '../components/Icons';
+import { CalendarDaysIcon, Trash2Icon } from '../components/Icons';
+import { ExportMenu } from '../components/ExportMenu';
 
 export function BudgetDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -128,11 +129,6 @@ export function BudgetDetailPage() {
     setDraggedCategoryId(null);
   };
 
-  // ── Export budget to Excel ──────────────────
-  const exportMutation = useMutation({
-    mutationFn: () => budgetsApi.exportExcel(budgetId),
-  });
-
   // ── Delete budget ──────────────────────────
   const deleteMutation = useMutation({
     mutationFn: (id: number) => budgetsApi.delete(id),
@@ -192,21 +188,8 @@ export function BudgetDetailPage() {
           >
             <CalendarDaysIcon size={14} /> {t('detail.page.cloneButton')}
           </button>
-          {/* ── Export to Excel ──────────────────── */}
-          <button
-            onClick={() => exportMutation.mutate()}
-            disabled={exportMutation.isPending}
-            className={`${neutralButtonClass} inline-flex items-center gap-2 disabled:opacity-50`}
-            title={t('detail.page.exportTooltip')}
-          >
-            {exportMutation.isPending ? (
-              t('detail.page.exporting')
-            ) : (
-              <>
-                <DownloadIcon size={14} /> {t('detail.page.exportButton')}
-              </>
-            )}
-          </button>
+          {/* ── Export (Excel / PDF dropdown) ─────── */}
+          <ExportMenu budgetId={budgetId} budgetTitle={budget.title} />
           {/* ── Delete budget ─────────────────────── */}
           <button
             onClick={() => setShowDeleteConfirm(true)}

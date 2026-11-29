@@ -7,9 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install system dependencies required by psycopg2
+# Install system dependencies required by psycopg2 — plus LibreOffice
+# (headless Calc) to convert the Excel export into PDF exports.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libpq-dev \
+    && apt-get install -y --no-install-recommends gcc libpq-dev libreoffice-calc \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies first (better layer caching)
@@ -18,6 +19,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
 COPY . .
+
+# Install the app's UI font system-wide so LibreOffice renders PDF
+# exports with IBM Plex Sans (the Excel file only references the font
+# by name — without these TTFs the PDF would fall back to another font).
+COPY app/services/assets/fonts/ /usr/local/share/fonts/ibm-plex/
+RUN fc-cache -f
 
 # Run as a non-root user (the app only needs to read its code and talk
 # to the DB). Fixed UID 1000 so the dev compose bind mount of ./backend

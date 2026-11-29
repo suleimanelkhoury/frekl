@@ -6,6 +6,7 @@ understands, so an exported budget can be re-imported losslessly.
 
 from io import BytesIO
 
+import pytest
 from openpyxl import load_workbook
 
 from app.services.excel_export import build_budget_excel
@@ -339,7 +340,10 @@ class TestBuildBudgetExcel:
         # Left block is now taller: 4 + 1 separator + 3 = 8 rows →
         # last_cat_row = 19, totals at 20/22/24.
         assert ws["G20"].value == "SOLL GESAMTKOSTEN"
-        assert str(ws["J20"].value) == "=SUM(C12:C19,H12:H19)"
+        # The grand total sums exactly the "Zwischensumme" cells (left
+        # block: Wohnen at 15, Versicherung at 19; right: Transport at
+        # 14) — a range over the blocks would double-count item rows.
+        assert str(ws["J20"].value) == "=SUM(C15,C19,H14)"
 
     def test_excel_per_row_and_subtotal_difference(
         self, client, auth_headers, db_session
@@ -395,9 +399,146 @@ class TestBuildBudgetExcel:
         assert ws["G16"].value == "SOLL GESAMTKOSTEN"
         assert ws["G18"].value == "IST GESAMTKOSTEN"
         assert ws["G20"].value == "GESAMTUNTERSCHIED"
-        print("J16:", ws["J16"].value)
-        print("J18:", ws["J18"].value)
-        print("J20:", ws["J20"].value)
-        assert str(ws["J16"].value) == "=SUM(C12:C15,H12:H15)"
-        assert str(ws["J18"].value) == "=SUM(D12:D15,I12:I15)"
+        # Subtotal-cell references (Wohnen subtotal C15, Transport H14)
+        assert str(ws["J16"].value) == "=SUM(C15,H14)"
+        assert str(ws["J18"].value) == "=SUM(D15,I14)"
         assert str(ws["J20"].value) == "=J16-J18"
+
+    def test_excel_chart_sheet_and_recalc_flags(
+        self, client, auth_headers, db_session
+    ):
+        """include_chart_sheet controls the DIAGRAMME sheet; recalc stays on.
+
+        The PDF export builds the workbook without the cosmetic DIAGRAMME
+        sheet. openpyxl always writes ``fullCalcOnLoad="1"`` (it stores
+        formulas without cached results), so the export's sums display
+        in every viewer and get computed before the PDF conversion.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+        from app.models.budget import Budget
+
+        budget = db_session.get(Budget, bid)
+
+        default = load_workbook(BytesIO(build_budget_excel(budget, db_session)))
+        assert default.sheetnames == ["BUDGET", "DIAGRAMME"]
+        assert default.calculation.fullCalcOnLoad is True
+
+        pdf_variant = load_workbook(
+            BytesIO(
+                build_budget_excel(budget, db_session, include_chart_sheet=False)
+            )
+        )
+        assert pdf_variant.sheetnames == ["BUDGET"]
+        assert pdf_variant.calculation.fullCalcOnLoad is True
+
+    def test_excel_income_rows_written_as_is(self, client, auth_headers, db_session):
+        """Income rows are written with their real labels — no duplication.
+
+        Budgets whose incomes are not labeled "Einkommen" (e.g. Gehalt,
+        Extra) used to get their first income duplicated into both
+        template rows (and the second income dropped), corrupting the
+        displayed income total. The importer now anchors on any known
+        income label, so the real rows round-trip.
+        """
+        resp = client.post(
+            "/api/budgets/",
+            json={"title": "Mai 2026", "month": 5, "year": 2026},
+            headers=auth_headers,
+        )
+        bid = resp.json()["id"]
+        client.post(
+            f"/api/budgets/{bid}/income",
+            json={
+                "label": "Gehalt",
+                "projected_amount": "3200",
+                "actual_amount": "3245.50",
+            },
+            headers=auth_headers,
+        )
+        client.post(
+            f"/api/budgets/{bid}/income",
+            json={
+                "label": "Extra",
+                "projected_amount": "250",
+                "actual_amount": "180",
+            },
+            headers=auth_headers,
+        )
+
+        from app.models.budget import Budget
+
+        budget = db_session.get(Budget, bid)
+        wb = load_workbook(BytesIO(build_budget_excel(budget, db_session)))
+        ws = wb["BUDGET"]
+
+        # Real labels and amounts, each exactly once per block
+        assert ws["C4"].value == "Gehalt"
+        assert ws["C5"].value == "Extra"
+        assert ws["E4"].value == 3200.0
+        assert ws["E5"].value == 250.0
+        assert ws["C9"].value == "Gehalt"
+        assert ws["C10"].value == "Extra"
+        assert ws["E9"].value == 3245.5
+        assert ws["E10"].value == 180.0
+
+    def test_excel_evaluated_totals_match_subtotals(
+        self, client, auth_headers, db_session, tmp_path
+    ):
+        """LibreOffice-evaluated grand totals equal the category subtotals.
+
+        Regression test for the doubled totals: the SOLL/IST GESAMTKOSTEN
+        formulas sum only the per-category Zwischensumme cells, so the
+        values a spreadsheet app computes must equal the sum of the
+        category subtotals (and the balance boxes must reflect them).
+        Skipped when LibreOffice is not installed.
+        """
+        import shutil
+        import subprocess
+
+        if shutil.which("soffice") is None:
+            pytest.skip("LibreOffice (soffice) not available")
+
+        bid = _create_budget_with_data(client, auth_headers)
+        from app.models.budget import Budget
+
+        budget = db_session.get(Budget, bid)
+        xlsx = build_budget_excel(budget, db_session)
+
+        source = tmp_path / "check.xlsx"
+        source.write_bytes(xlsx)
+        subprocess.run(
+            [
+                "soffice", "--headless", "--norestore", "--nologo",
+                f"-env:UserInstallation=file://{tmp_path / 'lo-profile'}",
+                "--convert-to", "csv", "--outdir", str(tmp_path), str(source),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=120,
+        )
+
+        import csv
+
+        with open(tmp_path / "check.csv", newline="") as fh:
+            rows = list(csv.reader(fh))
+
+        # Income: Einkommen 2500/2600 + Extra 300/450. Categories:
+        # Wohnen 980/925, Transport 150/165.
+        assert _csv_value(rows, "SOLL GESAMTKOSTEN") == 1130.0   # 980 + 150
+        assert _csv_value(rows, "IST GESAMTKOSTEN") == 1090.0    # 925 + 165
+        # Balance = income total - expenses total
+        assert _csv_value(rows, "SOLL BALANCE") == 1670.0        # 2800 - 1130
+        assert _csv_value(rows, "IST BALANCE") == 1960.0         # 3050 - 1090
+        assert _csv_value(rows, "UNTERSCHIED") == 290.0          # 1960 - 1670
+
+
+def _csv_value(rows: list[list[str]], label: str) -> float:
+    """Return the evaluated numeric cell (column J) of a label row.
+
+    The balance/totals labels are merged across G:I with their value in
+    J; labels may wrap over lines, so rows come pre-parsed by csv.reader.
+    """
+    for fields in rows:
+        if len(fields) > 9 and fields[6].startswith(label):
+            return float(fields[9])
+    raise AssertionError(f"label {label!r} not found in csv")

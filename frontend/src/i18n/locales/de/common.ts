@@ -40,6 +40,15 @@ const common = {
     passwordMinLength: 'Das Passwort muss mindestens 8 Zeichen lang sein',
     passwordsDoNotMatch: 'Passwörter stimmen nicht überein',
   },
+  exportMenu: {
+    label: 'Budget exportieren',
+    excel: 'Excel exportieren',
+    pdf: 'PDF exportieren',
+    excelAriaLabel: 'Budget {{title}} als Excel exportieren',
+    pdfAriaLabel: 'Budget {{title}} als PDF exportieren',
+    exporting: 'Wird exportiert…',
+    error: 'Export fehlgeschlagen. Bitte versuche es erneut.',
+  },
   theme: {
     toDark: 'Zum dunklen Modus wechseln',
     toLight: 'Zum hellen Modus wechseln',

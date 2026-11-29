@@ -90,3 +90,14 @@ class ConflictError(BilingualMessageError):
     """Raised for duplicate/conflicting data (409)."""
 
     default_status_code = status.HTTP_409_CONFLICT
+
+
+class PdfExportError(BilingualMessageError):
+    """Raised when rendering a budget's PDF export fails (500).
+
+    The PDF is produced by converting the budget's Excel workbook with
+    LibreOffice; a missing/broken LibreOffice install or a conversion
+    crash surfaces as this error instead of a generic 500.
+    """
+
+    default_status_code = status.HTTP_500_INTERNAL_SERVER_ERROR

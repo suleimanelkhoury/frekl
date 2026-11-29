@@ -39,6 +39,7 @@ from app.services.excel_export import build_budget_excel
 from app.services.investments import investment_overview
 from app.services.labels import simple_label
 from app.services.ownership import get_user_budget
+from app.services.pdf_export import build_budget_pdf
 from app.services.prefill import create_prefilled_budget
 from app.services.recurring import recurring_user_items
 from app.services.summary import compare_user_budgets, compare_user_by_year
@@ -332,6 +333,12 @@ def create_budget(
     return create_prefilled_budget(current_user, budget_in, db)
 
 
+def _export_filename(budget: Budget, extension: str) -> str:
+    """Download filename for a budget export ("budget-<title>.<ext>")."""
+    safe_title = budget.title.replace("/", "-").replace("\\", "-")
+    return f"budget-{safe_title}.{extension}"
+
+
 @router.get(
     "/{budget_id}/export",
     summary="Export a budget to an Excel file",
@@ -360,16 +367,50 @@ def export_budget(
     budget = get_user_budget(db, budget_id, current_user)
     xlsx_bytes = build_budget_excel(budget, db)
 
-    safe_title = budget.title.replace("/", "-").replace("\\", "-")
-    filename = f"budget-{safe_title}.xlsx"
-
     return Response(
         content=xlsx_bytes,
         media_type=(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         ),
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Disposition": (
+                f'attachment; filename="{_export_filename(budget, "xlsx")}"'
+            ),
+        },
+    )
+
+
+@router.get(
+    "/{budget_id}/export/pdf",
+    summary="Export a budget as a PDF file",
+    responses={
+        200: {
+            "description": "The budget as a PDF mirroring the Excel export",
+            "content": {"application/pdf": {}},
+        }
+    },
+)
+def export_budget_pdf(
+    budget_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    """Export a budget as a PDF that looks like the Excel export.
+
+    The same styled workbook (layout, fonts, colors, A4 print setup) is
+    generated and converted with LibreOffice, so the PDF always matches
+    what printing the Excel export would produce.
+    """
+    budget = get_user_budget(db, budget_id, current_user)
+    pdf_bytes = build_budget_pdf(budget, db)
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{_export_filename(budget, "pdf")}"'
+            ),
         },
     )
 

@@ -120,18 +120,24 @@ export const budgetsApi = {
   },
 
   /**
-   * Export a budget to an Excel file (same format as the import template).
+   * Export a budget and trigger a browser download.
    *
-   * Fetches the binary .xlsx blob with the auth token attached and triggers
+   * `excel` returns the .xlsx in the import-template format (same file
+   * the import endpoint understands); `pdf` renders the same styled
+   * workbook as a PDF (server-side, via LibreOffice).
+   *
+   * Fetches the binary blob with the auth token attached and triggers
    * a browser download of it.
    */
-  exportExcel: async (id: number): Promise<void> => {
-    const response = await api.get<Blob>(`/budgets/${id}/export`, {
+  exportBudget: async (id: number, format: 'excel' | 'pdf'): Promise<void> => {
+    const path =
+      format === 'pdf' ? `/budgets/${id}/export/pdf` : `/budgets/${id}/export`;
+    const response = await api.get<Blob>(path, {
       responseType: 'blob',
     });
 
     // Extract the filename from the Content-Disposition header if present.
-    let filename = `budget-${id}.xlsx`;
+    let filename = `budget-${id}.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
     const disposition = response.headers['content-disposition'];
     if (typeof disposition === 'string') {
       const match = /filename="?([^"]+)"?/.exec(disposition);
