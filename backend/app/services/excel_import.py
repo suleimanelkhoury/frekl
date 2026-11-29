@@ -10,8 +10,11 @@ layout:
             and IST rows (8-9)
 
 Category headers are uppercase (WOHNEN, TRANSPORT, …) and are followed by a
-sub-header row ("Geschätzte Kosten", "Tatsächl. Kosten", "Unterschied").
-"Zwischensumme" rows are subtotals and are skipped.
+sub-header row ("Geschätzte Kosten"/"Estimated Cost", "Tatsächl. Kosten"/
+"Actual Cost", "Unterschied"/"Difference"). Subtotal rows ("Zwischensumme"/
+"Subtotal", "Monatliches Gsmt.einkommen"/"Total Monthly Income") are
+skipped — the importer tolerates every label language the exporter writes
+(see excel_layout.EXPORT_LABELS).
 
 Also supports a simpler single-block layout (Label | SOLL | IST in the first
 three columns) as a fallback.
@@ -40,8 +43,8 @@ from app.services.budget_content import (
     create_budget,
 )
 from app.services.excel_layout import (
-    CATEGORY_HEADERS,
-    german_month_number,
+    EXPORT_LABELS,
+    month_number_from_name,
 )
 from app.models.user import User
 
@@ -99,17 +102,48 @@ SUBTOTAL_LABELS = {
     "monatliches gesamteinkommen",
 }
 
-# Sub-header labels that appear on category header rows. Anchored on
-# the labels the exporter writes (excel_layout.CATEGORY_HEADERS), plus
-# tolerated spellings found in older/English templates.
-SUB_HEADER_LABELS = {h.lower() for h in CATEGORY_HEADERS} | {
+# Sub-header labels that appear on category header rows: every export
+# language's trio (anchored on excel_layout's label table) plus
+# tolerated spellings found in older templates.
+SUB_HEADER_LABELS = {
+    header.lower()
+    for labels in EXPORT_LABELS.values()
+    for header in labels.category_headers
+} | {
     "tatsächliche kosten",
     "estimated cost",
     "actual cost",
     "difference",
 }
 
-# Instructional / header keywords to skip
+# Labels that indicate a subtotal/total row to skip. The monthly-income
+# total label of every export language is derived from the label table,
+# so the importer always recognizes what the exporter writes.
+SUBTOTAL_LABELS = {
+    "zwischensumme",
+    "gesamt",
+    "gesamtkosten",
+    "total",
+    "summe",
+    "subtotal",
+    "balance",
+    "bilanz",
+    "ergebnis",
+    "überschuss",
+    "defizit",
+    # Tolerated spellings of the template's merged income total row.
+    "monatliches gesamt.einkommen",
+    "monatliches gesamteinkommen",
+} | {
+    labels.monthly_income_total_label.lower()
+    for labels in EXPORT_LABELS.values()
+}
+
+# Instructional / header keywords to skip: language-independent basics
+# plus every export language's structural labels (income section
+# headers, totals boxes, and the balance boxes' first lines — the full
+# balance labels contain a newline and are skipped by the newline rule
+# in _is_skip_label anyway).
 SKIP_LABELS = {
     "label",
     "bezeichnung",
@@ -120,15 +154,19 @@ SKIP_LABELS = {
     "ist",
     "beschreibung",
     "posten",
-    "soll monatliches einkommen",
-    "ist monatliches einkommen",
-    "soll balance",
-    "ist balance",
-    "unterschied",
-    "soll gesamtkosten",
-    "ist gesamtkosten",
-    "gesamtunterschied",
 }
+for _labels in EXPORT_LABELS.values():
+    SKIP_LABELS.update(
+        (
+            _labels.soll_income_header.lower(),
+            _labels.ist_income_header.lower(),
+            *(label.lower() for label in _labels.total_labels),
+            *(
+                label.split("\n")[0].strip().lower()
+                for label in _labels.balance_labels
+            ),
+        )
+    )
 
 
 def _to_decimal(value: object) -> Decimal:
@@ -224,6 +262,7 @@ def _detect_layout(ws: object) -> list[tuple[int, int, int]]:
                     "tatsächliche kosten",
                     "ist",
                     "actual",
+                    "actual cost",
                 ):
                     # Label column is one to the left
                     label_col = c - 1
@@ -593,7 +632,7 @@ def _parse_title_for_date(title: str) -> tuple[int, int]:
     month = 1  # Default; overridden by month names in the title
     year = 2026
     for part in title.lower().split():
-        parsed_month = german_month_number(part)
+        parsed_month = month_number_from_name(part)
         if parsed_month is not None:
             month = parsed_month
         elif part.isdigit() and 1900 <= int(part) <= 2100:

@@ -96,6 +96,97 @@ class TestExcelExport:
         wb = load_workbook(BytesIO(response.content))
         assert "BUDGET" in wb.sheetnames
 
+    def test_export_language_follows_accept_language(
+        self, client, auth_headers
+    ):
+        """The export's fixed labels follow the UI language.
+
+        "de" → German labels, anything else → English (the app's
+        fallback, mirroring the bilingual error texts). User data —
+        category/item/income names — is never translated.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+
+        de = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "de"},
+        )
+        en = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "en"},
+        )
+        default = client.get(f"/api/budgets/{bid}/export", headers=auth_headers)
+
+        de_ws = load_workbook(BytesIO(de.content))["BUDGET"]
+        en_ws = load_workbook(BytesIO(en.content))["BUDGET"]
+        default_ws = load_workbook(BytesIO(default.content))["BUDGET"]
+
+        # German when requested…
+        assert de_ws["B2"].value == "JULI 2026 BUDGET"
+        assert de_ws["B4"].value == "SOLL MONATLICHES EINKOMMEN"
+        assert de_ws["B15"].value == "Zwischensumme"
+        assert de_ws["G20"].value == "SOLL GESAMTKOSTEN"
+        # …English otherwise (explicit header and the no-header fallback).
+        assert en_ws["B2"].value == "JULY 2026 BUDGET"
+        assert en_ws["B4"].value == "PROJECTED MONTHLY INCOME"
+        assert en_ws["B15"].value == "Subtotal"
+        assert en_ws["G20"].value == "TOTAL PROJECTED COSTS"
+        assert default_ws["B4"].value == "PROJECTED MONTHLY INCOME"
+        # User data is identical in both languages.
+        assert de_ws["C4"].value == en_ws["C4"].value == "Einkommen"
+        assert de_ws["B12"].value == en_ws["B12"].value == "WOHNEN"
+
+    def test_export_english_roundtrip_reimport(
+        self, client, auth_headers, second_auth_headers
+    ):
+        """An English export re-imports to the same data.
+
+        The importer tolerates every label language the exporter writes
+        (its skip/subtotal sets are derived from the same label table),
+        and the English month title parses to the right month.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+
+        exported = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "en"},
+        )
+        assert exported.status_code == 200
+
+        reimport = client.post(
+            "/api/budgets/import",
+            files={
+                "file": (
+                    "exported.xlsx",
+                    exported.content,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+            headers=second_auth_headers,
+        )
+        assert reimport.status_code == 201
+        new_bid = reimport.json()["budget_id"]
+
+        imported = client.get(
+            f"/api/budgets/{new_bid}", headers=second_auth_headers
+        ).json()
+
+        # English title parsed to the same month/year.
+        assert imported["title"] == "JULY 2026 BUDGET"
+        assert imported["month"] == 7
+        assert imported["year"] == 2026
+
+        # Same content as the source budget.
+        assert len(imported["incomes"]) == 2
+        income_by_label = {i["label"]: i for i in imported["incomes"]}
+        assert income_by_label["Einkommen"]["projected_amount"] == "2500.00"
+        assert income_by_label["Einkommen"]["actual_amount"] == "2600.00"
+        cats_by_name = {c["name"]: c for c in imported["categories"]}
+        assert set(cats_by_name) == {"Wohnen", "Transport"}
+        wohnen_items = {i["label"]: i for i in cats_by_name["Wohnen"]["items"]}
+        assert wohnen_items["Miete"]["projected_cost"] == "900.00"
+        assert wohnen_items["Miete"]["actual_cost"] == "850.00"
+
     def test_export_roundtrip_reimport(self, client, auth_headers, second_auth_headers):
         """Exporting a budget then re-importing it preserves all data.
 
@@ -106,7 +197,12 @@ class TestExcelExport:
         """
         bid = _create_budget_with_data(client, auth_headers)
 
-        exported = client.get(f"/api/budgets/{bid}/export", headers=auth_headers)
+        # Pin the German export: without an Accept-Language header the
+        # endpoint falls back to English (the app's fallback language).
+        exported = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "de"},
+        )
         assert exported.status_code == 200
 
         # Re-import the exported file as a second user — the duplicate
@@ -200,8 +296,12 @@ class TestExcelExport:
         assert import_resp.status_code == 201
         bid = import_resp.json()["budget_id"]
 
-        # Export it and re-import the export as the SAME user → duplicate 409.
-        exported = client.get(f"/api/budgets/{bid}/export", headers=auth_headers)
+        # Export it (German, so the title matches the source fingerprint)
+        # and re-import the export as the SAME user → duplicate 409.
+        exported = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "de"},
+        )
         assert exported.status_code == 200
 
         reimport = client.post(
@@ -649,6 +749,45 @@ class TestBuildBudgetExcel:
         assert is_brand_border(ws["J4"])
         assert is_brand_border(ws["G20"])
         assert is_brand_border(ws["J20"])
+
+    def test_excel_english_labels(self, client, auth_headers, db_session):
+        """lang='en' swaps every fixed label for its English counterpart.
+
+        The service default stays German (all other tests rely on it);
+        the API layer picks the language from Accept-Language.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+        from app.models.budget import Budget
+
+        budget = db_session.get(Budget, bid)
+        wb = load_workbook(
+            BytesIO(build_budget_excel(budget, db_session, lang="en"))
+        )
+        ws = wb["BUDGET"]
+
+        # Title with the English month name
+        assert ws["B2"].value == "JULY 2026 BUDGET"
+        # Income blocks: headers + merged monthly-income total
+        assert ws["B4"].value == "PROJECTED MONTHLY INCOME"
+        assert ws["B8"].value == "ACTUAL MONTHLY INCOME"
+        assert ws["C6"].value == "Total Monthly Income"
+        assert ws["C10"].value == "Total Monthly Income"
+        # Balance boxes (with the subtitle line)
+        assert ws["G4"].value == "PROJECTED BALANCE \n(Projected income minus expenses)"
+        assert ws["G6"].value == "ACTUAL BALANCE \n(Actual income minus expenses)"
+        assert ws["G8"].value == "DIFFERENCE \n(Actual minus projected)"
+        # Category table: sub-headers and subtotal row
+        assert ws["C12"].value == "Estimated Cost"
+        assert ws["D12"].value == "Actual Cost"
+        assert ws["E12"].value == "Difference"
+        assert ws["B15"].value == "Subtotal"
+        # Totals
+        assert ws["G20"].value == "TOTAL PROJECTED COSTS"
+        assert ws["G22"].value == "TOTAL ACTUAL COSTS"
+        assert ws["G24"].value == "TOTAL DIFFERENCE"
+        # Formulas are untouched by the language.
+        assert str(ws["J20"].value) == "=SUM(C15,C19)"
+        assert str(ws["J24"].value) == "=J20-J22"
 
 
 def _csv_value(rows: list[list[str]], label: str) -> float:

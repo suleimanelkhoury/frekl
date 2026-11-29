@@ -5,7 +5,8 @@ The generated workbook mirrors the personal monthly budget template
 Excel tables for each category, merged cells, and the DIAGRAMME chart sheet —
 so an exported budget looks like the original and can be re-imported.
 
-Template layout:
+Template layout (fixed labels follow the UI language — see
+``excel_layout.ExportLabels``; German shown here):
 
   - B2:        budget title, e.g. "OKTOBER 2026 BUDGET" (IBM Plex Sans 22pt,
                medium bottom border)
@@ -29,13 +30,14 @@ Template layout:
                Each category is its own named table (Housing, Entertainment,
                Transportation, ...) with a header row (dark teal #24585C,
                white bold text), banded rows (light teal #DAEFF1), the
-               "Zwischensumme" totals row (double top border), and teal
-               borders (#91D0D4) — matching the original's "Personal monthly
-               budget" table style.
+               subtotal row ("Zwischensumme"/"Subtotal", double top
+               border), and teal borders (#91D0D4) — matching the
+               original's "Personal monthly budget" table style.
   - Totals:    "SOLL GESAMTKOSTEN" / "IST GESAMTKOSTEN" /
-               "GESAMTUNTERSCHIED" in merged G/I rows (brand table
-               border), J values (bold, gray fill) directly below the
-               last category.
+               "GESAMTUNTERSCHIED" (English: "TOTAL PROJECTED COSTS" /
+               "TOTAL ACTUAL COSTS" / "TOTAL DIFFERENCE") in merged G/I
+               rows (brand table border), J values (bold, gray fill)
+               directly below the last category.
   - DIAGRAMME: a second sheet mirroring the original's chart sheet, linking
                the first few item rows' IST values per category.
 
@@ -67,15 +69,13 @@ from app.models.budget import Budget
 from app.models.category import Category
 from app.services.chronology import display_ordered_categories
 from app.services.excel_layout import (
-    CATEGORY_HEADERS,
     CATEGORY_START_ROW,
     LEFT_BLOCK,
-    MONTHLY_INCOME_TOTAL_LABEL,
     RIGHT_BLOCK,
     SOLL_INCOME_HEADER_ROW,
     IST_INCOME_HEADER_ROW,
-    SUBTOTAL_LABEL,
-    GERMAN_MONTH_NAMES,
+    ExportLabels,
+    labels_for,
 )
 
 # ── Fonts / colors matching the app UI ──
@@ -320,9 +320,9 @@ def _diff_font(soll: Decimal, ist: Decimal, *, bold: bool) -> Font:
     return FONT_BOLD if bold else FONT_BODY
 
 
-def _title_block_title(budget: Budget) -> str:
+def _title_block_title(budget: Budget, labels: ExportLabels) -> str:
     """Build the title string placed in B2 (e.g. 'OKTOBER 2026 BUDGET')."""
-    month_name = GERMAN_MONTH_NAMES[budget.month - 1]
+    month_name = labels.month_names[budget.month - 1]
     return f"{month_name.upper()} {budget.year} BUDGET"
 
 
@@ -435,13 +435,14 @@ def _write_income_block(
     label_start: int,
     income_rows: list,
     amount,
+    total_label: str,
 ) -> None:
     """Write one income block (SOLL or IST) matching the template.
 
     ``header_label`` is merged across B{header_row}:B{header_row + 2};
     the row labels sit at ``label_start`` (merged across C:D, right
     aligned) with their amount in column E, and the block ends with the
-    merged "Monatliches Gsmt.einkommen" total row + its SUM formula.
+    merged monthly-income total row (``total_label``) + its SUM formula.
     The block is framed with the same brand table borders as the
     category tables, so the income section reads as a table too.
     """
@@ -461,7 +462,7 @@ def _write_income_block(
     _merge_and_center(
         ws,
         f"C{total_row}:D{total_row}",
-        MONTHLY_INCOME_TOTAL_LABEL,
+        total_label,
         FONT_BOLD,
     )
     _write_formula(ws, total_row, 5, f"=SUM(E{label_start}:E{label_start + 1})")
@@ -474,17 +475,21 @@ def _write_income_block(
 
 
 def _write_income_section(
-    ws: Worksheet, budget: Budget, total_soll_row: int, total_ist_row: int
+    ws: Worksheet,
+    budget: Budget,
+    total_soll_row: int,
+    total_ist_row: int,
+    labels: ExportLabels,
 ) -> None:
     """Write the income + balance section matching the template rows 4-10.
 
     ``total_soll_row`` / ``total_ist_row`` are the rows of the SOLL/IST
-    GESAMTKOSTEN totals (computed by the caller from the category layout),
-    referenced by the SOLL/IST BALANCE formulas.
+    totals (computed by the caller from the category layout), referenced
+    by the SOLL/IST BALANCE formulas.
 
-    The IST income labels are placed one row lower than the template so the
-    importer's SOLL income read window (5 rows from the first "Einkommen"
-    label) never reaches the IST block.
+    The IST block mirrors the SOLL block one blank row below; the
+    importer's income parser stops at each block's total row, so the
+    tight layout can never bleed IST values into the SOLL window.
     """
     incomes = list(budget.incomes or [])
     # Deduplicate by label, keeping first-seen order.
@@ -505,46 +510,48 @@ def _write_income_section(
     # ── SOLL block ────────────────────────────
     _write_income_block(
         ws,
-        header_label="SOLL MONATLICHES EINKOMMEN",
+        header_label=labels.soll_income_header,
         header_row=SOLL_INCOME_HEADER_ROW,
         label_start=SOLL_INCOME_HEADER_ROW,
         income_rows=income_rows,
         amount=lambda inc: inc.projected_amount,
+        total_label=labels.monthly_income_total_label,
     )
 
     # ── IST block ─────────────────────────────
     # Mirrors the SOLL block exactly: header row 8, labels 8-9, total
     # 10 — separated from SOLL by the blank row 7 and from the category
     # section by the blank row 11. The importer's income parser stops
-    # at each block's "Monatliches Gsmt.einkommen" total row, so the
-    # SOLL read window can never reach the IST labels.
+    # at each block's total row, so the SOLL read window can never
+    # reach the IST labels.
     ist_label_start = IST_INCOME_HEADER_ROW
     _write_income_block(
         ws,
-        header_label="IST MONATLICHES EINKOMMEN",
+        header_label=labels.ist_income_header,
         header_row=ist_label_start,
         label_start=ist_label_start,
         income_rows=income_rows,
         amount=lambda inc: inc.actual_amount,
+        total_label=labels.monthly_income_total_label,
     )
 
     # ── Balance section (right side, merged G/I + J boxes) ──
     # Template boxes: SOLL BALANCE rows 4-5, IST BALANCE rows 6-7,
-    # UNTERSCHIED rows 8-9 (no overlap between boxes).
+    # difference rows 8-9 (no overlap between boxes).
     balance_specs = [
         (
             SOLL_INCOME_HEADER_ROW,
-            "SOLL BALANCE \n(Soll Einnahmen minus Ausgaben)",
+            labels.balance_labels[0],
             f"=E{SOLL_INCOME_HEADER_ROW + 2}-J{total_soll_row}",
         ),
         (
             SOLL_INCOME_HEADER_ROW + 2,
-            "IST BALANCE \n(Ist Einnahmen minus Ausgaben)",
+            labels.balance_labels[1],
             f"=E{ist_label_start + 2}-J{total_ist_row}",
         ),
         (
             IST_INCOME_HEADER_ROW,
-            "UNTERSCHIED \n(Ist minus soll)",
+            labels.balance_labels[2],
             f"=J{SOLL_INCOME_HEADER_ROW + 2}-J{SOLL_INCOME_HEADER_ROW}",
         ),
     ]
@@ -578,23 +585,26 @@ def _write_category_block(
     soll_col: int,
     ist_col: int,
     diff_col: int,
+    labels: ExportLabels,
 ) -> tuple[int, list[int]]:
     """Write one side-by-side category block as a styled Excel table.
 
     Each category is written as:
-      - header row: UPPERCASE name + "Geschätzte Kosten" / "Tatsächl. Kosten"
-        / "Unterschied" (dark teal fill, white bold text)
+      - header row: UPPERCASE name + the localized sub-headers
+        ("Geschätzte Kosten"/"Estimated Cost", …; dark teal fill, white
+        bold text)
       - banded item rows (light teal on alternate rows) with a per-row
         difference formula
-      - a "Zwischensumme" subtotal row (double top border) with SUM + diff
+      - a subtotal row ("Zwischensumme"/"Subtotal", double top border)
+        with SUM + diff
 
     One blank row separates consecutive categories so each table reads as
     its own block (the importer skips empty rows, so files still
     round-trip).
 
     Returns the first free row below the block and the rows of the
-    "Zwischensumme" subtotal cells (the grand totals sum exactly these
-    — summing the whole block range would double-count item rows).
+    subtotal cells (the grand totals sum exactly these — summing the
+    whole block range would double-count item rows).
     """
     row = start_row
     subtotal_rows: list[int] = []
@@ -602,7 +612,7 @@ def _write_category_block(
         if index > 0:
             row += 1  # blank separator row between categories
         # Header row (UPPERCASE like the template)
-        headers = [cat.name.upper(), *CATEGORY_HEADERS]
+        headers = [cat.name.upper(), *labels.category_headers]
         for i, header in enumerate(headers):
             cell = ws.cell(row=row, column=label_col + i, value=header)
             cell.font = FONT_WHITE_BOLD
@@ -647,8 +657,8 @@ def _write_category_block(
             row += 1
         item_end = row - 1
 
-        # Zwischensumme (subtotal) row
-        cell = ws.cell(row=row, column=label_col, value=SUBTOTAL_LABEL)
+        # Subtotal row (label from the language's label set)
+        cell = ws.cell(row=row, column=label_col, value=labels.subtotal_label)
         cell.font = FONT_BOLD
         cell.border = TABLE_BORDER
         cell.alignment = Alignment(vertical="center")
@@ -726,6 +736,7 @@ def build_budget_excel(
     db: Session,
     *,
     include_chart_sheet: bool = True,
+    lang: str = "de",
 ) -> bytes:
     """Build an .xlsx file (bytes) representing the given budget.
 
@@ -736,6 +747,10 @@ def build_budget_excel(
         include_chart_sheet: Write the cosmetic DIAGRAMME sheet (Excel
             export keeps it for template fidelity; the PDF export skips
             it so the converted file only contains the BUDGET sheet).
+        lang: Language of the fixed labels ("de"/"en", English fallback
+            via ``labels_for``). The API endpoints derive it from the
+            Accept-Language header, so exports follow the UI language.
+            User data (category/item/income names) is never translated.
 
     Returns:
         The raw .xlsx file bytes.
@@ -746,6 +761,7 @@ def build_budget_excel(
         SUM formulas (written without cached results) display computed
         values in Excel, LibreOffice, and the PDF conversion alike.
     """
+    labels = labels_for(lang)
     loaded = db.scalar(
         select(Budget)
         .where(Budget.id == budget.id)
@@ -790,20 +806,20 @@ def build_budget_excel(
 
     # Row 2: title
     title_cell = ws["B2"]
-    title_cell.value = _title_block_title(loaded)
+    title_cell.value = _title_block_title(loaded, labels)
     title_cell.font = FONT_TITLE
     title_cell.border = TITLE_BORDER
     ws.row_dimensions[2].height = TITLE_ROW_HEIGHT
 
     # ── Income + balance section ──────────────
-    _write_income_section(ws, loaded, total_soll_row, total_ist_row)
+    _write_income_section(ws, loaded, total_soll_row, total_ist_row, labels)
 
     # ── Categories ─────────────────────────────
     _, left_subtotal_rows = _write_category_block(
-        ws, left_block, CATEGORY_START_ROW, *LEFT_BLOCK
+        ws, left_block, CATEGORY_START_ROW, *LEFT_BLOCK, labels
     )
     _, right_subtotal_rows = _write_category_block(
-        ws, right_block, CATEGORY_START_ROW, *RIGHT_BLOCK
+        ws, right_block, CATEGORY_START_ROW, *RIGHT_BLOCK, labels
     )
 
     # ── Totals section (bottom right, merged rows) ──
@@ -823,11 +839,7 @@ def build_budget_excel(
         total_ist_row: f"=SUM({','.join(ist_refs)})" if ist_refs else 0,
         total_diff_row: f"=J{total_soll_row}-J{total_ist_row}",
     }
-    for label, row in (
-        ("SOLL GESAMTKOSTEN", total_soll_row),
-        ("IST GESAMTKOSTEN", total_ist_row),
-        ("GESAMTUNTERSCHIED", total_diff_row),
-    ):
+    for label, row in zip(labels.total_labels, (total_soll_row, total_ist_row, total_diff_row)):
         _merge_and_center(ws, f"G{row}:I{row + 1}", label, FONT_SECTION, wrap=True)
         # Write the formula BEFORE merging so the top-left cell holds it
         _merge_and_center(

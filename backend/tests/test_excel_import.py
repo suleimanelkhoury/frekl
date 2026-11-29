@@ -101,6 +101,22 @@ class TestExcelImport:
         assert budget_resp.json()["month"] == 8
         assert budget_resp.json()["year"] == 2026
 
+    def test_parse_title_for_date_english_and_german_months(self):
+        """Title month parsing accepts both export languages.
+
+        English exports carry titles like "JULY 2026 BUDGET"; German
+        ones "JULI 2026 BUDGET" — both must resolve to month 7.
+        """
+        from app.services.excel_import import _parse_title_for_date
+
+        assert _parse_title_for_date("JULY 2026 BUDGET") == (7, 2026)
+        assert _parse_title_for_date("JULI 2026 BUDGET") == (7, 2026)
+        assert _parse_title_for_date("December 2026 BUDGET") == (12, 2026)
+        assert _parse_title_for_date("Dezember 2026 BUDGET") == (12, 2026)
+        assert _parse_title_for_date("March 2025 BUDGET") == (3, 2025)
+        # Unknown month words leave the default (month 1).
+        assert _parse_title_for_date("Urlaub 2026") == (1, 2026)
+
     def test_import_verify_data(self, client, auth_headers):
         """Imported data can be retrieved via the budget detail endpoint."""
         excel_bytes = _make_excel(

@@ -29,6 +29,25 @@ class TestPdfExport:
         assert response.content[:5] == b"%PDF-"
         assert len(response.content) > 2000
 
+    def test_export_pdf_language_header(self, client, auth_headers):
+        """Accept-Language picks the workbook language the PDF renders.
+
+        The conversion pipeline is language-independent (same workbook,
+        LibreOffice), so the contract test only asserts the endpoint
+        accepts the header and still yields a real PDF; the rendered
+        labels are verified against fixture renders.
+        """
+        bid = _create_budget_with_data(client, auth_headers)
+
+        response = client.get(
+            f"/api/budgets/{bid}/export/pdf",
+            headers={**auth_headers, "Accept-Language": "en"},
+        )
+
+        assert response.status_code == 200
+        assert response.content[:5] == b"%PDF-"
+        assert len(response.content) > 2000
+
     def test_export_unauthorized(self, client):
         """Exporting without auth returns 401."""
         response = client.get("/api/budgets/1/export/pdf")

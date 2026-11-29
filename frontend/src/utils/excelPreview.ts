@@ -67,6 +67,9 @@ const SUBTOTAL_LABELS = new Set([
   'monatliches gsmt.einkommen',
   'monatliches gesamt.einkommen',
   'monatliches gesamteinkommen',
+  // English export labels (mirrors the backend, which derives these
+  // from excel_layout.EXPORT_LABELS).
+  'total monthly income',
 ]);
 
 const SUB_HEADER_LABELS = new Set([
@@ -97,6 +100,16 @@ const SKIP_LABELS = new Set([
   'soll gesamtkosten',
   'ist gesamtkosten',
   'gesamtunterschied',
+  // English export labels (mirrors the backend, which derives these
+  // from excel_layout.EXPORT_LABELS).
+  'projected monthly income',
+  'actual monthly income',
+  'projected balance',
+  'actual balance',
+  'difference',
+  'total projected costs',
+  'total actual costs',
+  'total difference',
 ]);
 
 function toDecimal(value: unknown): number {
@@ -216,6 +229,7 @@ export function parseExcelPreview(
             'tatsächliche kosten',
             'ist',
             'actual',
+            'actual cost',
           ].includes(nextVal)
         ) {
           const labelCol = c - 1;

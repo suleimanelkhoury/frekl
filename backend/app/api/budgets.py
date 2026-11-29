@@ -2,12 +2,13 @@
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
+from app.core.exception_handlers import get_language
 from app.models.budget import Budget
 from app.models.user import User
 from app.schemas.budget import (
@@ -353,6 +354,7 @@ def _export_filename(budget: Budget, extension: str) -> str:
 )
 def export_budget(
     budget_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Response:
@@ -361,11 +363,12 @@ def export_budget(
     The generated workbook uses the same layout as the personal monthly
     budget template understood by ``POST /api/budgets/import`` — income
     SOLL/IST blocks, two side-by-side category blocks, and per-category
-    "Zwischensumme" subtotal rows — so the exported file round-trips
-    through the import endpoint.
+    subtotal rows — so the exported file round-trips through the import
+    endpoint. The fixed labels follow the UI language (Accept-Language
+    header, English fallback); user data is never translated.
     """
     budget = get_user_budget(db, budget_id, current_user)
-    xlsx_bytes = build_budget_excel(budget, db)
+    xlsx_bytes = build_budget_excel(budget, db, lang=get_language(request))
 
     return Response(
         content=xlsx_bytes,
@@ -392,6 +395,7 @@ def export_budget(
 )
 def export_budget_pdf(
     budget_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Response:
@@ -399,10 +403,11 @@ def export_budget_pdf(
 
     The same styled workbook (layout, fonts, colors, A4 print setup) is
     generated and converted with LibreOffice, so the PDF always matches
-    what printing the Excel export would produce.
+    what printing the Excel export would produce — in the same language
+    (Accept-Language header, English fallback).
     """
     budget = get_user_budget(db, budget_id, current_user)
-    pdf_bytes = build_budget_pdf(budget, db)
+    pdf_bytes = build_budget_pdf(budget, db, lang=get_language(request))
 
     return Response(
         content=pdf_bytes,

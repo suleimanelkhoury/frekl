@@ -38,9 +38,16 @@ logger = get_logger(__name__)
 CONVERSION_TIMEOUT_S = 120
 
 
-def build_budget_pdf(budget: Budget, db: Session) -> bytes:
-    """Render a budget's Excel export as a PDF and return its bytes."""
-    xlsx_bytes = build_budget_excel(budget, db, include_chart_sheet=False)
+def build_budget_pdf(budget: Budget, db: Session, *, lang: str = "de") -> bytes:
+    """Render a budget's Excel export as a PDF and return its bytes.
+
+    ``lang`` selects the fixed labels' language (see
+    :func:`build_budget_excel`) — the PDF mirrors the Excel export of
+    the same language.
+    """
+    xlsx_bytes = build_budget_excel(
+        budget, db, include_chart_sheet=False, lang=lang
+    )
 
     soffice = shutil.which("soffice")
     if soffice is None:

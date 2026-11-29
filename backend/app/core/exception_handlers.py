@@ -15,10 +15,12 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 
-def _get_language(request: Request) -> str:
+def get_language(request: Request) -> str:
     """Determine the response language from the Accept-Language header.
 
-    Returns "de" for German, "en" for English (default).
+    Returns "de" for German, "en" for English (default). Public because
+    other language-aware responses (the export endpoints pick the
+    download's label language with the same rule) reuse it.
     """
     accept_lang = request.headers.get("Accept-Language", "").lower()
     if accept_lang.startswith("de"):
@@ -78,7 +80,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def app_exception_handler(
         request: Request, exc: AppException
     ) -> JSONResponse:
-        lang = _get_language(request)
+        lang = get_language(request)
         message = exc.detail_de if lang == "de" else exc.detail_en
         logger.warning(
             "app_exception",
@@ -97,7 +99,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def http_exception_handler(
         request: Request, exc: HTTPException
     ) -> JSONResponse:
-        lang = _get_language(request)
+        lang = get_language(request)
         message = _extract_message(exc.detail, lang) or "Request failed."
         logger.info(
             "http_exception",
@@ -118,7 +120,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def validation_exception_handler(
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
-        lang = _get_language(request)
+        lang = get_language(request)
         message = (
             "Validierungsfehler — bitte überprüfen Sie Ihre Eingaben."
             if lang == "de"
@@ -151,7 +153,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         message_de: str,
         event: str,
     ) -> JSONResponse:
-        lang = _get_language(request)
+        lang = get_language(request)
         logger.error(
             event,
             path=request.url.path,
