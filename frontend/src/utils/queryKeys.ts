@@ -24,7 +24,21 @@ export const queryKeys = {
   analysis: ['budget-analysis'] as const,
   recurring: ['recurring-items'] as const,
   investments: ['investments'] as const,
-  labelTranslations: ['label-translations'] as const,
+  // Row-label translations — two different shapes live behind this
+  // feature, so their cache keys are siblings under one root. The root
+  // stays useful as a bulk-invalidation prefix (e.g. after the inline
+  // translate affordance saves a new translation). Sharing ONE key
+  // between the two shapes made the Settings modal read the loader's
+  // cached LabelTranslation[] and crash on the missing `kinds` field.
+  labelTranslationsRoot: ['label-translations'] as const,
+  labelTranslations: {
+    /** The user's own translation rows (LabelTranslation[]) — fetched
+     * once by LabelTranslationsLoader to feed the display cache. */
+    list: ['label-translations', 'list'] as const,
+    /** One row per distinct stored label (UsedLabel[]) — the Settings
+     * translations editor. */
+    used: ['label-translations', 'used'] as const,
+  },
   search: (query: string) => ['search', query] as const,
 };
 

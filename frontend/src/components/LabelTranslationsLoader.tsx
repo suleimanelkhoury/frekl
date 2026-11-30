@@ -14,7 +14,7 @@ import { setLabelTranslations } from '../utils/labelDisplay';
 export function LabelTranslationsLoader() {
   const { user } = useAuth();
   const { data } = useQuery({
-    queryKey: queryKeys.labelTranslations,
+    queryKey: queryKeys.labelTranslations.list,
     queryFn: labelTranslationsApi.list,
     enabled: !!user,
     staleTime: Infinity,

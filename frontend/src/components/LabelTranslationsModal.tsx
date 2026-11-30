@@ -162,8 +162,8 @@ export function LabelTranslationsModal({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [savingLabel, setSavingLabel] = useState<string | null>(null);
 
-  const { data, isLoading } = useQuery({
-    queryKey: queryKeys.labelTranslations,
+  const { data, isLoading, isError, error: queryError } = useQuery({
+    queryKey: queryKeys.labelTranslations.used,
     queryFn: labelTranslationsApi.usedLabels,
   });
 
@@ -230,7 +230,13 @@ export function LabelTranslationsModal({ onClose }: { onClose: () => void }) {
           {error}
         </p>
       )}
-      {isLoading || !data ? (
+      {isError ? (
+        // The list could not be loaded (e.g. backend not yet rebuilt)
+        // — show why instead of spinning forever.
+        <p className="mb-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+          {apiErrorMessage(queryError, t('common.errors.generic'))}
+        </p>
+      ) : isLoading || !data ? (
         <Spinner />
       ) : data.length === 0 ? (
         <p className="text-sm text-gray-500 dark:text-gray-500">

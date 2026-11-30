@@ -60,8 +60,12 @@ export function ExpenseItemRow({ item, budgetId }: ExpenseItemRowProps) {
     mutationFn: (translation: string) =>
       labelTranslationsApi.create({ label: item.label, translation }),
     onSuccess: () => {
-      // Refresh the display cache and re-render the rows.
-      queryClient.invalidateQueries({ queryKey: queryKeys.labelTranslations });
+      // Refresh the display cache and re-render the rows. The root
+      // key covers both the loader's list cache and the Settings
+      // editor's used-labels list.
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.labelTranslationsRoot,
+      });
       invalidateBudgetData(queryClient, budgetId);
       setTranslating(false);
       setEnglishName('');
