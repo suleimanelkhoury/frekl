@@ -6,7 +6,7 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { incomeApi } from '../api';
 import { invalidateBudgetData } from '../utils/queryKeys';
@@ -27,7 +27,13 @@ interface IncomeTableProps {
   incomes: Income[];
 }
 
-export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
+// Memoized: the detail page re-renders on parent-level state changes
+// (drag highlight, pending cards, summary refetch) that leave the
+// incomes untouched — memo skips the whole table then.
+export const IncomeTable = memo(function IncomeTable({
+  budgetId,
+  incomes,
+}: IncomeTableProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [showAddIncome, setShowAddIncome] = useState(false);
@@ -189,4 +195,4 @@ export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
       </div>
     </section>
   );
-}
+});

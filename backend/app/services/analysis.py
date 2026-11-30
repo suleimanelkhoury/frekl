@@ -73,15 +73,19 @@ def analyze_user_labels(user: User) -> BudgetAnalysisResponse:
     # Cluster distinct raw labels whose normalized names are very
     # similar (union-find over pairwise SequenceMatcher ratios).
     #
-    # Two cheap prunes keep the O(n²) pair loop from running
+    # Three cheap prunes keep the O(n²) pair loop from running
     # SequenceMatcher more than necessary:
-    # - identical normalized names are merged outright (ratio is 1.0);
+    # - raw spellings of the same normalized name are grouped up front
+    #   (their ratio is 1.0 — always merged), so the pair loop runs
+    #   over distinct names only instead of every spelling variant;
     # - the ratio is 2·matches/total ≤ 2·min(len)/total, so a pair whose
     #   length bound is below the threshold can never reach it — e.g.
     #   "Miete" vs "Wocheneinkauf" is skipped without the O(len²) scan.
-    labels = list(stats)
-    normalized = {label: normalize_label(label) for label in labels}
-    parent = {label: label for label in labels}
+    by_normal: dict[str, list[str]] = {}
+    for label in stats:
+        by_normal.setdefault(normalize_label(label), []).append(label)
+    normals = list(by_normal)
+    parent = {normal: normal for normal in normals}
 
     def find(x: str) -> str:
         while parent[x] != x:
@@ -89,27 +93,22 @@ def analyze_user_labels(user: User) -> BudgetAnalysisResponse:
             x = parent[x]
         return x
 
-    for i, a in enumerate(labels):
-        na = normalized[a]
-        len_a = len(na)
-        for b in labels[i + 1 :]:
-            nb = normalized[b]
-            if na == nb:
-                parent[find(b)] = find(a)
-                continue
-            len_b = len(nb)
+    for i, a in enumerate(normals):
+        len_a = len(a)
+        for b in normals[i + 1 :]:
+            len_b = len(b)
             if (
                 2 * min(len_a, len_b) / (len_a + len_b)
                 < SIMILARITY_THRESHOLD
             ):
                 continue
-            ratio = SequenceMatcher(None, na, nb, autojunk=False).ratio()
+            ratio = SequenceMatcher(None, a, b, autojunk=False).ratio()
             if ratio >= SIMILARITY_THRESHOLD:
                 parent[find(b)] = find(a)
 
     clusters: dict[str, list[str]] = {}
-    for label in labels:
-        clusters.setdefault(find(label), []).append(label)
+    for normal, members in by_normal.items():
+        clusters.setdefault(find(normal), []).extend(members)
 
     similar: list[SimilarNameGroup] = []
     for members in clusters.values():

@@ -8,7 +8,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { budgetsApi } from '../api';
 import { useTranslation, Trans } from 'react-i18next';
@@ -21,7 +21,10 @@ import { ExportMenu } from './ExportMenu';
 import type { Budget } from '../types';
 import { Trash2Icon } from './Icons';
 
-export function BudgetCard({
+// Memoized: typing in the dashboard's create/import forms re-renders
+// the page; the cards' props (budget object, isCurrent) are unchanged,
+// so memo keeps all card subtrees from re-rendering per keystroke.
+export const BudgetCard = memo(function BudgetCard({
   budget,
   isCurrent = false,
 }: {
@@ -191,4 +194,4 @@ export function BudgetCard({
       )}
     </div>
   );
-}
+});

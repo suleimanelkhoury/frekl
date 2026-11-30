@@ -9,7 +9,7 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { expenseItemsApi, labelTranslationsApi } from '../api';
 import { invalidateBudgetData, queryKeys } from '../utils/queryKeys';
@@ -29,7 +29,13 @@ interface ExpenseItemRowProps {
   budgetId: number;
 }
 
-export function ExpenseItemRow({ item, budgetId }: ExpenseItemRowProps) {
+// Memoized: typing in one row's translate field or dragging a category
+// re-renders the page, but sibling rows' props are unchanged — memo
+// keeps each row's three editable cells from re-rendering.
+export const ExpenseItemRow = memo(function ExpenseItemRow({
+  item,
+  budgetId,
+}: ExpenseItemRowProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [translating, setTranslating] = useState(false);
@@ -188,4 +194,4 @@ export function ExpenseItemRow({ item, budgetId }: ExpenseItemRowProps) {
       </td>
     </tr>
   );
-}
+});

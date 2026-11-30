@@ -6,7 +6,7 @@
  */
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { categoriesApi, expenseItemsApi } from '../api';
 import { AddRowForm } from './AddRowForm';
@@ -28,7 +28,13 @@ interface CategorySectionProps {
   budgetId: number;
 }
 
-export function CategorySection({ category, budgetId }: CategorySectionProps) {
+// Memoized: the detail page re-renders on parent-level state changes
+// (drag highlight, pending cards, summary refetch) that leave the
+// category data untouched — memo skips the whole items table then.
+export const CategorySection = memo(function CategorySection({
+  category,
+  budgetId,
+}: CategorySectionProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [showAddItem, setShowAddItem] = useState(false);
@@ -166,4 +172,4 @@ export function CategorySection({ category, budgetId }: CategorySectionProps) {
       </div>
     </div>
   );
-}
+});

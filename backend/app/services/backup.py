@@ -17,7 +17,7 @@ Restore has two modes:
 from datetime import UTC, datetime
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, noload
 
 from app.core.exceptions import BadRequestError
 from app.models.budget import Budget
@@ -154,9 +154,15 @@ def restore_user_backup(
 
     # Months already present (after a possible replace) are skipped in
     # merge mode — the local copy wins, the backup fills the gaps.
+    # Scalar columns only (noload) — this check just reads year/month;
+    # the eager-load cascade would pull the user's whole history here.
     existing = {
         (b.year, b.month)
-        for b in db.scalars(select(Budget).where(Budget.user_id == user.id))
+        for b in db.scalars(
+            select(Budget)
+            .where(Budget.user_id == user.id)
+            .options(noload(Budget.incomes), noload(Budget.categories))
+        )
     }
 
     created = 0

@@ -5,7 +5,7 @@ which carry both German and English messages. The global exception handler
 picks the language based on the Accept-Language header.
 """
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, noload
 
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.models.budget import Budget
@@ -13,6 +13,16 @@ from app.models.category import Category
 from app.models.expense_item import ExpenseItem
 from app.models.income import Income
 from app.models.user import User
+
+# The Budget's relationships are `lazy="selectin"`, so a plain load of a
+# budget row eager-loads its whole subtree (incomes, categories, items).
+# The child-ownership walks below only read `user_id` off the budget —
+# loading its collections there would pull every row of the month into
+# memory on every child mutation. These options suppress exactly that
+# (scalar columns stay loaded); get_user_budget keeps the eager load,
+# because its callers (detail view, exports, clone, delete cascade) do
+# walk the collections.
+_BUDGET_SCALARS_ONLY = (noload(Budget.incomes), noload(Budget.categories))
 
 
 def get_user_budget(db: Session, budget_id: int, user: User) -> Budget:
@@ -34,8 +44,12 @@ def get_user_category(db: Session, category_id: int, user: User) -> Category:
     category = db.get(Category, category_id)
     if category is None:
         raise NotFoundError("Category", category_id)
-    # Walk up to the budget to check ownership
-    budget = db.get(Budget, category.budget_id)
+    # Walk up to the budget to check ownership (collections unloaded —
+    # see _BUDGET_SCALARS_ONLY above; the category's own items stay
+    # loaded, the delete cascade needs them).
+    budget = db.get(
+        Budget, category.budget_id, options=_BUDGET_SCALARS_ONLY
+    )
     if budget is None or budget.user_id != user.id:
         raise ForbiddenError("Category")
     return category
@@ -46,13 +60,17 @@ def get_user_income(db: Session, income_id: int, user: User) -> Income:
     income = db.get(Income, income_id)
     if income is None:
         raise NotFoundError("Income", income_id)
-    budget = db.get(Budget, income.budget_id)
+    budget = db.get(
+        Budget, income.budget_id, options=_BUDGET_SCALARS_ONLY
+    )
     if budget is None or budget.user_id != user.id:
         raise ForbiddenError("Income")
     return income
 
 
-def get_user_expense_item(db: Session, item_id: int, user: User) -> ExpenseItem:
+def get_user_expense_item(
+    db: Session, item_id: int, user: User
+) -> ExpenseItem:
     """Fetch an expense item by ID, ensuring its budget belongs to the given user."""
     item = db.get(ExpenseItem, item_id)
     if item is None:
@@ -60,7 +78,9 @@ def get_user_expense_item(db: Session, item_id: int, user: User) -> ExpenseItem:
     category = db.get(Category, item.category_id)
     if category is None:
         raise NotFoundError("Expense item", item_id)
-    budget = db.get(Budget, category.budget_id)
+    budget = db.get(
+        Budget, category.budget_id, options=_BUDGET_SCALARS_ONLY
+    )
     if budget is None or budget.user_id != user.id:
         raise ForbiddenError("Expense item")
     return item

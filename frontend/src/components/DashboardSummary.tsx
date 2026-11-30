@@ -27,7 +27,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, memo, Suspense, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { budgetsApi } from '../api';
 import { formatCurrency, formatPercent, toNumber } from '../utils/format';
@@ -92,7 +92,13 @@ function LegendItem({
   );
 }
 
-export function DashboardSummary({ year }: { year: number }) {
+// Memoized: the dashboard re-renders on create-form typing while the
+// year prop stays the same — memo skips re-deriving the whole snapshot.
+export const DashboardSummary = memo(function DashboardSummary({
+  year,
+}: {
+  year: number;
+}) {
   const { t } = useTranslation();
   const [showCategorySpending, setShowCategorySpending] = useState(false);
 
@@ -272,4 +278,4 @@ export function DashboardSummary({ year }: { year: number }) {
       )}
     </div>
   );
-}
+});

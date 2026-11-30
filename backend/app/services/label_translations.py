@@ -199,7 +199,7 @@ def rename_label(
     from app.models.category import Category
     from app.models.expense_item import ExpenseItem
     from app.models.income import Income
-    from app.services.touch import touch_budget_by_id
+    from app.services.touch import touch_budgets_by_ids
 
     old_key = normalize_label(label)
     new_name = new_label.strip()
@@ -228,16 +228,19 @@ def rename_label(
         )
     )
     all_variants = item_variants | income_variants
+    # Each variant's normalized key, computed once (the checks below
+    # would otherwise re-normalize the same strings several times).
+    variant_keys = {variant: normalize_label(variant) for variant in all_variants}
 
-    old_variants = {v for v in all_variants if normalize_label(v) == old_key}
+    old_variants = {
+        variant for variant, key in variant_keys.items() if key == old_key
+    }
     if not old_variants:
         raise NotFoundError("Label")
 
     if new_key != old_key:
         clash = any(
-            normalize_label(v) == new_key
-            for v in all_variants
-            if normalize_label(v) != old_key
+            key == new_key for key in variant_keys.values() if key != old_key
         )
         if clash:
             raise ConflictError(
@@ -280,8 +283,7 @@ def rename_label(
 
     touched_budget_ids = {row[1] for row in item_rows}
     touched_budget_ids.update(row[1] for row in income_rows)
-    for budget_id in touched_budget_ids:
-        touch_budget_by_id(db, budget_id)
+    touch_budgets_by_ids(db, touched_budget_ids)
 
     # ── The display-translation row follows the label ─────
     if new_key != old_key:

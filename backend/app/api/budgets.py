@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, noload
 
 from app.core.database import get_db
 from app.core.deps import get_current_user
@@ -54,9 +54,17 @@ def list_budgets(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[Budget]:
-    """List all budgets belonging to the logged-in user, sorted by date."""
+    """List all budgets belonging to the logged-in user, sorted by date.
+
+    The response is flat (no nested data), so the `selectin`
+    relationships are suppressed here: without that, this endpoint —
+    the dashboard's first request — would eager-load every income,
+    category, and expense item of every budget just to render card
+    titles (3,600 rows for 24 budgets instead of 24).
+    """
     stmt = (
         select(Budget)
+        .options(noload(Budget.incomes), noload(Budget.categories))
         .where(Budget.user_id == current_user.id)
         .order_by(Budget.year.asc(), Budget.month.asc(), Budget.id.asc())
     )
