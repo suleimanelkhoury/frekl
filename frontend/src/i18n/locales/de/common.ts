@@ -10,7 +10,6 @@ const common = {
     save: 'Speichern',
     cancel: 'Abbrechen',
     delete: 'Löschen',
-    confirm: 'Bestätigen',
     close: 'Schließen',
     logout: 'Abmelden',
     logIn: 'Anmelden',

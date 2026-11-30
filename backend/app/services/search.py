@@ -21,31 +21,14 @@ can't flood the response.
 """
 
 from app.models.user import User
+from app.services.budget_naming import search_text
 from app.services.chronology import chronological_budgets
-from app.services.excel_layout import labels_for
 from app.services.labels import simple_label
 from app.schemas.search import SearchHit, SearchResponse
 
 MAX_BUDGET_HITS = 10
 MAX_CATEGORY_HITS = 10
 MAX_ITEM_HITS = 20
-
-# Month names in both UI languages — the searchable text of a budget
-# ("Dezember 2026" / "December 2026" both find the same month).
-_GERMAN_MONTHS = labels_for("de").month_names
-_ENGLISH_MONTHS = labels_for("en").month_names
-
-
-def budget_match_text(month: int, year: int) -> str:
-    """Lowercased searchable text for one budget: derived, not stored.
-
-    Both languages' month names plus the year — "dezember 2026 december
-    2026" — so a needle in either language (or just the year) matches.
-    """
-    return (
-        f"{_GERMAN_MONTHS[month - 1]} {year} "
-        f"{_ENGLISH_MONTHS[month - 1]} {year}"
-    ).lower()
 
 
 def search_user_data(user: User, query: str) -> SearchResponse:
@@ -70,10 +53,11 @@ def search_user_data(user: User, query: str) -> SearchResponse:
     # distinct name once instead of once per budget.
     cat_keys: dict[str, str] = {}
     for budget in budgets:
-        key = budget_match_text(budget.month, budget.year)
+        key = search_text(budget.month, budget.year)
         budget_acc.setdefault(
             key,
             {
+                "match": key,
                 "budgets": set(),
                 "budget_id": budget.id,
                 "month": budget.month,
@@ -130,7 +114,7 @@ def search_user_data(user: User, query: str) -> SearchResponse:
         budgets=[
             to_hit(e)
             for e in budget_acc.values()
-            if needle in budget_match_text(e["month"], e["year"])
+            if needle in e["match"]
         ][:MAX_BUDGET_HITS],
         categories=[
             to_hit(e)

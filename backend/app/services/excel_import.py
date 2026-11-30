@@ -479,7 +479,7 @@ def parse_excel_and_create_budget(
     # NOT stored — budgets are identified by month/year — but it is
     # parsed for the month/year and skipped as a data row. Fall back to
     # the sheet name (simple layout uses sheet name as title).
-    budget_title = ""
+    sheet_title = ""
     for r in range(1, min(max_row + 1, 5)):
         for c in range(1, 6):
             raw = ws.cell(row=r, column=c).value
@@ -494,21 +494,21 @@ def parse_excel_and_create_budget(
                 or any(word.isdigit() and 1900 <= int(word) <= 2100
                        for word in val.split() if word.isdigit())
             ):
-                budget_title = val
+                sheet_title = val
                 break
-        if budget_title:
+        if sheet_title:
             break
 
     # Fall back to the sheet name (simple layout sets ws.title to the budget title)
-    if not budget_title:
-        sheet_title = ws.title.strip() if ws.title else ""
-        if sheet_title and not _is_skip_label(sheet_title):
-            budget_title = sheet_title
+    if not sheet_title:
+        ws_sheet_title = ws.title.strip() if ws.title else ""
+        if ws_sheet_title and not _is_skip_label(ws_sheet_title):
+            sheet_title = ws_sheet_title
 
-    if not budget_title:
-        budget_title = "Imported Budget"
+    if not sheet_title:
+        sheet_title = "Imported Budget"
 
-    month, year = _parse_title_for_date(budget_title)
+    month, year = _parse_title_for_date(sheet_title)
 
     # ── Parse the content (income + categories/items) ──
     blocks = _detect_layout(ws)
@@ -567,8 +567,8 @@ def parse_excel_and_create_budget(
             # header row — the sub-headers next to the name can), OR an
             # uppercase label with no numbers (the original template
             # uses UPPERCASE names like "WOHNEN").
-            # Exclude the budget title and labels containing "BUDGET".
-            if label.upper() == budget_title.upper() or "BUDGET" in label.upper():
+            # Exclude the sheet title and labels containing "BUDGET".
+            if label.upper() == sheet_title.upper() or "BUDGET" in label.upper():
                 continue
             is_structural = _is_sub_header(
                 _clean_label(ws.cell(row=r, column=soll_col).value)

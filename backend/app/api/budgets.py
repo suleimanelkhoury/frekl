@@ -33,11 +33,11 @@ from app.schemas.summary import (
     YearlyComparison,
 )
 from app.services.analysis import analyze_user_labels
+from app.services.budget_naming import display_name
 from app.services.chronology import chronological_budgets
 from app.services.clone import clone_budget as clone_budget_from_source
 from app.services.crud import apply_update
 from app.services.excel_export import build_budget_excel
-from app.services.excel_layout import labels_for
 from app.services.investments import investment_overview
 from app.services.labels import simple_label
 from app.services.ownership import get_user_budget
@@ -60,8 +60,8 @@ def list_budgets(
     The response is flat (no nested data), so the `selectin`
     relationships are suppressed here: without that, this endpoint —
     the dashboard's first request — would eager-load every income,
-    category, and expense item of every budget just to render card
-    titles (3,600 rows for 24 budgets instead of 24).
+    category, and expense item of every budget just to render the
+    cards (3,600 rows for 24 budgets instead of 24).
     """
     stmt = (
         select(Budget)
@@ -352,12 +352,13 @@ def create_budget(
 def _export_filename(budget: Budget, extension: str, lang: str) -> str:
     """Download filename for a budget export ("budget-<month year>.<ext>").
 
-    The name is derived from the budget's month/year (there is no
-    stored title), in the export's language: "budget-Dezember 2026.xlsx"
-    or "budget-December 2026.pdf".
+    The name is the budget's derived display name (there is no stored
+    title), in the export's language: "budget-Dezember 2026.xlsx" or
+    "budget-December 2026.pdf" — see services/budget_naming.
     """
-    month_name = labels_for(lang).month_names[budget.month - 1].title()
-    safe_name = f"{month_name} {budget.year}".replace("/", "-").replace("\\", "-")
+    safe_name = display_name(budget.month, budget.year, lang).replace(
+        "/", "-"
+    ).replace("\\", "-")
     return f"budget-{safe_name}.{extension}"
 
 
@@ -468,7 +469,7 @@ def update_budget(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Budget:
-    """Update a budget's title, month, or year."""
+    """Update a budget's month or year."""
     budget = get_user_budget(db, budget_id, current_user)
 
     apply_update(budget, budget_in)

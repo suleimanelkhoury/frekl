@@ -31,7 +31,7 @@ class PrefillStrategy(str, Enum):
 
 
 class BudgetBase(BaseModel):
-    """Shared fields for budget creation."""
+    """Shared month/year fields for budget creation and cloning."""
 
     month: BudgetMonth
     year: BudgetYear

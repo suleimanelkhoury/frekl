@@ -8,7 +8,6 @@ const common = {
     save: 'Save',
     cancel: 'Cancel',
     delete: 'Delete',
-    confirm: 'Confirm',
     close: 'Close',
     logout: 'Logout',
     logIn: 'Log in',

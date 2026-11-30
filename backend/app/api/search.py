@@ -24,11 +24,12 @@ def search(
 ) -> SearchResponse:
     """Case-insensitive substring search over the user's data.
 
-    Returns three groups — matching budget titles, category names, and
+    Returns three groups — matching budget months, category names, and
     item labels — aggregated globally: ONE hit per distinct name with
     its occurrence count and the most recent occurrence as context.
     Groups are newest-first and capped (10 budgets, 10 categories, 20
     items); every hit carries its most recent budget id so the frontend
-    can navigate to it.
+    can navigate to it. Budgets match on their derived month/year text
+    (both UI languages' month names + the year).
     """
     return search_user_data(current_user, q)

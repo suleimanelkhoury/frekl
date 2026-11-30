@@ -10,7 +10,7 @@ instances.
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.schemas.budget import BudgetMonth, BudgetYear
 from app.schemas.fields import MoneyAmount, RowLabel

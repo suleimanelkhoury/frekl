@@ -1,14 +1,9 @@
 """LabelTranslation model — a user's display translation for a row label."""
 
-from typing import TYPE_CHECKING
-
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
-
-if TYPE_CHECKING:
-    from app.models.user import User
 
 
 class LabelTranslation(Base):

@@ -61,8 +61,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
     # Content-Disposition carries the export's download filename
-    # (budget-<title>.xlsx/pdf); without exposing it the browser hides
-    # the header from the frontend and downloads fall back to
+    # (budget-<month year>.xlsx/pdf); without exposing it the browser
+    # hides the header from the frontend and downloads fall back to
     # "budget-<id>".
     expose_headers=["Content-Disposition"],
 )
