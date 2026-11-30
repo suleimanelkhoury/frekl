@@ -21,6 +21,7 @@ import { SummaryBar } from '../components/SummaryBar';
 import { invalidateBudgetData, queryKeys } from '../utils/queryKeys';
 import { neutralButtonClass, pageTitleClass } from '../utils/ui';
 import { apiErrorMessage } from '../utils/apiError';
+import { formatMonthYear } from '../utils/format';
 import { knownCategorySuggestions } from '../utils/categoryDisplay';
 import type { Category } from '../types';
 import { CalendarDaysIcon, Trash2Icon } from '../components/Icons';
@@ -234,7 +235,7 @@ export function BudgetDetailPage() {
             {t('detail.page.backToDashboard')}
           </Link>
           <h1 className={pageTitleClass}>
-            {budget.title}
+            {formatMonthYear(budget.month, budget.year)}
           </h1>
         </div>
         <div className="flex items-center gap-3">
@@ -247,7 +248,7 @@ export function BudgetDetailPage() {
             <CalendarDaysIcon size={14} /> {t('detail.page.cloneButton')}
           </button>
           {/* ── Export (Excel / PDF dropdown) ─────── */}
-          <ExportMenu budgetId={budgetId} budgetTitle={budget.title} />
+          <ExportMenu budgetId={budgetId} />
           {/* ── Delete budget ─────────────────────── */}
           <button
             onClick={() => setShowDeleteConfirm(true)}
@@ -275,7 +276,9 @@ export function BudgetDetailPage() {
           message={
             <Trans
               i18nKey="detail.page.deleteConfirmMessage"
-              values={{ title: budget.title }}
+              values={{
+                title: formatMonthYear(budget.month, budget.year),
+              }}
               components={{ strong: <span className="font-semibold" /> }}
             />
           }

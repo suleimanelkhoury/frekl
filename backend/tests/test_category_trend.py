@@ -17,7 +17,7 @@ class TestCategoryTrend:
         """Create a budget with one category and return the budget id."""
         budget = client.post(
             "/api/budgets/",
-            json={"title": title, "month": month, "year": year},
+            json={"month": month, "year": year},
             headers=auth_headers,
         ).json()
         category = client.post(

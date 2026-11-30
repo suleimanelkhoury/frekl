@@ -94,7 +94,7 @@ def budget(client, auth_headers):
     """Create a budget and return the response dict."""
     response = client.post(
         "/api/budgets/",
-        json={"title": "Test Month", "month": 7, "year": 2026},
+        json={"month": 7, "year": 2026},
         headers=auth_headers,
     )
     return response.json()

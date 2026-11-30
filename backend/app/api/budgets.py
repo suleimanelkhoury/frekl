@@ -37,6 +37,7 @@ from app.services.chronology import chronological_budgets
 from app.services.clone import clone_budget as clone_budget_from_source
 from app.services.crud import apply_update
 from app.services.excel_export import build_budget_excel
+from app.services.excel_layout import labels_for
 from app.services.investments import investment_overview
 from app.services.labels import simple_label
 from app.services.ownership import get_user_budget
@@ -149,7 +150,6 @@ def category_trend(
             break
         trend.append(
             ChartDataPoint(
-                label=budget.title,
                 projected=projected,
                 actual=actual,
                 month=budget.month,
@@ -237,7 +237,6 @@ def item_history(
                 entries.append(
                     ItemHistoryEntry(
                         budget_id=budget.id,
-                        budget_title=budget.title,
                         month=budget.month,
                         year=budget.year,
                         category=category.name,
@@ -340,7 +339,6 @@ def create_budget(
     if budget_in.prefill == PrefillStrategy.NONE:
         budget = Budget(
             user_id=current_user.id,
-            title=budget_in.title,
             month=budget_in.month,
             year=budget_in.year,
         )
@@ -351,10 +349,16 @@ def create_budget(
     return create_prefilled_budget(current_user, budget_in, db)
 
 
-def _export_filename(budget: Budget, extension: str) -> str:
-    """Download filename for a budget export ("budget-<title>.<ext>")."""
-    safe_title = budget.title.replace("/", "-").replace("\\", "-")
-    return f"budget-{safe_title}.{extension}"
+def _export_filename(budget: Budget, extension: str, lang: str) -> str:
+    """Download filename for a budget export ("budget-<month year>.<ext>").
+
+    The name is derived from the budget's month/year (there is no
+    stored title), in the export's language: "budget-Dezember 2026.xlsx"
+    or "budget-December 2026.pdf".
+    """
+    month_name = labels_for(lang).month_names[budget.month - 1].title()
+    safe_name = f"{month_name} {budget.year}".replace("/", "-").replace("\\", "-")
+    return f"budget-{safe_name}.{extension}"
 
 
 @router.get(
@@ -385,7 +389,8 @@ def export_budget(
     header, English fallback); user data is never translated.
     """
     budget = get_user_budget(db, budget_id, current_user)
-    xlsx_bytes = build_budget_excel(budget, db, lang=get_language(request))
+    lang = get_language(request)
+    xlsx_bytes = build_budget_excel(budget, db, lang=lang)
 
     return Response(
         content=xlsx_bytes,
@@ -394,7 +399,7 @@ def export_budget(
         ),
         headers={
             "Content-Disposition": (
-                f'attachment; filename="{_export_filename(budget, "xlsx")}"'
+                f'attachment; filename="{_export_filename(budget, "xlsx", lang)}"'
             ),
         },
     )
@@ -424,14 +429,15 @@ def export_budget_pdf(
     (Accept-Language header, English fallback).
     """
     budget = get_user_budget(db, budget_id, current_user)
-    pdf_bytes = build_budget_pdf(budget, db, lang=get_language(request))
+    lang = get_language(request)
+    pdf_bytes = build_budget_pdf(budget, db, lang=lang)
 
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
             "Content-Disposition": (
-                f'attachment; filename="{_export_filename(budget, "pdf")}"'
+                f'attachment; filename="{_export_filename(budget, "pdf", lang)}"'
             ),
         },
     )
@@ -514,7 +520,6 @@ def clone_budget(
     source = get_user_budget(db, budget_id, current_user)
     return clone_budget_from_source(
         source,
-        title=clone_in.title,
         month=clone_in.month,
         year=clone_in.year,
         copy_actuals=clone_in.copy_actuals,

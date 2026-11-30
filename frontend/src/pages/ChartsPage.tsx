@@ -255,7 +255,7 @@ export function ChartsPage() {
   const { displayCategories, pieData, varianceData } = useMemo(() => {
     const display = activeCategories.map((c) => ({
       ...c,
-      labelDisplay: categoryDisplayName(c.label),
+      labelDisplay: categoryDisplayName(c.label ?? ''),
     }));
     return {
       displayCategories: display,
@@ -467,7 +467,7 @@ export function ChartsPage() {
               >
                 {budgets.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.title}
+                    {formatMonthYear(b.month, b.year)}
                   </option>
                 ))}
               </select>

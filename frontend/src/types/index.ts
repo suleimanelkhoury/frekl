@@ -33,7 +33,6 @@ export interface Token {
 export type PrefillStrategy = 'none' | 'last' | 'average';
 
 export interface BudgetCreate {
-  title: string;
   month: number;
   year: number;
   prefill?: PrefillStrategy;
@@ -42,7 +41,6 @@ export interface BudgetCreate {
 export interface Budget {
   id: number;
   user_id: number;
-  title: string;
   month: number;
   year: number;
   created_at: string;
@@ -166,7 +164,9 @@ export interface BudgetSummary {
 
 // ── Chart Data ───────────────────────────────
 export interface ChartDataPoint {
-  label: string;
+  // Category name (chart-data). Category-trend points leave it unset —
+  // their identity is the month/year pair (budgets have no stored title).
+  label?: string | null;
   projected: string;
   actual: string;
   // Only set on category-trend data points
@@ -176,7 +176,6 @@ export interface ChartDataPoint {
 
 export interface ChartData {
   budget_id: number;
-  budget_title: string;
   expenses_by_category: ChartDataPoint[];
   income_vs_expenses: ChartDataPoint;
 }
@@ -201,7 +200,6 @@ export interface TopItemsResponse {
 // ── Item History (all budgets) ───────────────
 export interface ItemHistoryEntry {
   budget_id: number;
-  budget_title: string;
   month: number;
   year: number;
   category: string;
@@ -265,7 +263,6 @@ export interface RecurringResponse {
 // ── Investments overview (Investitionen, all budgets) ──
 export interface InvestmentMonth {
   budget_id: number;
-  title: string;
   month: number;
   year: number;
   projected: string;
@@ -296,11 +293,12 @@ export interface RestoreResponse {
 // ── Global search ────────────────────────────
 export interface SearchHit {
   budget_id: number;
-  budget_title: string;
   month: number;
   year: number;
-  /** The matched text: budget title / category name / item label. */
-  label: string;
+  /** The matched text (category name / item label). Budget hits leave
+   * it unset — budgets have no stored title, the display name derives
+   * from month/year. */
+  label?: string | null;
   /** Set for item hits: the category the item lives in. */
   category: string | null;
   /** Distinct budgets containing the name (global aggregation). */
@@ -317,7 +315,6 @@ export interface SearchResponse {
 // ── Multi-month Comparison ───────────────────
 export interface BudgetComparisonEntry {
   budget_id: number;
-  title: string;
   month: number;
   year: number;
   total_projected_income: string;
@@ -359,7 +356,6 @@ export interface YearlyComparison {
 
 // ── Budget Clone (recurring templates) ───────
 export interface BudgetClone {
-  title: string;
   month: number;
   year: number;
   copy_actuals?: boolean;
@@ -368,7 +364,8 @@ export interface BudgetClone {
 // ── Excel Import ─────────────────────────────
 export interface ExcelImportResponse {
   budget_id: number;
-  budget_title: string;
+  month: number;
+  year: number;
   categories_imported: number;
   income_imported: number;
   items_imported: number;

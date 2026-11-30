@@ -10,11 +10,11 @@ class InvestmentMonth(BaseModel):
 
     Budgets without an investment category contribute zeros so the
     timeline shows gaps instead of skipping months (same philosophy as
-    the category-trend endpoint).
+    the category-trend endpoint). The display name is derived from
+    ``month``/``year`` by the client.
     """
 
     budget_id: int
-    title: str
     month: int
     year: int
     projected: Decimal  # SOLL invested

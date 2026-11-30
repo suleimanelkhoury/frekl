@@ -41,10 +41,9 @@ def seed() -> None:
         db.add(user)
         db.flush()  # get user.id
 
-        # ── Budget: Juli 2026 ─────────────────────
+        # ── Budget: July 2026 ─────────────────────
         budget = Budget(
             user_id=user.id,
-            title="July 2026",
             month=7,
             year=2026,
         )
@@ -184,7 +183,7 @@ def seed() -> None:
         db.commit()
         print("✓ Database seeded successfully!")
         print("  User: demo@budget.app / demopassword")
-        print(f"  Budget: {budget.title} ({budget.id})")
+        print(f"  Budget: {budget.month}/{budget.year} ({budget.id})")
         print(f"  Categories: {len(categories_data)}")
         print(
             f"  Income entries: {len(incomes)}, "

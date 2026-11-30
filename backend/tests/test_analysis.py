@@ -9,7 +9,7 @@ class TestBudgetAnalysis:
     def _make_budget(self, client, auth_headers, title, month, year):
         response = client.post(
             "/api/budgets/",
-            json={"title": title, "month": month, "year": year},
+            json={"month": month, "year": year},
             headers=auth_headers,
         )
         return response.json()["id"]

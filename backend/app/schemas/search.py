@@ -11,13 +11,16 @@ class SearchHit(BaseModel):
     the number of distinct budgets containing the name; the remaining
     fields describe the MOST RECENT occurrence (budget id for
     deep-linking, month/year for display).
+
+    ``label`` is the matched text for category/item hits; budget hits
+    leave it unset — their display name is derived from month/year by
+    the client (budgets have no stored title).
     """
 
     budget_id: int
-    budget_title: str
     month: int
     year: int
-    label: str  # the matched text: budget title / category name / item label
+    label: str | None = None
     category: str | None = None  # set for item hits
     occurrences: int  # distinct budgets containing the name
 

@@ -247,7 +247,6 @@ def create_prefilled_budget(
     budget = create_budget(
         db,
         user_id=user.id,
-        title=budget_in.title,
         month=budget_in.month,
         year=budget_in.year,
     )

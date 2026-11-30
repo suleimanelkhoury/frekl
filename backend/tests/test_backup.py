@@ -8,9 +8,11 @@ from decimal import Decimal
 
 
 def _create_budget(client, headers, title, month, year):
+    # `title` is accepted for call-site compatibility but no longer sent:
+    # budgets are identified by (month, year) — no stored title.
     response = client.post(
         "/api/budgets/",
-        json={"title": title, "month": month, "year": year},
+        json={"month": month, "year": year},
         headers=headers,
     )
     assert response.status_code == 201
@@ -87,12 +89,13 @@ class TestBackupExport:
 
         data = response.json()
         assert data["format"] == "frekl-backup"
-        assert data["version"] == 1
+        assert data["version"] == 2
         assert data["email"] == "testuser@test.com"
         assert len(data["budgets"]) == 2
 
         sept = next(b for b in data["budgets"] if b["month"] == 9)
-        assert sept["title"] == "September"
+        assert "title" not in sept  # v2: no stored budget title
+        assert sept["year"] == 2026
         assert len(sept["incomes"]) == 2
         # Each _add_category_item call creates its own "Wohnen" category
         assert len(sept["categories"]) == 2
@@ -121,14 +124,12 @@ class TestBackupRestoreMerge:
         backup = _download_backup(client, auth_headers).json()
         backup["budgets"] = [
             {
-                "title": "Backup September",
                 "month": 9,
                 "year": 2026,
                 "incomes": [],
                 "categories": [],
             },
             {
-                "title": "Backup October",
                 "month": 10,
                 "year": 2026,
                 "incomes": [
@@ -161,7 +162,7 @@ class TestBackupRestoreMerge:
 
         # The local September is untouched
         detail = client.get(f"/api/budgets/{local['id']}", headers=auth_headers).json()
-        assert detail["title"] == "Local September"
+        assert detail["month"] == 9 and detail["year"] == 2026
         # October came over with full content
         budgets = client.get("/api/budgets/", headers=auth_headers).json()
         october = next(b for b in budgets if b["month"] == 10)
@@ -175,8 +176,8 @@ class TestBackupRestoreMerge:
     ):
         backup = _download_backup(client, auth_headers).json()
         backup["budgets"] = [
-            {"title": "A", "month": 5, "year": 2026, "incomes": [], "categories": []},
-            {"title": "B", "month": 5, "year": 2026, "incomes": [], "categories": []},
+            {"month": 5, "year": 2026, "incomes": [], "categories": []},
+            {"month": 5, "year": 2026, "incomes": [], "categories": []},
         ]
         result = _restore(client, auth_headers, backup).json()
         assert result == {"created": 1, "skipped": 1}
@@ -196,7 +197,6 @@ class TestBackupRestoreReplace:
         backup = _download_backup(client, auth_headers).json()
         backup["budgets"] = [
             {
-                "title": "From Backup",
                 "month": 9,
                 "year": 2026,
                 "incomes": [],
@@ -222,7 +222,7 @@ class TestBackupRestoreReplace:
 
         budgets = client.get("/api/budgets/", headers=auth_headers).json()
         assert len(budgets) == 1
-        assert budgets[0]["title"] == "From Backup"
+        assert budgets[0]["month"] == 9 and budgets[0]["year"] == 2026
         detail = client.get(f"/api/budgets/{budgets[0]['id']}", headers=auth_headers).json()
         assert detail["categories"][0]["items"][0]["label"] == "Neu-Posten"
         assert (
@@ -251,10 +251,33 @@ class TestBackupValidation:
         response = _restore(client, auth_headers, backup)
         assert response.status_code == 422
 
+    def test_v1_backup_with_titles_still_restores(self, client, auth_headers):
+        """Version 1 documents carry a redundant per-budget title — the
+        restore accepts them and ignores the field."""
+        backup = {
+            "format": "frekl-backup",
+            "version": 1,
+            "exported_at": "2026-01-01T00:00:00Z",
+            "email": "testuser@test.com",
+            "budgets": [
+                {
+                    "title": "SEPTEMBER 2026 BUDGET",
+                    "month": 9,
+                    "year": 2026,
+                    "incomes": [],
+                    "categories": [],
+                }
+            ],
+        }
+        result = _restore(client, auth_headers, backup).json()
+        assert result == {"created": 1, "skipped": 0}
+        budgets = client.get("/api/budgets/", headers=auth_headers).json()
+        assert budgets[0]["month"] == 9 and budgets[0]["year"] == 2026
+
     def test_invalid_month_rejected(self, client, auth_headers):
         backup = _download_backup(client, auth_headers).json()
         backup["budgets"] = [
-            {"title": "X", "month": 13, "year": 2026, "incomes": [], "categories": []}
+            {"month": 13, "year": 2026, "incomes": [], "categories": []}
         ]
         response = _restore(client, auth_headers, backup)
         assert response.status_code == 422

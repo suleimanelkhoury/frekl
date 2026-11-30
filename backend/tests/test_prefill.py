@@ -14,7 +14,7 @@ from decimal import Decimal
 
 def _create_budget(client, headers, title, month, year, prefill=None):
     """Create a budget via the API and return its response dict."""
-    payload = {"title": title, "month": month, "year": year}
+    payload = {"month": month, "year": year}
     if prefill is not None:
         payload["prefill"] = prefill
     response = client.post("/api/budgets/", json=payload, headers=headers)
@@ -310,7 +310,6 @@ class TestPrefillEdgeCases:
         response = client.post(
             "/api/budgets/",
             json={
-                "title": "November 2026",
                 "month": 11,
                 "year": 2026,
                 "prefill": "bogus",

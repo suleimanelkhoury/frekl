@@ -11,8 +11,6 @@ const dashboard = {
   },
   create: {
     heading: 'Create New Budget',
-    titleLabel: 'Title',
-    titlePlaceholder: 'e.g. July 2026',
     monthLabel: 'Month',
     yearLabel: 'Year',
     prefillLabel: 'Prefill',

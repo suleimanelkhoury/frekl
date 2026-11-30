@@ -1,17 +1,17 @@
-"""Pydantic schemas for Budget — create, update, response, and detail (nested)."""
+"""Pydantic schemas for Budget — create, update, response, and detail (nested).
+
+A budget is identified by its ``(month, year)`` — there is no stored
+title. The UI derives the display name from the month and year
+(localized: "Dezember 2026" / "December 2026").
+"""
 
 from datetime import UTC, datetime
 from enum import Enum
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-if TYPE_CHECKING:
-    from app.schemas.category import CategoryResponse
-    from app.schemas.income import IncomeResponse
-
 # Shared budget field constraints (create / update / clone).
-BudgetTitle = Annotated[str, Field(min_length=1, max_length=100)]
 BudgetMonth = Annotated[int, Field(ge=1, le=12)]
 BudgetYear = Annotated[int, Field(ge=1900, le=2100)]
 
@@ -31,18 +31,10 @@ class PrefillStrategy(str, Enum):
 
 
 class BudgetBase(BaseModel):
-    """Shared fields for budget creation and updates."""
+    """Shared fields for budget creation."""
 
-    title: BudgetTitle
     month: BudgetMonth
     year: BudgetYear
-
-    @field_validator("title")
-    @classmethod
-    def title_not_blank(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("title must not be blank")
-        return v.strip()
 
 
 class BudgetCreate(BudgetBase):
@@ -62,7 +54,6 @@ class BudgetCreate(BudgetBase):
 class BudgetUpdate(BaseModel):
     """Request body for updating a budget — all fields optional."""
 
-    title: BudgetTitle | None = None
     month: BudgetMonth | None = None
     year: BudgetYear | None = None
 

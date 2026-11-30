@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.budget import BudgetMonth, BudgetTitle, BudgetYear
+from app.schemas.budget import BudgetMonth, BudgetYear
 from app.schemas.fields import MoneyAmount, RowLabel
 
 
@@ -41,9 +41,14 @@ class BackupCategory(BaseModel):
 
 
 class BackupBudget(BaseModel):
-    """One monthly budget with all nested data."""
+    """One monthly budget with all nested data.
 
-    title: BudgetTitle
+    A budget is identified by ``(month, year)`` — since format version
+    2 there is no stored title (it only ever duplicated the month and
+    year). Version 1 documents carry a ``title`` field; restoring one
+    ignores it (pydantic drops unknown keys).
+    """
+
     month: BudgetMonth
     year: BudgetYear
     incomes: list[BackupIncome] = []
@@ -54,7 +59,7 @@ class BackupData(BaseModel):
     """The complete backup document for one user."""
 
     format: Literal["frekl-backup"] = "frekl-backup"
-    version: int = 1
+    version: int = 2
     exported_at: datetime
     email: str  # informational — whose data this is
     budgets: list[BackupBudget] = []

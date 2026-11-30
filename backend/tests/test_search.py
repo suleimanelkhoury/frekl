@@ -1,14 +1,17 @@
 """Tests for the global search endpoint (GET /api/search?q=…).
 
-Results are aggregated globally: one hit per distinct budget title,
+Results are aggregated globally: one hit per distinct budget month,
 category name, and item label (case-insensitive), with occurrence
 counts and the most recent occurrence as context, newest-first.
+
+Budgets carry no stored title — their searchable text is derived from
+month/year (month names in both UI languages + the year).
 """
 
 def _create_budget(client, headers, title, month, year):
     response = client.post(
         "/api/budgets/",
-        json={"title": title, "month": month, "year": year},
+        json={"month": month, "year": year},
         headers=headers,
     )
     assert response.status_code == 201
@@ -44,11 +47,16 @@ class TestSearchGroups:
         b = _create_budget(client, auth_headers, "Urlaub August", 8, 2026)
         _add_item(client, auth_headers, b["id"], "Unterhaltung", "Netflix")
 
-        result = _search(client, auth_headers, "august")
-        assert len(result["budgets"]) == 1
-        assert result["budgets"][0]["label"] == "Urlaub August"
-        assert result["budgets"][0]["occurrences"] == 1
-        assert result["budgets"][0]["budget_id"] == b["id"]
+        # Budgets match on their derived month/year text — the German
+        # AND the English month name both find the same month.
+        for needle in ("august", "aug", "August", "2026"):
+            result = _search(client, auth_headers, needle)
+            assert len(result["budgets"]) == 1, needle
+            hit = result["budgets"][0]
+            assert hit["label"] is None  # no stored title
+            assert hit["occurrences"] == 1
+            assert hit["budget_id"] == b["id"]
+            assert hit["month"] == 8 and hit["year"] == 2026
 
         cat = _search(client, auth_headers, "unterhalt")
         assert len(cat["categories"]) == 1
@@ -61,13 +69,14 @@ class TestSearchGroups:
         hit = item["items"][0]
         assert hit["label"] == "Netflix"
         assert hit["category"] == "Unterhaltung"
-        assert hit["budget_title"] == "Urlaub August"
+        assert hit["month"] == 8 and hit["year"] == 2026
 
     def test_case_insensitive(self, client, auth_headers):
         b = _create_budget(client, auth_headers, "Urlaub", 8, 2026)
         _add_item(client, auth_headers, b["id"], "Wohnen", "MiETE")
 
-        assert len(_search(client, auth_headers, "URLAUB")["budgets"]) == 1
+        assert len(_search(client, auth_headers, "AUGUST")["budgets"]) == 1
+        assert len(_search(client, auth_headers, "DEZEMBER")["budgets"]) == 0
         assert len(_search(client, auth_headers, "miete")["items"]) == 1
 
     def test_recurring_item_is_one_global_hit(self, client, auth_headers):
@@ -84,11 +93,13 @@ class TestSearchGroups:
         assert hit["month"] == 7  # most recent occurrence
         assert hit["year"] == 2026
 
-    def test_duplicate_budget_titles_are_one_hit(self, client, auth_headers):
-        for month in (3, 7):
-            _create_budget(client, auth_headers, "Same Title", month, 2026)
+    def test_budgets_of_the_same_month_are_one_hit(self, client, auth_headers):
+        """Two budgets sharing a (year, month) share their derived name —
+        one hit, occurrence count 2, newest as context."""
+        _create_budget(client, auth_headers, "First", 7, 2026)
+        _create_budget(client, auth_headers, "Second", 7, 2026)
 
-        result = _search(client, auth_headers, "same")
+        result = _search(client, auth_headers, "juli")
         assert len(result["budgets"]) == 1
         assert result["budgets"][0]["occurrences"] == 2
         assert result["budgets"][0]["month"] == 7

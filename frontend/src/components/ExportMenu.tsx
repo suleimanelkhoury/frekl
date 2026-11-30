@@ -32,12 +32,9 @@ function ExportSpinner() {
 
 export function ExportMenu({
   budgetId,
-  budgetTitle,
   variant = 'button',
 }: {
   budgetId: number;
-  /** Budget title for the per-format aria labels. */
-  budgetTitle: string;
   /** 'icon' = compact icon trigger (dashboard card), 'button' = labeled. */
   variant?: 'icon' | 'button';
 }) {
@@ -70,7 +67,7 @@ export function ExportMenu({
     setPending(format);
     setFailed(false);
     try {
-      await budgetsApi.exportBudget(budgetId, format, budgetTitle);
+      await budgetsApi.exportBudget(budgetId, format);
       setOpen(false);
     } catch {
       // Keep the menu open so the error line inside it is visible.
@@ -133,9 +130,7 @@ export function ExportMenu({
             onClick={() => run('excel')}
             disabled={pending !== null}
             className={itemClass}
-            aria-label={t('common.exportMenu.excelAriaLabel', {
-              title: budgetTitle,
-            })}
+            aria-label={t('common.exportMenu.excelAriaLabel')}
           >
             {pending === 'excel' ? (
               <ExportSpinner />
@@ -149,9 +144,7 @@ export function ExportMenu({
             onClick={() => run('pdf')}
             disabled={pending !== null}
             className={itemClass}
-            aria-label={t('common.exportMenu.pdfAriaLabel', {
-              title: budgetTitle,
-            })}
+            aria-label={t('common.exportMenu.pdfAriaLabel')}
           >
             {pending === 'pdf' ? <ExportSpinner /> : <FileTextIcon size={14} />}
             {t('common.exportMenu.pdf')}

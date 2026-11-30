@@ -35,12 +35,12 @@ class TestBudgetCompare:
         # Create an earlier budget (June 2026) and a later one (August 2026)
         client.post(
             "/api/budgets/",
-            json={"title": "Juni 2026", "month": 6, "year": 2026},
+            json={"month": 6, "year": 2026},
             headers=auth_headers,
         )
         client.post(
             "/api/budgets/",
-            json={"title": "August 2026", "month": 8, "year": 2026},
+            json={"month": 8, "year": 2026},
             headers=auth_headers,
         )
 
@@ -60,7 +60,7 @@ class TestBudgetCompare:
         # Second user creates a budget
         client.post(
             "/api/budgets/",
-            json={"title": "Other User Budget", "month": 1, "year": 2026},
+            json={"month": 1, "year": 2026},
             headers=second_auth_headers,
         )
 
@@ -137,12 +137,12 @@ class TestBudgetCompareYearly:
         # Create a budget in 2025 with the same data
         client.post(
             "/api/budgets/",
-            json={"title": "Juli 2025", "month": 7, "year": 2025},
+            json={"month": 7, "year": 2025},
             headers=auth_headers,
         )
         r = client.post(
             "/api/budgets/",
-            json={"title": "Dezember 2025", "month": 12, "year": 2025},
+            json={"month": 12, "year": 2025},
             headers=auth_headers,
         )
         bid2025 = r.json()["id"]

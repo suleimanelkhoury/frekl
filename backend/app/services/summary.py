@@ -129,7 +129,6 @@ def compare_user_budgets(user: User) -> BudgetComparison:
         entries.append(
             BudgetComparisonEntry(
                 budget_id=budget.id,
-                title=budget.title,
                 month=budget.month,
                 year=budget.year,
                 total_projected_income=summary.total_projected_income,

@@ -61,7 +61,6 @@ def _content_from_source(source: Budget, *, copy_actuals: bool) -> BudgetContent
 def clone_budget(
     source: Budget,
     *,
-    title: str,
     month: int,
     year: int,
     copy_actuals: bool,
@@ -71,9 +70,11 @@ def clone_budget(
 
     The actual (IST) columns are zeroed unless ``copy_actuals`` — the
     default for recurring templates — so the new month starts unspent.
+    The clone is identified by the given month/year (its display name
+    derives from them, like every budget's).
     """
     budget = create_budget(
-        db, user_id=source.user_id, title=title, month=month, year=year
+        db, user_id=source.user_id, month=month, year=year
     )
     add_budget_content(
         db, budget, _content_from_source(source, copy_actuals=copy_actuals)

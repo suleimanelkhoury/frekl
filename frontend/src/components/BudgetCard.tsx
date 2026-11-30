@@ -56,7 +56,6 @@ export const BudgetCard = memo(function BudgetCard({
   const cloneMutation = useMutation({
     mutationFn: () =>
       budgetsApi.clone(budget.id, {
-        title: nextTitle,
         month: nextMonth,
         year: nextYear,
       }),
@@ -86,12 +85,12 @@ export const BudgetCard = memo(function BudgetCard({
           : 'border-gray-200 dark:border-gray-700'
       }`}
     >
-      {/* Header: title row + month/actions row on phones, one row on
-          wider screens (month next to the actions) */}
+      {/* Header: the month is the budget's name (derived from
+          month/year — there is no stored title) + actions */}
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
-            {budget.title}
+            {formatMonthYear(budget.month, budget.year)}
           </h3>
           {isCurrent && (
             <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">
@@ -100,9 +99,6 @@ export const BudgetCard = memo(function BudgetCard({
           )}
         </div>
         <div className="flex items-center justify-between gap-2 sm:justify-end">
-          <span className="text-sm text-gray-500 dark:text-gray-500">
-            {formatMonthYear(budget.month, budget.year)}
-          </span>
           {isCurrent && (
             <button
               onClick={(e) => {
@@ -116,7 +112,7 @@ export const BudgetCard = memo(function BudgetCard({
               +
             </button>
           )}
-          <ExportMenu budgetId={budget.id} budgetTitle={budget.title} variant="icon" />
+          <ExportMenu budgetId={budget.id} variant="icon" />
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -125,7 +121,7 @@ export const BudgetCard = memo(function BudgetCard({
             className="rounded-md p-1 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-400"
             title={t('dashboard.card.deleteTitle')}
             aria-label={t('dashboard.card.deleteAriaLabel', {
-              title: budget.title,
+              title: formatMonthYear(budget.month, budget.year),
             })}
           >
             <Trash2Icon size={16} />
@@ -176,7 +172,7 @@ export const BudgetCard = memo(function BudgetCard({
             message={
               <Trans
                 i18nKey="dashboard.card.deleteConfirm.message"
-                values={{ title: budget.title }}
+                values={{ title: formatMonthYear(budget.month, budget.year) }}
                 components={{ bold: <span className="font-semibold" /> }}
               />
             }

@@ -17,12 +17,11 @@ class TestBudgetClone:
         bid = budget_with_data["budget_id"]
         response = client.post(
             f"/api/budgets/{bid}/clone",
-            json={"title": "August 2026", "month": 8, "year": 2026},
+            json={"month": 8, "year": 2026},
             headers=auth_headers,
         )
         assert response.status_code == 201
         clone = response.json()
-        assert clone["title"] == "August 2026"
         assert clone["month"] == 8
         assert clone["year"] == 2026
         assert clone["id"] != bid
@@ -54,7 +53,6 @@ class TestBudgetClone:
         response = client.post(
             f"/api/budgets/{bid}/clone",
             json={
-                "title": "August 2026",
                 "month": 8,
                 "year": 2026,
                 "copy_actuals": True,
@@ -78,7 +76,7 @@ class TestBudgetClone:
         """Cloning a non-existent budget returns 404."""
         response = client.post(
             "/api/budgets/99999/clone",
-            json={"title": "Test", "month": 8, "year": 2026},
+            json={"month": 8, "year": 2026},
             headers=auth_headers,
         )
         assert response.status_code == 404
@@ -90,7 +88,7 @@ class TestBudgetClone:
         bid = budget_with_data["budget_id"]
         response = client.post(
             f"/api/budgets/{bid}/clone",
-            json={"title": "Stolen", "month": 8, "year": 2026},
+            json={"month": 8, "year": 2026},
             headers=second_auth_headers,
         )
         assert response.status_code == 403
@@ -100,7 +98,7 @@ class TestBudgetClone:
         bid = budget_with_data["budget_id"]
         response = client.post(
             f"/api/budgets/{bid}/clone",
-            json={"title": "Test", "month": 8, "year": 2026},
+            json={"month": 8, "year": 2026},
         )
         assert response.status_code == 401
 
@@ -109,7 +107,7 @@ class TestBudgetClone:
         bid = budget_with_data["budget_id"]
         response = client.post(
             f"/api/budgets/{bid}/clone",
-            json={"title": "Test", "month": 13, "year": 2026},
+            json={"month": 13, "year": 2026},
             headers=auth_headers,
         )
         assert response.status_code == 422

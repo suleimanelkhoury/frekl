@@ -15,7 +15,13 @@ if TYPE_CHECKING:
 
 
 class Budget(Base):
-    """A monthly budget, e.g. 'Juli 2026'."""
+    """A monthly budget, e.g. the December 2026 budget.
+
+    A budget is identified by its ``(month, year)`` — the display name
+    is derived from those two fields everywhere (localized: "Dezember
+    2026" / "December 2026"). There is deliberately no stored title:
+    it would only duplicate what the month and year already say.
+    """
 
     __tablename__ = "budgets"
 
@@ -23,7 +29,6 @@ class Budget(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    title: Mapped[str] = mapped_column(String(100), nullable=False)  # e.g. "Juli 2026"
     month: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-12
     year: Mapped[int] = mapped_column(Integer, nullable=False)  # e.g. 2026
     created_at: Mapped[datetime] = mapped_column(
@@ -62,4 +67,4 @@ class Budget(Base):
     )
 
     def __repr__(self) -> str:
-        return f"<Budget id={self.id} title={self.title!r}>"
+        return f"<Budget id={self.id} month={self.month}/{self.year}>"

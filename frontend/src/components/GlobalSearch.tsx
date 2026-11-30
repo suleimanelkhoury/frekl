@@ -159,10 +159,10 @@ export function GlobalSearch() {
                 onClick={() => goToBudget(hit.budget_id)}
               >
                 <span className="font-medium text-gray-900 dark:text-gray-100">
-                  {hit.label}
+                  {formatMonthYear(hit.month, hit.year)}
                 </span>
                 <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">
-                  {hit.occurrences}× · {formatMonthYear(hit.month, hit.year)}
+                  {hit.occurrences}×
                 </span>
               </SearchRow>
             ))}
@@ -178,10 +178,10 @@ export function GlobalSearch() {
                 onClick={() => goToBudget(hit.budget_id)}
               >
                 <span className="font-medium text-gray-900 dark:text-gray-100">
-                  {categoryDisplayName(hit.label)}
+                  {categoryDisplayName(hit.label ?? '')}
                 </span>
                 <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">
-                  {hit.occurrences}× · {hit.budget_title}
+                  {hit.occurrences}× · {formatMonthYear(hit.month, hit.year)}
                 </span>
               </SearchRow>
             ))}
@@ -196,11 +196,11 @@ export function GlobalSearch() {
                 key={`i-${hit.label}-${index}`}
                 onClick={() => {
                   close();
-                  history.openFor(hit.label);
+                  history.openFor(hit.label ?? '');
                 }}
               >
                 <span className="font-medium text-gray-900 dark:text-gray-100">
-                  {itemDisplayName(hit.label)}
+                  {itemDisplayName(hit.label ?? '')}
                 </span>
                 <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">
                   {categoryDisplayName(hit.category ?? '')} · {hit.occurrences}×

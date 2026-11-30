@@ -153,21 +153,6 @@ export function DashboardPage() {
             {t('dashboard.create.heading')}
           </h2>
           <form onSubmit={handleCreate} className="flex flex-wrap gap-4">
-            <div className="w-full">
-              <label className={fieldLabelClass}>
-                {t('dashboard.create.titleLabel')}
-              </label>
-              <input
-                type="text"
-                value={newBudget.title}
-                onChange={(e) =>
-                  setNewBudget({ ...newBudget, title: e.target.value })
-                }
-                placeholder={t('dashboard.create.titlePlaceholder')}
-                required
-                className={`w-full ${fieldInputClass}`}
-              />
-            </div>
             <div className="min-w-24 flex-1">
               <label className={fieldLabelClass}>
                 {t('dashboard.create.monthLabel')}

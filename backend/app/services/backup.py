@@ -39,7 +39,11 @@ from app.schemas.backup import (
 )
 
 BACKUP_FORMAT = "frekl-backup"
-BACKUP_VERSION = 1
+# v2: budgets carry month/year only (the redundant stored title is gone).
+# v1 documents additionally carry a per-budget "title" — still restorable
+# (the field is ignored, it only ever duplicated the month and year).
+BACKUP_VERSION = 2
+RESTORABLE_VERSIONS = (1, 2)
 
 
 def export_user_backup(user: User) -> BackupData:
@@ -52,7 +56,6 @@ def export_user_backup(user: User) -> BackupData:
         email=user.email,
         budgets=[
             BackupBudget(
-                title=budget.title,
                 month=budget.month,
                 year=budget.year,
                 incomes=[
@@ -120,7 +123,6 @@ def _create_budget_from_backup(
     budget = create_budget(
         db,
         user_id=user.id,
-        title=backup_budget.title,
         month=backup_budget.month,
         year=backup_budget.year,
     )
@@ -133,15 +135,17 @@ def restore_user_backup(
 ) -> RestoreResponse:
     """Restore budgets from a backup document into the user's account."""
     data = request.data
-    if data.version != BACKUP_VERSION:
+    if data.version not in RESTORABLE_VERSIONS:
         raise BadRequestError(
             detail_en=(
                 f"Unsupported backup version {data.version} "
-                f"(this instance supports version {BACKUP_VERSION})."
+                f"(this instance supports versions "
+                f"{', '.join(str(v) for v in RESTORABLE_VERSIONS)})."
             ),
             detail_de=(
                 f"Nicht unterstützte Backup-Version {data.version} "
-                f"(diese Instanz unterstützt Version {BACKUP_VERSION})."
+                f"(diese Instanz unterstützt die Versionen "
+                f"{', '.join(str(v) for v in RESTORABLE_VERSIONS)})."
             ),
         )
 

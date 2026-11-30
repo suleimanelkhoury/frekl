@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { budgetsApi } from '../api';
 import { nextMonthYear } from '../utils/budgets';
-import { formatMonthYear } from '../utils/format';
 import { invalidateGlobalBudgetData } from '../utils/queryKeys';
 import {
   fieldInputClass,
@@ -42,7 +41,6 @@ export function CloneBudgetForm({
   const next = nextMonthYear(budget.month, budget.year);
 
   const [cloneData, setCloneData] = useState({
-    title: formatMonthYear(next.month, next.year),
     month: next.month,
     year: next.year,
     copy_actuals: false,
@@ -72,20 +70,6 @@ export function CloneBudgetForm({
         {t('detail.clone.description')}
       </p>
       <div className="flex flex-wrap items-end gap-4">
-        <div className="flex-1">
-          <label className={fieldLabelClass}>
-            {t('detail.clone.titleLabel')}
-          </label>
-          <input
-            type="text"
-            value={cloneData.title}
-            onChange={(e) =>
-              setCloneData({ ...cloneData, title: e.target.value })
-            }
-            required
-            className={`w-full ${fieldInputClass}`}
-          />
-        </div>
         <div>
           <label className={fieldLabelClass}>
             {t('detail.clone.monthLabel')}

@@ -25,7 +25,7 @@ def _create_budget_with_income_and_items(client, auth_headers):
     German) and "CsFloat" (brand name — no translation)."""
     r = client.post(
         "/api/budgets/",
-        json={"title": "July 2026", "month": 7, "year": 2026},
+        json={"month": 7, "year": 2026},
         headers=auth_headers,
     )
     bid = r.json()["id"]
@@ -249,7 +249,7 @@ class TestUsedLabels:
         for title, month in (("July 2026", 7), ("August 2026", 8)):
             bid = client.post(
                 "/api/budgets/",
-                json={"title": title, "month": month, "year": 2026},
+                json={"month": month, "year": 2026},
                 headers=auth_headers,
             ).json()["id"]
             client.post(
@@ -270,7 +270,7 @@ class TestUsedLabels:
         # One budget additionally carries the untranslatable brand name.
         bid = client.post(
             "/api/budgets/",
-            json={"title": "September 2026", "month": 9, "year": 2026},
+            json={"month": 9, "year": 2026},
             headers=auth_headers,
         ).json()["id"]
         cat = client.post(
@@ -310,7 +310,7 @@ class TestUsedLabels:
     def test_user_translation_shadows_builtin(self, client, auth_headers):
         bid = client.post(
             "/api/budgets/",
-            json={"title": "July 2026", "month": 7, "year": 2026},
+            json={"month": 7, "year": 2026},
             headers=auth_headers,
         ).json()["id"]
         cat = client.post(
@@ -338,7 +338,7 @@ class TestUsedLabels:
     def test_labels_are_user_scoped(self, client, auth_headers, second_auth_headers):
         bid = client.post(
             "/api/budgets/",
-            json={"title": "July 2026", "month": 7, "year": 2026},
+            json={"month": 7, "year": 2026},
             headers=auth_headers,
         ).json()["id"]
         cat = client.post(
@@ -365,7 +365,7 @@ class TestRenameLabel:
     def _create_budget(self, client, auth_headers, title, month):
         bid = client.post(
             "/api/budgets/",
-            json={"title": title, "month": month, "year": 2026},
+            json={"month": month, "year": 2026},
             headers=auth_headers,
         ).json()["id"]
         cat = client.post(

@@ -88,7 +88,6 @@ def get_chart_data(
 
     return ChartData(
         budget_id=budget.id,
-        budget_title=budget.title,
         expenses_by_category=expenses_by_category,
         income_vs_expenses=income_vs_expenses,
     )

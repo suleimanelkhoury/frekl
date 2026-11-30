@@ -55,9 +55,14 @@ class CategorySummaryResponse(BaseModel):
 
 
 class ChartDataPoint(BaseModel):
-    """A single data point for charts (e.g. expenses by category)."""
+    """A single data point for charts (e.g. expenses by category).
 
-    label: str
+    ``label`` names the category (chart-data endpoint). Category-trend
+    points leave it unset — their identity is the ``month``/``year``
+    pair, which the frontend renders as a localized month label.
+    """
+
+    label: str | None = None
     projected: Decimal
     actual: Decimal
     # Only set by the category-trend endpoint; lets the frontend render
@@ -70,7 +75,6 @@ class ChartData(BaseModel):
     """Data structured for frontend charts."""
 
     budget_id: int
-    budget_title: str
     # Bar / pie chart: expenses by category
     expenses_by_category: list[ChartDataPoint]
     # Summary numbers for comparison charts
@@ -100,10 +104,13 @@ class TopItemsResponse(BaseModel):
 
 
 class ItemHistoryEntry(BaseModel):
-    """A single expense item occurrence of one row label, in one budget."""
+    """A single expense item occurrence of one row label, in one budget.
+
+    The budget's display name is derived from ``month``/``year`` by the
+    client — no stored title travels with the entry.
+    """
 
     budget_id: int
-    budget_title: str
     month: int
     year: int
     # Category the item lives in (the same row label can appear in
@@ -159,12 +166,15 @@ class BudgetAnalysisResponse(BaseModel):
 
 
 class BudgetComparisonEntry(BaseModel):
-    """A single budget's totals within a multi-month comparison."""
+    """A single budget's totals within a multi-month comparison.
+
+    Identified by ``month``/``year`` — the client derives the display
+    name (no stored title).
+    """
 
     model_config = ConfigDict(from_attributes=True)
 
     budget_id: int
-    title: str
     month: int
     year: int
     total_projected_income: Decimal

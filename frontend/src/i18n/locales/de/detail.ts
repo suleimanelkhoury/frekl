@@ -65,7 +65,6 @@ const detail = {
     heading: 'Budget für einen neuen Monat klonen',
     description:
       'Kopiert alle Kategorien, Posten und Einnahmen. Die Ist-Beträge werden standardmäßig auf null gesetzt, damit du sie für den neuen Monat eintragen kannst.',
-    titleLabel: 'Neuer Budgettitel',
     monthLabel: 'Monat',
     yearLabel: 'Jahr',
     copyActuals: 'Ist-Beträge auch kopieren',

@@ -474,9 +474,11 @@ def parse_excel_and_create_budget(
             f"{settings.MAX_EXCEL_COLUMNS})."
         )
 
-    # ── Detect the budget title ───────────────
-    # The template puts the title in B2 (e.g. "JANUAR 2026 BUDGET").
-    # Fall back to the sheet name (simple layout uses sheet name as title).
+    # ── Detect the sheet title text ───────────
+    # The template puts a title like "JANUAR 2026 BUDGET" in B2. It is
+    # NOT stored — budgets are identified by month/year — but it is
+    # parsed for the month/year and skipped as a data row. Fall back to
+    # the sheet name (simple layout uses sheet name as title).
     budget_title = ""
     for r in range(1, min(max_row + 1, 5)):
         for c in range(1, 6):
@@ -625,13 +627,13 @@ def parse_excel_and_create_budget(
         )
 
     # ── Duplicate detection ───────────────────
-    # Refuse the import if a budget with the exact same content (title,
-    # month, year, incomes, categories, items) already exists for this user.
-    _assert_not_duplicate(budget_title, month, year, content, user, db)
+    # Refuse the import if a budget with the exact same content (month,
+    # year, incomes, categories, items) already exists for this user.
+    _assert_not_duplicate(month, year, content, user, db)
 
     # ── Persist via the shared budget-content writer ──
     budget = create_budget(
-        db, user_id=user.id, title=budget_title, month=month, year=year
+        db, user_id=user.id, month=month, year=year
     )
     add_budget_content(db, budget, content)
 
@@ -687,7 +689,6 @@ def _amount_entries(rows: Iterable) -> list[dict[str, str]]:
 
 
 def _budget_fingerprint(
-    title: str,
     month: int,
     year: int,
     incomes: list[dict[str, str]],
@@ -695,8 +696,8 @@ def _budget_fingerprint(
 ) -> str:
     """Compute a deterministic fingerprint for a budget's content.
 
-    Two budgets are considered duplicates when their normalized title, month,
-    year, incomes, categories, and expense items (with amounts) all match.
+    Two budgets are considered duplicates when their month, year,
+    incomes, categories, and expense items (with amounts) all match.
     """
     h = sha256()
 
@@ -704,7 +705,6 @@ def _budget_fingerprint(
         h.update(s.encode("utf-8"))
         h.update(b"\x1e")  # record separator
 
-    feed(title.strip().lower())
     feed(str(month))
     feed(str(year))
 
@@ -758,7 +758,6 @@ def _existing_budget_fingerprints(
             for cat in sorted(b.categories or [], key=lambda c: c.name.lower())
         ]
         result[b.id] = _budget_fingerprint(
-            b.title,
             b.month,
             b.year,
             _amount_entries(b.incomes or []),
@@ -768,7 +767,7 @@ def _existing_budget_fingerprints(
 
 
 def _content_fingerprint(
-    title: str, month: int, year: int, content: BudgetContent
+    month: int, year: int, content: BudgetContent
 ) -> str:
     """Compute the fingerprint of a freshly-parsed (unpersisted) import."""
     cats_items = [
@@ -776,12 +775,11 @@ def _content_fingerprint(
         for category in content.categories
     ]
     return _budget_fingerprint(
-        title, month, year, _amount_entries(content.incomes), cats_items
+        month, year, _amount_entries(content.incomes), cats_items
     )
 
 
 def _assert_not_duplicate(
-    title: str,
     month: int,
     year: int,
     content: BudgetContent,
@@ -789,7 +787,7 @@ def _assert_not_duplicate(
     db: Session,
 ) -> None:
     """Raise ConflictError if a budget with identical content already exists."""
-    incoming = _content_fingerprint(title, month, year, content)
+    incoming = _content_fingerprint(month, year, content)
     for _budget_id, existing in _existing_budget_fingerprints(
         db, user, month, year
     ).items():

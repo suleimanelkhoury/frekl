@@ -43,7 +43,7 @@ import { ErrorBanner } from '../../components/ErrorBanner';
 import { Spinner } from '../../components/Spinner';
 import { latestBudget } from '../../utils/budgets';
 import { apiErrorMessage } from '../../utils/apiError';
-import { formatDateTime, formatRelativeTime } from '../../utils/format';
+import { formatDateTime, formatMonthYear, formatRelativeTime } from '../../utils/format';
 import {
   fieldInputClass,
   fieldLabelClass,
@@ -155,7 +155,7 @@ export function CalculatorPage() {
         >
           {(budgets ?? []).map((b) => (
             <option key={b.id} value={b.id}>
-              {b.title}
+              {formatMonthYear(b.month, b.year)}
             </option>
           ))}
         </select>

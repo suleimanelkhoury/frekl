@@ -61,7 +61,6 @@ const detail = {
     heading: 'Clone Budget for a New Month',
     description:
       'Copies all categories, items, and income. Actual amounts are zeroed out by default so you can fill them in for the new month.',
-    titleLabel: 'New budget title',
     monthLabel: 'Month',
     yearLabel: 'Year',
     copyActuals: 'Copy actual amounts too',

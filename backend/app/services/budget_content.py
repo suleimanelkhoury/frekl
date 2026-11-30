@@ -66,10 +66,10 @@ class BudgetContent:
 
 
 def create_budget(
-    db: Session, *, user_id: int, title: str, month: int, year: int
+    db: Session, *, user_id: int, month: int, year: int
 ) -> Budget:
     """Insert a budget row and flush so children can reference its id."""
-    budget = Budget(user_id=user_id, title=title, month=month, year=year)
+    budget = Budget(user_id=user_id, month=month, year=year)
     db.add(budget)
     db.flush()  # populate budget.id
     return budget

@@ -164,7 +164,6 @@ class TestChartData:
         data = response.json()
 
         assert data["budget_id"] == bid
-        assert data["budget_title"] == "Test Month"
         assert len(data["expenses_by_category"]) == 2
 
         # Check expenses by category
@@ -208,7 +207,7 @@ class TestTopItems:
         # Budget 2: the same "Lidl" row again + another row
         r = client.post(
             "/api/budgets/",
-            json={"title": "Next Month", "month": 12, "year": 2026},
+            json={"month": 12, "year": 2026},
             headers=auth_headers,
         )
         bid2 = r.json()["id"]
@@ -308,7 +307,7 @@ class TestItemHistory:
         # Budget 2 (December 2026): same row again, different spelling
         r = client.post(
             "/api/budgets/",
-            json={"title": "Next Month", "month": 12, "year": 2026},
+            json={"month": 12, "year": 2026},
             headers=auth_headers,
         )
         bid2 = r.json()["id"]

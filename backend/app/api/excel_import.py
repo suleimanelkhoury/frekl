@@ -92,7 +92,8 @@ async def import_budget(
 
     return ExcelImportResponse(
         budget_id=budget.id,
-        budget_title=budget.title,
+        month=budget.month,
+        year=budget.year,
         categories_imported=cat_count,
         income_imported=income_count,
         items_imported=items_count,

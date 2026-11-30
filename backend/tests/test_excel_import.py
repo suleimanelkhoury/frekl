@@ -14,7 +14,7 @@ def _make_excel(
     """Build an in-memory .xlsx file with the given structure.
 
     Args:
-        title: Sheet name (used as budget title).
+        title: Sheet name (parsed for the budget's month/year).
         incomes: List of (label, soll, ist) income rows.
         categories: List of (category_name, [(item_label, soll, ist), ...]).
 
@@ -68,7 +68,7 @@ class TestExcelImport:
         )
         assert response.status_code == 201
         data = response.json()
-        assert data["budget_title"] == "Juli 2026"
+        assert data["month"] == 7 and data["year"] == 2026
         assert data["categories_imported"] == 2
         assert data["income_imported"] == 2
         assert data["items_imported"] == 3
@@ -326,7 +326,7 @@ class TestExcelImport:
         )
         assert response.status_code == 201
         data = response.json()
-        assert data["budget_title"] == "OKTOBER 2025 BUDGET"
+        assert data["month"] == 10 and data["year"] == 2025
         assert data["income_imported"] == 1
         assert data["categories_imported"] == 1
         assert data["items_imported"] == 1

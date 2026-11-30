@@ -20,7 +20,7 @@ def _create_budget_with_data(client, auth_headers):
     """
     resp = client.post(
         "/api/budgets/",
-        json={"title": "July 2026", "month": 7, "year": 2026},
+        json={"month": 7, "year": 2026},
         headers=auth_headers,
     )
     bid = resp.json()["id"]
@@ -182,7 +182,6 @@ class TestExcelExport:
         ).json()
 
         # English title parsed to the same month/year.
-        assert imported["title"] == "JULY 2026 BUDGET"
         assert imported["month"] == 7
         assert imported["year"] == 2026
 
@@ -241,8 +240,8 @@ class TestExcelExport:
         ).json()
 
         # The exported file re-imports with the same content as the source
-        # (the exported title is UPPERCASED like the template's B2 cell)
-        assert imported["title"] == "JULI 2026 BUDGET"
+        # (the exported title is UPPERCASED like the template's B2 cell;
+        # only its month/year are stored — there is no budget title)
         assert imported["month"] == 7
         assert imported["year"] == 2026
 
@@ -578,7 +577,7 @@ class TestBuildBudgetExcel:
         """
         resp = client.post(
             "/api/budgets/",
-            json={"title": "Mai 2026", "month": 5, "year": 2026},
+            json={"month": 5, "year": 2026},
             headers=auth_headers,
         )
         bid = resp.json()["id"]

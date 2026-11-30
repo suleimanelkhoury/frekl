@@ -11,7 +11,7 @@ from decimal import Decimal
 def _create_budget(client, headers, title, month, year):
     response = client.post(
         "/api/budgets/",
-        json={"title": title, "month": month, "year": year},
+        json={"month": month, "year": year},
         headers=headers,
     )
     assert response.status_code == 201

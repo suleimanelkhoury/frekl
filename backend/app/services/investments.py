@@ -52,7 +52,6 @@ def investment_overview(user: User) -> InvestmentsResponse:
         months.append(
             InvestmentMonth(
                 budget_id=budget.id,
-                title=budget.title,
                 month=budget.month,
                 year=budget.year,
                 projected=projected,
