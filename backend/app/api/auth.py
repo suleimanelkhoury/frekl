@@ -1,4 +1,5 @@
-"""Authentication router — register, login, logout, and /me endpoints."""
+"""Authentication router — register, login, /me, logout, and the
+change-password / change-email endpoints."""
 
 from datetime import UTC, datetime
 
@@ -17,10 +18,29 @@ from app.core.security import (
     verify_password,
 )
 from app.models.user import User
-from app.schemas.auth import Token, UserCreate, UserLogin, UserResponse
+from app.schemas.auth import (
+    ChangeEmailRequest,
+    ChangePasswordRequest,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserResponse,
+)
 from app.services.token_blocklist import revoke_token
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+# Shared 401 body for "the current password you typed is wrong" — the
+# bearer token itself was valid, the failed credential is the form field.
+# Carries the same WWW-Authenticate header as every other 401 in the app.
+_CURRENT_PASSWORD_WRONG = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail={
+        "en": "Incorrect current password.",
+        "de": "Das aktuelle Passwort ist falsch.",
+    },
+    headers={"WWW-Authenticate": "Bearer"},
+)
 
 
 @router.post(
@@ -138,3 +158,75 @@ def logout(
 
     expires_at = datetime.fromtimestamp(payload["exp"], tz=UTC)
     revoke_token(db, jti=payload["jti"], expires_at=expires_at)
+
+
+@router.post(
+    "/change-password",
+    response_model=Token,
+    summary="Change the account password (signs out all other sessions)",
+)
+def change_password(
+    body: ChangePasswordRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Token:
+    """Verify the current password and set the new one.
+
+    Every JWT issued before this moment is rejected from now on (its
+    iat claim vs. users.sessions_invalidated_at — see get_current_user),
+    so all other devices are signed out. The response carries a fresh
+    token, letting the current session continue without a re-login.
+
+    The stamp is floored to whole seconds because JWT iat claims are
+    integer timestamps — a microsecond-precise stamp could otherwise
+    reject the fresh token minted in the same second. Tokens issued
+    within that same second are grandfathered (a one-second grace
+    window, irrelevant in practice).
+    """
+    if not verify_password(body.current_password, current_user.password_hash):
+        raise _CURRENT_PASSWORD_WRONG
+
+    current_user.password_hash = hash_password(body.new_password)
+    current_user.sessions_invalidated_at = datetime.now(UTC).replace(
+        microsecond=0
+    )
+    db.commit()
+
+    return Token(
+        access_token=create_access_token(subject=current_user.id),
+        user=UserResponse.model_validate(current_user),
+    )
+
+
+@router.post(
+    "/change-email",
+    response_model=UserResponse,
+    summary="Change the account email address",
+)
+def change_email(
+    body: ChangeEmailRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Verify the current password and set the new email address.
+
+    Existing sessions stay valid: tokens bind to the user id, not the
+    email, so no invalidation is needed (unlike a password change).
+    """
+    if not verify_password(body.current_password, current_user.password_hash):
+        raise _CURRENT_PASSWORD_WRONG
+
+    # Same rule as register: the email must not be taken — including by
+    # the user's own account (changing to the current email is a no-op
+    # the UI prevents; here it surfaces as the ordinary 409).
+    existing = db.scalar(select(User).where(User.email == body.new_email))
+    if existing is not None:
+        raise ConflictError(
+            detail_en="A user with this email already exists.",
+            detail_de="Ein Benutzer mit dieser E-Mail-Adresse existiert bereits.",
+        )
+
+    current_user.email = body.new_email
+    db.commit()
+    db.refresh(current_user)
+    return current_user

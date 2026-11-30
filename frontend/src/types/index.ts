@@ -20,6 +20,16 @@ export interface UserLogin {
   password: string;
 }
 
+export interface ChangePasswordRequest {
+  current_password: string;
+  new_password: string;
+}
+
+export interface ChangeEmailRequest {
+  current_password: string;
+  new_email: string;
+}
+
 export interface Token {
   access_token: string;
   token_type: string;

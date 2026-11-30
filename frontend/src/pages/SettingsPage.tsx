@@ -1,13 +1,14 @@
 /**
- * Settings Page — user profile, language, budget analysis, change
- * password, logout.
+ * Settings Page — user profile, change email/password, language,
+ * budget analysis, logout.
  *
- * Shows the current user's email and account creation date, the
- * language switcher, a budget-analysis launcher (one-time rows and
- * near-duplicate row names), a subscriptions overview (recurring rows
- * with price trends), a backup/restore section (JSON export + restore
- * with merge/replace), and a logout button. (Password change is a
- * placeholder for now.)
+ * Shows the current user's email and account creation date, a
+ * change-email form (current password authorizes it), a change-password
+ * form (all other sessions are signed out server-side, this one gets a
+ * fresh token), the language switcher, a budget-analysis launcher
+ * (one-time rows and near-duplicate row names), a subscriptions
+ * overview (recurring rows with price trends), a backup/restore section
+ * (JSON export + restore with merge/replace), and a logout button.
  */
 
 import { useState } from 'react';
@@ -16,6 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../hooks/useAuth';
 import { backupApi } from '../api';
 import { BudgetAnalysisModal } from '../components/BudgetAnalysisModal';
+import { ChangeEmailForm } from '../components/ChangeEmailForm';
+import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { LabelTranslationsModal } from '../components/LabelTranslationsModal';
 import { RecurringItemsModal } from '../components/RecurringItemsModal';
@@ -86,6 +89,19 @@ export function SettingsPage() {
             </p>
           </div>
         </div>
+      </section>
+
+      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
+
+      {/* ── Change email ──────────────────────── */}
+      <section className="mb-8">
+        <h2 className={sectionHeadingClass}>
+          {t('settings.changeEmail.title')}
+        </h2>
+        <p className={`mb-4 ${mutedTextClass}`}>
+          {t('settings.changeEmail.hint')}
+        </p>
+        <ChangeEmailForm />
       </section>
 
       <hr className="mb-8 border-gray-200 dark:border-gray-700" />
@@ -195,14 +211,15 @@ export function SettingsPage() {
 
       <hr className="mb-8 border-gray-200 dark:border-gray-700" />
 
-      {/* ── Change password (placeholder) ─────── */}
+      {/* ── Change password ───────────────────── */}
       <section className="mb-8">
         <h2 className={sectionHeadingClass}>
           {t('settings.changePassword.title')}
         </h2>
-        <p className={mutedTextClass}>
-          {t('settings.changePassword.placeholder')}
+        <p className={`mb-4 ${mutedTextClass}`}>
+          {t('settings.changePassword.hint')}
         </p>
+        <ChangePasswordForm />
       </section>
 
       <hr className="mb-8 border-gray-200 dark:border-gray-700" />

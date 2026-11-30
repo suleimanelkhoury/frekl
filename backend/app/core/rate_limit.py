@@ -1,4 +1,5 @@
-"""Rate limiting for sensitive endpoints (login, register).
+"""Rate limiting for sensitive endpoints (login, register, password /
+email change).
 
 Fixed-window limiter keyed by client IP, applied as pure ASGI middleware.
 
@@ -46,6 +47,21 @@ RATE_LIMIT_RULES: list[tuple[str, str, int, int]] = [
         "POST",
         "/api/auth/register",
         settings.RATE_LIMIT_REGISTER_MAX,
+        settings.RATE_LIMIT_WINDOW_SECONDS,
+    ),
+    # Both endpoints verify the current password — a stolen access token
+    # must not turn them into an unlimited password oracle. They share
+    # one cap (a user changing both at once is still far below it).
+    (
+        "POST",
+        "/api/auth/change-password",
+        settings.RATE_LIMIT_CHANGE_PASSWORD_MAX,
+        settings.RATE_LIMIT_WINDOW_SECONDS,
+    ),
+    (
+        "POST",
+        "/api/auth/change-email",
+        settings.RATE_LIMIT_CHANGE_PASSWORD_MAX,
         settings.RATE_LIMIT_WINDOW_SECONDS,
     ),
 ]

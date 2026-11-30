@@ -1,6 +1,13 @@
-"""Tests for authentication endpoints — register, login, and /me."""
+"""Tests for authentication endpoints — register, login, /me, and the
+change-password / change-email endpoints."""
 
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import jwt
 import pytest
+
+from app.core.config import settings
 
 
 # ── Registration ──────────────────────────────
@@ -149,3 +156,275 @@ class TestGetCurrentUser:
             headers={"Authorization": f"Bearer {tampered}"},
         )
         assert response.status_code == 401
+
+
+# ── Change password ───────────────────────────
+class TestChangePassword:
+    """Tests for POST /api/auth/change-password."""
+
+    @pytest.fixture()
+    def registered(self, client):
+        """Register a user, returning (credentials, auth headers)."""
+        creds = {"email": "pwchange@test.com", "password": "oldpassword1"}
+        response = client.post("/api/auth/register", json=creds)
+        headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+        return creds, headers
+
+    def test_change_password_success(self, client, registered):
+        """The new password works afterwards; the old one doesn't."""
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-password",
+            json={
+                "current_password": creds["password"],
+                "new_password": "newpassword1",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["token_type"] == "bearer"
+        assert data["access_token"]
+        assert data["user"]["email"] == creds["email"]
+        assert "password_hash" not in data["user"]
+
+        old_login = client.post("/api/auth/login", json=creds)
+        assert old_login.status_code == 401
+        new_login = client.post(
+            "/api/auth/login",
+            json={"email": creds["email"], "password": "newpassword1"},
+        )
+        assert new_login.status_code == 200
+
+    def test_change_password_wrong_current(self, client, registered):
+        """A wrong current password returns 401 and changes nothing."""
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-password",
+            json={
+                "current_password": "wrongpassword",
+                "new_password": "newpassword1",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 401
+        # The old password still authenticates
+        assert client.post("/api/auth/login", json=creds).status_code == 200
+
+    def test_change_password_too_short(self, client, registered):
+        """A new password under 8 characters returns 422."""
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-password",
+            json={"current_password": creds["password"], "new_password": "short"},
+            headers=headers,
+        )
+        assert response.status_code == 422
+
+    def test_change_password_requires_auth(self, client):
+        """Without a token the endpoint returns 401."""
+        response = client.post(
+            "/api/auth/change-password",
+            json={"current_password": "x", "new_password": "newpassword1"},
+        )
+        assert response.status_code == 401
+
+    def test_change_password_invalidates_older_tokens(self, client, registered):
+        """Tokens issued before the change are rejected; the fresh one works.
+
+        The other session's token is minted with an iat an hour in the
+        past — a real earlier login would be flaky when register and the
+        change land in the same wall-clock second (JWT iat is
+        second-precision, so same-second tokens are grandfathered).
+        """
+        creds, headers = registered
+        user_id = client.get("/api/auth/me", headers=headers).json()["id"]
+
+        stale_token = jwt.encode(
+            {
+                "sub": str(user_id),
+                "exp": datetime.now(UTC) + timedelta(hours=1),
+                "iat": datetime.now(UTC) - timedelta(hours=1),
+                "jti": uuid4().hex,
+                "type": "access",
+            },
+            settings.SECRET_KEY,
+            algorithm=settings.ALGORITHM,
+        )
+        stale_headers = {"Authorization": f"Bearer {stale_token}"}
+        # The stale token works before the change
+        assert client.get("/api/auth/me", headers=stale_headers).status_code == 200
+
+        response = client.post(
+            "/api/auth/change-password",
+            json={
+                "current_password": creds["password"],
+                "new_password": "newpassword1",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        fresh_token = response.json()["access_token"]
+
+        # The stale token is now dead everywhere …
+        assert client.get("/api/auth/me", headers=stale_headers).status_code == 401
+        # … and the fresh token from the response keeps this session alive
+        fresh_headers = {"Authorization": f"Bearer {fresh_token}"}
+        assert client.get("/api/auth/me", headers=fresh_headers).status_code == 200
+
+    def test_change_password_rejects_token_without_iat(self, client, registered):
+        """After a change, a token lacking iat can't be validated — rejected.
+
+        Same policy as jti-less legacy tokens: without the claim the
+        invalidation check can't run, so the token is refused.
+        """
+        creds, headers = registered
+        user_id = client.get("/api/auth/me", headers=headers).json()["id"]
+        client.post(
+            "/api/auth/change-password",
+            json={
+                "current_password": creds["password"],
+                "new_password": "newpassword1",
+            },
+            headers=headers,
+        )
+        no_iat_token = jwt.encode(
+            {
+                "sub": str(user_id),
+                "exp": datetime.now(UTC) + timedelta(hours=1),
+                "jti": uuid4().hex,
+                "type": "access",
+            },
+            settings.SECRET_KEY,
+            algorithm=settings.ALGORITHM,
+        )
+        response = client.get(
+            "/api/auth/me",
+            headers={"Authorization": f"Bearer {no_iat_token}"},
+        )
+        assert response.status_code == 401
+
+
+# ── Change email ──────────────────────────────
+class TestChangeEmail:
+    """Tests for POST /api/auth/change-email."""
+
+    @pytest.fixture()
+    def registered(self, client):
+        """Register a user, returning (credentials, auth headers)."""
+        creds = {"email": "mailchange@test.com", "password": "securepass123"}
+        response = client.post("/api/auth/register", json=creds)
+        headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+        return creds, headers
+
+    def test_change_email_success(self, client, registered):
+        """The new email logs in; the old one doesn't; password unchanged."""
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-email",
+            json={
+                "current_password": creds["password"],
+                "new_email": "renamed@test.com",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["email"] == "renamed@test.com"
+
+        # /me reflects the new email
+        me = client.get("/api/auth/me", headers=headers)
+        assert me.json()["email"] == "renamed@test.com"
+
+        # Old email no longer authenticates; new one does, same password
+        assert client.post("/api/auth/login", json=creds).status_code == 401
+        new_login = client.post(
+            "/api/auth/login",
+            json={"email": "renamed@test.com", "password": creds["password"]},
+        )
+        assert new_login.status_code == 200
+
+    def test_change_email_wrong_password(self, client, registered):
+        """A wrong current password returns 401 and changes nothing."""
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-email",
+            json={
+                "current_password": "wrongpassword",
+                "new_email": "renamed@test.com",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 401
+        me = client.get("/api/auth/me", headers=headers)
+        assert me.json()["email"] == creds["email"]
+
+    def test_change_email_duplicate(self, client, registered):
+        """An email held by another account returns 409."""
+        client.post(
+            "/api/auth/register",
+            json={"email": "taken@test.com", "password": "securepass123"},
+        )
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-email",
+            json={
+                "current_password": creds["password"],
+                "new_email": "taken@test.com",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 409
+
+    def test_change_email_own_current_email_conflicts(self, client, registered):
+        """Changing to the email already on the account is a 409 too.
+
+        Same rule as register: the email must not exist — the UI
+        prevents this no-op, the API surfaces it as the ordinary
+        conflict.
+        """
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-email",
+            json={
+                "current_password": creds["password"],
+                "new_email": creds["email"],
+            },
+            headers=headers,
+        )
+        assert response.status_code == 409
+
+    def test_change_email_invalid_format(self, client, registered):
+        """An invalid email format returns 422."""
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-email",
+            json={
+                "current_password": creds["password"],
+                "new_email": "not-an-email",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 422
+
+    def test_change_email_requires_auth(self, client):
+        """Without a token the endpoint returns 401."""
+        response = client.post(
+            "/api/auth/change-email",
+            json={"current_password": "x", "new_email": "renamed@test.com"},
+        )
+        assert response.status_code == 401
+
+    def test_change_email_keeps_sessions_valid(self, client, registered):
+        """Unlike a password change, existing tokens survive an email change."""
+        creds, headers = registered
+        response = client.post(
+            "/api/auth/change-email",
+            json={
+                "current_password": creds["password"],
+                "new_email": "renamed@test.com",
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200
+        # The very token used for the change still authenticates
+        assert client.get("/api/auth/me", headers=headers).status_code == 200

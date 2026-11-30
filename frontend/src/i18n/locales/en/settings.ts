@@ -75,10 +75,26 @@ const settings = {
     clearHint: 'Remove your translation — falls back to the pre-translation or the original name.',
     empty: 'No rows yet — labels appear here as soon as you use them in a budget.',
   },
+  changeEmail: {
+    title: 'Change Email',
+    hint: 'Set a new email address. Your current password authorizes the change; existing sessions stay signed in.',
+    newEmail: 'New email address',
+    currentPassword: 'Current password',
+    submit: 'Update email',
+    submitting: 'Updating…',
+    success: 'Your email address has been updated.',
+    error: 'The email address could not be updated.',
+  },
   changePassword: {
     title: 'Change Password',
-    placeholder:
-      'Password change functionality will be available in a future update.',
+    hint: 'Changing your password signs out all other devices. This session stays signed in.',
+    currentPassword: 'Current password',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm new password',
+    submit: 'Change password',
+    submitting: 'Changing…',
+    success: 'Password changed. All other sessions have been signed out.',
+    error: 'The password could not be changed.',
   },
   backup: {
     title: 'Backup & Restore',

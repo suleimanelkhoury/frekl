@@ -18,6 +18,14 @@ class User(Base):
         String(255), unique=True, index=True, nullable=False
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Set by the change-password endpoint: JWTs whose iat claim predates
+    # this stamp are rejected by get_current_user, which logs out every
+    # other session the moment the password changes. NULL (the default)
+    # means no credential change yet — all tokens stay valid. Checked on
+    # the already-loaded user row, so it costs no extra query.
+    sessions_invalidated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

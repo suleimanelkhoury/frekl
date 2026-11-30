@@ -75,10 +75,26 @@ const settings = {
     clearHint: 'Eigene Übersetzung entfernen — fällt auf die Vorübersetzung oder den Originalnamen zurück.',
     empty: 'Noch keine Zeilen — Begriffe erscheinen hier, sobald du sie in einem Budget nutzt.',
   },
+  changeEmail: {
+    title: 'E-Mail ändern',
+    hint: 'Lege eine neue E-Mail-Adresse fest. Zur Bestätigung gib dein aktuelles Passwort ein; bestehende Sitzungen bleiben angemeldet.',
+    newEmail: 'Neue E-Mail-Adresse',
+    currentPassword: 'Aktuelles Passwort',
+    submit: 'E-Mail aktualisieren',
+    submitting: 'Wird aktualisiert…',
+    success: 'Deine E-Mail-Adresse wurde aktualisiert.',
+    error: 'Die E-Mail-Adresse konnte nicht aktualisiert werden.',
+  },
   changePassword: {
     title: 'Passwort ändern',
-    placeholder:
-      'Die Passwort-Änderung wird in einem zukünftigen Update verfügbar sein.',
+    hint: 'Beim Ändern des Passworts werden alle anderen Geräte abgemeldet. Diese Sitzung bleibt angemeldet.',
+    currentPassword: 'Aktuelles Passwort',
+    newPassword: 'Neues Passwort',
+    confirmPassword: 'Neues Passwort bestätigen',
+    submit: 'Passwort ändern',
+    submitting: 'Wird geändert…',
+    success: 'Passwort geändert. Alle anderen Sitzungen wurden abgemeldet.',
+    error: 'Das Passwort konnte nicht geändert werden.',
   },
   backup: {
     title: 'Backup & Wiederherstellung',

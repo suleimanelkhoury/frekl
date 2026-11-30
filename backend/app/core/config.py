@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     RATE_LIMIT_WINDOW_SECONDS: int = 60
     RATE_LIMIT_LOGIN_MAX: int = 5
     RATE_LIMIT_REGISTER_MAX: int = 3
+    # change-password / change-email verify the current password (bcrypt)
+    # and are the only places a holder of a stolen token can test
+    # password guesses — so they get their own (generous) cap as well.
+    RATE_LIMIT_CHANGE_PASSWORD_MAX: int = 10
     # Optional Redis backend for cross-worker limits, e.g.
     # redis://redis:6379/0. Empty = in-memory per-worker state.
     # Redis errors fail open (requests allowed), so auth stays available

@@ -19,6 +19,24 @@ class UserLogin(BaseModel):
     password: str
 
 
+class ChangePasswordRequest(BaseModel):
+    """Request body for changing the account password.
+
+    The same length rules as UserCreate apply to the new password
+    (8–72 characters; 72 is bcrypt's input limit).
+    """
+
+    current_password: str
+    new_password: str = Field(..., min_length=8, max_length=72)
+
+
+class ChangeEmailRequest(BaseModel):
+    """Request body for changing the account email address."""
+
+    current_password: str
+    new_email: EmailStr
+
+
 class UserResponse(BaseModel):
     """User data returned to the client (never exposes password_hash)."""
 
