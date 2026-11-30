@@ -3,7 +3,8 @@
  *
  * The choice takes effect immediately (react-i18next re-renders every
  * translated component) and is persisted to localStorage — see
- * src/i18n/index.ts.
+ * src/i18n/index.ts. Rendered bare (no label/hint): the Settings page
+ * embeds it in a row whose title serves as the label.
  */
 
 import { useTranslation } from 'react-i18next';
@@ -14,28 +15,18 @@ export function LanguageSwitcher() {
   const { i18n, t } = useTranslation();
 
   return (
-    <div>
-      <label
-        htmlFor="language"
-        className="text-sm font-medium text-gray-500 dark:text-gray-500"
-      >
-        {t('settings.language.title')}
-      </label>
-      <select
-        id="language"
-        value={i18n.language}
-        onChange={(e) => changeLanguage(e.target.value as LanguageCode)}
-        className={`mt-1 block w-full ${fieldInputClass}`}
-      >
-        {LANGUAGES.map((lang) => (
-          <option key={lang.code} value={lang.code}>
-            {lang.label}
-          </option>
-        ))}
-      </select>
-      <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-        {t('settings.language.hint')}
-      </p>
-    </div>
+    <select
+      id="language"
+      value={i18n.language}
+      onChange={(e) => changeLanguage(e.target.value as LanguageCode)}
+      aria-label={t('settings.language.title')}
+      className={`block w-full ${fieldInputClass}`}
+    >
+      {LANGUAGES.map((lang) => (
+        <option key={lang.code} value={lang.code}>
+          {lang.label}
+        </option>
+      ))}
+    </select>
   );
 }

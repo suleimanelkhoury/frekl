@@ -1,21 +1,16 @@
-/** Texte der Einstellungs-Seite. */
+/** Texte der Einstellungs-Seite — Zeilen, Formulare und Modals. */
 
 const settings = {
   title: 'Einstellungen',
   profile: {
-    title: 'Profil',
-    email: 'E-Mail',
     memberSince: 'Mitglied seit',
     noDate: '—',
   },
   language: {
     title: 'Sprache',
-    hint: 'Ändert die Sprache der Oberfläche sofort.',
   },
   analysis: {
     title: 'Budget-Analyse',
-    hint: 'Durchsucht alle deine Budgets nach einmaligen Zeilen und Zeilen mit sehr ähnlichen Namen (vermutlich dieselbe Zeile anders geschrieben).',
-    open: 'Budgets analysieren',
     oneTime: {
       title: 'Einmalige Zeilen',
       empty: 'Keine einmaligen Zeilen gefunden.',
@@ -35,8 +30,6 @@ const settings = {
   },
   subscriptions: {
     title: 'Abos & Wiederkehrendes',
-    hint: 'Zeilen in regelmäßigen Abständen (monatlich, quartalsweise, jährlich …), mit ihren durchschnittlichen Ist-Kosten und einem Preistrend (früheste Einträge vs. letzte Einträge). Klicke auf eine Zeile für den kompletten Verlauf.',
-    open: 'Abos öffnen',
     empty: 'Noch keine wiederkehrenden Zeilen.',
     columns: {
       label: 'Zeile',
@@ -56,8 +49,6 @@ const settings = {
   },
   translations: {
     title: 'Zeilen-Übersetzungen',
-    hint: 'Deine Zeilen sind auf Englisch gespeichert. Hier kannst du jedem Begriff einen deutschen Anzeigenamen geben — überall dort sichtbar, wo die App auf Deutsch läuft, auch im Excel/PDF-Export. Ohne Übersetzung bleibt der Name wie er ist.',
-    open: 'Übersetzungen bearbeiten',
     description:
       'Jeder Begriff, den du jemals eingegeben hast — über alle Budgets hinweg. Wenn du den englischen Namen änderst, wird er in allen deinen Budgets umbenannt — die Historie bleibt in einem Stück. Der deutsche Name dient nur der Anzeige und ist optional; übliche Finanzbegriffe sind schon vorübersetzt.',
     labelPlaceholder: 'Englischer Name…',
@@ -77,7 +68,6 @@ const settings = {
   },
   changeEmail: {
     title: 'E-Mail ändern',
-    hint: 'Lege eine neue E-Mail-Adresse fest. Zur Bestätigung gib dein aktuelles Passwort ein; bestehende Sitzungen bleiben angemeldet.',
     newEmail: 'Neue E-Mail-Adresse',
     currentPassword: 'Aktuelles Passwort',
     submit: 'E-Mail aktualisieren',
@@ -87,7 +77,7 @@ const settings = {
   },
   changePassword: {
     title: 'Passwort ändern',
-    hint: 'Beim Ändern des Passworts werden alle anderen Geräte abgemeldet. Diese Sitzung bleibt angemeldet.',
+    hint: 'Meldet alle anderen Geräte ab.',
     currentPassword: 'Aktuelles Passwort',
     newPassword: 'Neues Passwort',
     confirmPassword: 'Neues Passwort bestätigen',
@@ -97,10 +87,7 @@ const settings = {
     error: 'Das Passwort konnte nicht geändert werden.',
   },
   backup: {
-    title: 'Backup & Wiederherstellung',
-    hint: 'Lade alle deine Budgets als JSON-Datei herunter oder stelle ein Backup wieder her. Das Backup enthält alles (Einkommen, Kategorien, Posten mit SOLL/IST), aber kein Passwort.',
     download: 'Backup herunterladen',
-    downloading: 'Wird heruntergeladen…',
     downloadError: 'Backup konnte nicht erstellt werden. Bitte versuche es erneut.',
     restore: 'Backup wiederherstellen',
     modal: {
@@ -122,7 +109,6 @@ const settings = {
   },
   logout: {
     title: 'Abmelden',
-    hint: 'Melde dich auf diesem Gerät von deinem Konto ab.',
   },
 };
 

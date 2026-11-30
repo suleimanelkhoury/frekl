@@ -1,14 +1,15 @@
 /**
- * Settings Page — user profile, change email/password, language,
- * budget analysis, logout.
+ * Settings Page — profile summary and a compact row list.
  *
- * Shows the current user's email and account creation date, a
- * change-email form (current password authorizes it), a change-password
- * form (all other sessions are signed out server-side, this one gets a
- * fresh token), the language switcher, a budget-analysis launcher
- * (one-time rows and near-duplicate row names), a subscriptions
- * overview (recurring rows with price trends), a backup/restore section
- * (JSON export + restore with merge/replace), and a logout button.
+ * The page is a stack of cards, each a list of rows (no section prose
+ * — the modals carry their own explanations):
+ * - profile summary: email + member since
+ * - account rows: change email / change password expand into their
+ *   forms (CollapsibleSection); language has an inline switcher
+ * - tool rows: budget analysis, subscriptions, row-label translations
+ *   (each opens its modal)
+ * - data rows: backup download / restore
+ * - a red logout row
  */
 
 import { useState } from 'react';
@@ -23,14 +24,17 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { LabelTranslationsModal } from '../components/LabelTranslationsModal';
 import { RecurringItemsModal } from '../components/RecurringItemsModal';
 import { RestoreBackupModal } from '../components/RestoreBackupModal';
-import { formatDate } from '../utils/format';
 import {
-  fieldErrorClass,
-  mutedTextClass,
-  neutralButtonClass,
-  pageTitleClass,
-  sectionHeadingClass,
-} from '../utils/ui';
+  CollapsibleSection,
+  SettingsActionRow,
+} from '../components/SettingsRows';
+import { formatDate } from '../utils/format';
+import { panelCardClass, pageTitleClass } from '../utils/ui';
+
+/** Row-list card — same panel look as panelCardClass, but the padding
+ * lives on the rows (the card only supplies the divide-y separators). */
+const rowCardClass =
+  'divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white shadow-sm dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800';
 
 export function SettingsPage() {
   const { user, logout } = useAuth();
@@ -67,178 +71,80 @@ export function SettingsPage() {
       </h1>
 
       {/* ── Profile ───────────────────────────── */}
-      <section className="mb-8">
-        <h2 className={sectionHeadingClass}>
-          {t('settings.profile.title')}
-        </h2>
-        <div className="space-y-3">
-          <div>
-            <label className="text-sm font-medium text-gray-500 dark:text-gray-500">
-              {t('settings.profile.email')}
-            </label>
-            <p className="text-sm text-gray-900 dark:text-gray-100">
-              {user?.email}
-            </p>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-gray-500 dark:text-gray-500">
-              {t('settings.profile.memberSince')}
-            </label>
-            <p className="text-sm text-gray-900 dark:text-gray-100">
-              {user?.created_at ? formatDate(user.created_at) : t('settings.profile.noDate')}
-            </p>
+      <div className={`${panelCardClass} mb-4`}>
+        <p className="text-sm font-semibold text-gray-900 dark:text-white">
+          {user?.email}
+        </p>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-500">
+          {user?.created_at
+            ? `${t('settings.profile.memberSince')} ${formatDate(user.created_at)}`
+            : t('settings.profile.noDate')}
+        </p>
+      </div>
+
+      {/* ── Account ───────────────────────────── */}
+      <div className={`${rowCardClass} mb-4`}>
+        <CollapsibleSection title={t('settings.changeEmail.title')}>
+          <ChangeEmailForm />
+        </CollapsibleSection>
+        <CollapsibleSection title={t('settings.changePassword.title')}>
+          <p className="mb-4 text-sm text-gray-500 dark:text-gray-500">
+            {t('settings.changePassword.hint')}
+          </p>
+          <ChangePasswordForm />
+        </CollapsibleSection>
+        <div className="flex items-center justify-between px-5 py-3">
+          <span className="text-sm font-medium text-gray-900 dark:text-white">
+            {t('settings.language.title')}
+          </span>
+          <div className="w-40">
+            <LanguageSwitcher />
           </div>
         </div>
-      </section>
+      </div>
 
-      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
-
-      {/* ── Change email ──────────────────────── */}
-      <section className="mb-8">
-        <h2 className={sectionHeadingClass}>
-          {t('settings.changeEmail.title')}
-        </h2>
-        <p className={`mb-4 ${mutedTextClass}`}>
-          {t('settings.changeEmail.hint')}
-        </p>
-        <ChangeEmailForm />
-      </section>
-
-      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
-
-      {/* ── Language ──────────────────────────── */}
-      <section className="mb-8">
-        <h2 className={sectionHeadingClass}>
-          {t('settings.language.title')}
-        </h2>
-        <div className="max-w-xs">
-          <LanguageSwitcher />
-        </div>
-      </section>
-
-      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
-
-      {/* ── Budget analysis ───────────────────── */}
-      <section className="mb-8">
-        <h2 className={sectionHeadingClass}>
-          {t('settings.analysis.title')}
-        </h2>
-        <p className={`mb-4 ${mutedTextClass}`}>
-          {t('settings.analysis.hint')}
-        </p>
-        <button
-          type="button"
+      {/* ── Tools ─────────────────────────────── */}
+      <div className={`${rowCardClass} mb-4`}>
+        <SettingsActionRow
+          title={t('settings.analysis.title')}
           onClick={() => setAnalysisOpen(true)}
-          className={`${neutralButtonClass} w-full sm:w-auto`}
-        >
-          {t('settings.analysis.open')}
-        </button>
-      </section>
-
-      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
-
-      {/* ── Subscriptions / recurring items ───── */}
-      <section className="mb-8">
-        <h2 className={sectionHeadingClass}>
-          {t('settings.subscriptions.title')}
-        </h2>
-        <p className={`mb-4 ${mutedTextClass}`}>
-          {t('settings.subscriptions.hint')}
-        </p>
-        <button
-          type="button"
+        />
+        <SettingsActionRow
+          title={t('settings.subscriptions.title')}
           onClick={() => setSubscriptionsOpen(true)}
-          className={`${neutralButtonClass} w-full sm:w-auto`}
-        >
-          {t('settings.subscriptions.open')}
-        </button>
-      </section>
-
-      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
-
-      {/* ── Row-label translations ─────────────── */}
-      <section className="mb-8">
-        <h2 className={sectionHeadingClass}>
-          {t('settings.translations.title')}
-        </h2>
-        <p className={`mb-4 ${mutedTextClass}`}>
-          {t('settings.translations.hint')}
-        </p>
-        <button
-          type="button"
+        />
+        <SettingsActionRow
+          title={t('settings.translations.title')}
           onClick={() => setTranslationsOpen(true)}
-          className={`${neutralButtonClass} w-full sm:w-auto`}
-        >
-          {t('settings.translations.open')}
-        </button>
-      </section>
-
-      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
+        />
+      </div>
 
       {/* ── Backup & restore ──────────────────── */}
-      <section className="mb-8">
-        <h2 className={sectionHeadingClass}>
-          {t('settings.backup.title')}
-        </h2>
-        <p className={`mb-4 ${mutedTextClass}`}>
-          {t('settings.backup.hint')}
-        </p>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <button
-            type="button"
-            onClick={handleDownloadBackup}
-            disabled={downloading}
-            className={`${neutralButtonClass} w-full sm:w-auto`}
-          >
-            {downloading
-              ? t('settings.backup.downloading')
-              : t('settings.backup.download')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setRestoreOpen(true)}
-            className={`${neutralButtonClass} w-full sm:w-auto`}
-          >
-            {t('settings.backup.restore')}
-          </button>
-        </div>
+      <div className={`${rowCardClass} mb-4`}>
+        <SettingsActionRow
+          title={t('settings.backup.download')}
+          onClick={handleDownloadBackup}
+          busy={downloading}
+        />
+        <SettingsActionRow
+          title={t('settings.backup.restore')}
+          onClick={() => setRestoreOpen(true)}
+        />
         {downloadError && (
-          <p className={`mt-2 ${fieldErrorClass}`}>
+          <p className="px-5 py-3 text-xs text-red-600 dark:text-red-400">
             {t('settings.backup.downloadError')}
           </p>
         )}
-      </section>
+      </div>
 
-      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
-
-      {/* ── Change password ───────────────────── */}
-      <section className="mb-8">
-        <h2 className={sectionHeadingClass}>
-          {t('settings.changePassword.title')}
-        </h2>
-        <p className={`mb-4 ${mutedTextClass}`}>
-          {t('settings.changePassword.hint')}
-        </p>
-        <ChangePasswordForm />
-      </section>
-
-      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
-
-      {/* ── Danger zone ───────────────────────── */}
-      <section>
-        <h2 className="mb-4 text-lg font-semibold text-red-600 dark:text-red-400">
-          {t('settings.logout.title')}
-        </h2>
-        <p className={`mb-4 ${mutedTextClass}`}>
-          {t('settings.logout.hint')}
-        </p>
-        <button
+      {/* ── Logout ────────────────────────────── */}
+      <div className={rowCardClass}>
+        <SettingsActionRow
+          title={t('settings.logout.title')}
           onClick={handleLogout}
-          className="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 sm:w-auto"
-        >
-          {t('settings.logout.title')}
-        </button>
-      </section>
+          danger
+        />
+      </div>
 
       {/* ── Budget analysis modal ─────────────── */}
       {analysisOpen && (
