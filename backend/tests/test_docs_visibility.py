@@ -7,6 +7,12 @@ DEBUG=false behavior is verified in a subprocess with its own environment.
 import os
 import subprocess
 import sys
+from pathlib import Path
+
+# The subprocess must import `app`, which lives in the backend root —
+# derived from this file's location so the test passes no matter which
+# directory pytest was started from.
+_BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
 # Runs in a fresh interpreter: docs must be gone, API must still work.
 _CHECK_SCRIPT = """
@@ -36,6 +42,7 @@ def test_docs_hidden_and_api_working_when_debug_off():
     result = subprocess.run(
         [sys.executable, "-c", _CHECK_SCRIPT],
         env=env,
+        cwd=_BACKEND_ROOT,
         capture_output=True,
         text=True,
         timeout=60,

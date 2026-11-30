@@ -7,6 +7,13 @@ import os
 # The limiter itself is tested explicitly in test_rate_limit.py.
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 
+# The suite runs the app in debug mode: the docs routes are served and
+# the startup security guard is skipped (the default SECRET_KEY is fine
+# in tests — see test_docs_visibility). Set explicitly instead of
+# relying on a .env file next to the working directory, so the suite
+# behaves identically no matter where pytest is started from.
+os.environ["DEBUG"] = "true"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
