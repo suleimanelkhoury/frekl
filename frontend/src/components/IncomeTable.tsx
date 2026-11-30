@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { incomeApi } from '../api';
 import { invalidateBudgetData } from '../utils/queryKeys';
+import { itemDisplayName } from '../utils/labelDisplay';
 import {
   detailTableColumns,
   iconDeleteButtonClass,
@@ -126,6 +127,7 @@ export function IncomeTable({ budgetId, incomes }: IncomeTableProps) {
                 <td className="py-2 pl-0 pr-4">
                   <EditableCell
                     value={income.label}
+                    format={(v) => itemDisplayName(v)}
                     onSave={(v) =>
                       updateMutation.mutate({
                         id: income.id,

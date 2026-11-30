@@ -24,7 +24,7 @@ class TestPdfExport:
         assert response.headers["content-type"] == "application/pdf"
         disposition = response.headers.get("content-disposition", "")
         assert "attachment" in disposition.lower()
-        assert 'filename="budget-Juli 2026.pdf"' in disposition
+        assert 'filename="budget-July 2026.pdf"' in disposition
         # A real PDF (header magic) with actual content — not a stub.
         assert response.content[:5] == b"%PDF-"
         assert len(response.content) > 2000

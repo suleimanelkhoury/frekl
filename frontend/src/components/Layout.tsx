@@ -24,6 +24,7 @@ import {
 } from './Icons';
 import { LogoMark } from './Logo';
 import { GlobalSearch } from './GlobalSearch';
+import { LabelTranslationsLoader } from './LabelTranslationsLoader';
 
 const navItems = [
   { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboardIcon },
@@ -47,6 +48,8 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950">
+      {/* Feeds the row-label display cache (English UI). */}
+      <LabelTranslationsLoader />
       {/* ── Sidebar ───────────────────────────── */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-64 transform bg-brand-950 transition-transform duration-200 lg:static lg:translate-x-0 ${

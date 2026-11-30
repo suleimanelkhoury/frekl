@@ -50,6 +50,8 @@ const detail = {
     label: 'Bezeichnung',
     empty: 'Keine Posten in dieser Kategorie.',
     subtotal: 'Zwischensumme',
+    translatePlaceholder: 'Deutscher Name…',
+    translateTitle: 'Deutschen Anzeigenamen für „{{label}}" ergänzen',
   },
   summary: {
     sollTotalCosts: 'SOLL GESAMTKOSTEN',

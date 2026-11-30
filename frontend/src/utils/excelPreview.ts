@@ -42,6 +42,7 @@ const KNOWN_CATEGORIES = [
 
 const INCOME_LABELS = new Set([
   'Einkommen',
+  'Income',
   'Extra',
   'Gehalt',
   'Salary',

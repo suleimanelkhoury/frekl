@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { budgetsApi } from '../api';
+import { itemDisplayName } from '../utils/labelDisplay';
 import { Modal } from './Modal';
 import { Spinner } from './Spinner';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -51,7 +52,9 @@ export function ExpenseHistoryModal({
 
   return (
     <Modal
-      title={t('charts.history.title', { name: label })}
+      title={t('charts.history.title', {
+        name: itemDisplayName(label),
+      })}
       onClose={onClose}
       widthClassName="max-w-2xl"
     >

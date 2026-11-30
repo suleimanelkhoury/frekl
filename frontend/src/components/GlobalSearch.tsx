@@ -23,6 +23,7 @@ import { searchApi } from '../api';
 import { useHistoryDrillDown } from '../hooks/useHistoryDrillDown';
 import { SearchIcon, XIcon } from './Icons';
 import { categoryDisplayName } from '../utils/categoryDisplay';
+import { itemDisplayName } from '../utils/labelDisplay';
 import { queryKeys } from '../utils/queryKeys';
 import { formatMonthYear } from '../utils/format';
 
@@ -161,8 +162,7 @@ export function GlobalSearch() {
                   {hit.label}
                 </span>
                 <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">
-                  {hit.occurrences > 1 && `${hit.occurrences}× · `}
-                  {formatMonthYear(hit.month, hit.year)}
+                  {hit.occurrences}× · {formatMonthYear(hit.month, hit.year)}
                 </span>
               </SearchRow>
             ))}
@@ -200,10 +200,10 @@ export function GlobalSearch() {
                 }}
               >
                 <span className="font-medium text-gray-900 dark:text-gray-100">
-                  {hit.label}
+                  {itemDisplayName(hit.label)}
                 </span>
                 <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">
-                  {hit.category} · {hit.occurrences}×
+                  {categoryDisplayName(hit.category ?? '')} · {hit.occurrences}×
                 </span>
               </SearchRow>
             ))}

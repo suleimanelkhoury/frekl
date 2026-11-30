@@ -17,6 +17,7 @@ import { useAuth } from '../hooks/useAuth';
 import { backupApi } from '../api';
 import { BudgetAnalysisModal } from '../components/BudgetAnalysisModal';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { LabelTranslationsModal } from '../components/LabelTranslationsModal';
 import { RecurringItemsModal } from '../components/RecurringItemsModal';
 import { RestoreBackupModal } from '../components/RestoreBackupModal';
 import { formatDate } from '../utils/format';
@@ -34,6 +35,7 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [subscriptionsOpen, setSubscriptionsOpen] = useState(false);
+  const [translationsOpen, setTranslationsOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(false);
@@ -138,6 +140,25 @@ export function SettingsPage() {
 
       <hr className="mb-8 border-gray-200 dark:border-gray-700" />
 
+      {/* ── Row-label translations ─────────────── */}
+      <section className="mb-8">
+        <h2 className={sectionHeadingClass}>
+          {t('settings.translations.title')}
+        </h2>
+        <p className={`mb-4 ${mutedTextClass}`}>
+          {t('settings.translations.hint')}
+        </p>
+        <button
+          type="button"
+          onClick={() => setTranslationsOpen(true)}
+          className={`${neutralButtonClass} w-full sm:w-auto`}
+        >
+          {t('settings.translations.open')}
+        </button>
+      </section>
+
+      <hr className="mb-8 border-gray-200 dark:border-gray-700" />
+
       {/* ── Backup & restore ──────────────────── */}
       <section className="mb-8">
         <h2 className={sectionHeadingClass}>
@@ -210,6 +231,9 @@ export function SettingsPage() {
       {/* ── Subscriptions modal ───────────────── */}
       {subscriptionsOpen && (
         <RecurringItemsModal onClose={() => setSubscriptionsOpen(false)} />
+      )}
+      {translationsOpen && (
+        <LabelTranslationsModal onClose={() => setTranslationsOpen(false)} />
       )}
 
       {/* ── Restore backup modal ──────────────── */}

@@ -39,6 +39,7 @@ import { Spinner } from '../components/Spinner';
 import { evaluateExpression, isOperatorChar } from '../utils/calculator';
 import { latestBudget } from '../utils/budgets';
 import { categoryDisplayName } from '../utils/categoryDisplay';
+import { itemDisplayName } from '../utils/labelDisplay';
 import { formatCurrency, formatDateTime, formatDifference, formatRelativeTime, toNumber } from '../utils/format';
 import { balanceColor } from '../utils/balance';
 import { queryKeys, invalidateBudgetData } from '../utils/queryKeys';
@@ -674,7 +675,7 @@ function BudgetOverview({
           onRequestDelete={(item) =>
             setDeleteTarget({
               id: item.id,
-              label: item.label,
+              label: itemDisplayName(item.label),
               context: t('calculator.deleteDialog.context', {
                 category: categoryDisplayName(category.name),
               }),
@@ -786,7 +787,7 @@ function CategoryOverviewCard({
             return (
               <li key={item.id} className="flex items-center gap-1">
                 <CalculatorRow
-                  label={item.label}
+                  label={itemDisplayName(item.label)}
                   actual={item.actual_cost}
                   projected={item.projected_cost}
                   selected={isSelected && !isRenaming}

@@ -13,6 +13,7 @@ from app.api import (
     excel_import_router,
     expense_items_router,
     income_router,
+    label_translations_router,
     search_router,
     summary_router,
 )
@@ -79,6 +80,7 @@ app.include_router(budgets_router)
 app.include_router(income_router)
 app.include_router(categories_router)
 app.include_router(expense_items_router)
+app.include_router(label_translations_router)
 app.include_router(summary_router)
 app.include_router(search_router)
 app.include_router(excel_import_router)

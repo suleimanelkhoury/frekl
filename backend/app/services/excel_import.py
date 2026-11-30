@@ -83,6 +83,7 @@ KNOWN_CATEGORIES = {
 # Known income labels (case-insensitive)
 INCOME_LABELS = {
     "einkommen",
+    "income",
     "extra",
     "gehalt",
     "salary",

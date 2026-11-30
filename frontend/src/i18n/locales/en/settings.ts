@@ -54,6 +54,27 @@ const settings = {
       hint: 'Average of the earliest entries vs. the latest entries',
     },
   },
+  translations: {
+    title: 'Row-Label Translations',
+    hint: 'Your rows are stored in English. Here you can give each label a German display name — used everywhere the app runs in German, including the Excel/PDF export. Labels without one are shown as-is.',
+    open: 'Edit Translations',
+    description:
+      'Every label you have ever entered, across all budgets. Editing the English name renames it in all your budgets — history stays in one piece. The German name is display only and optional; common finance words are already pre-translated.',
+    labelPlaceholder: 'English name…',
+    columns: {
+      label: 'Label',
+      seen: 'Used',
+      german: 'German name',
+    },
+    placeholder: 'German name…',
+    seen_one: '{{count}}×',
+    seen_other: '{{count}}×',
+    incomeTag: 'Income',
+    builtinTag: 'pre-translated',
+    clear: 'clear',
+    clearHint: 'Remove your translation — falls back to the pre-translation or the original name.',
+    empty: 'No rows yet — labels appear here as soon as you use them in a budget.',
+  },
   changePassword: {
     title: 'Change Password',
     placeholder:

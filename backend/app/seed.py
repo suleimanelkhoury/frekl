@@ -44,7 +44,7 @@ def seed() -> None:
         # ── Budget: Juli 2026 ─────────────────────
         budget = Budget(
             user_id=user.id,
-            title="Juli 2026",
+            title="July 2026",
             month=7,
             year=2026,
         )
@@ -52,10 +52,12 @@ def seed() -> None:
         db.flush()  # get budget.id
 
         # ── Income ────────────────────────────────
+        # Stored names are English-canonical (the German UI translates
+        # them for display).
         incomes = [
             Income(
                 budget_id=budget.id,
-                label="Einkommen",
+                label="Income",
                 projected_amount=Decimal("2500.00"),
                 actual_amount=Decimal("2500.00"),
             ),
@@ -69,92 +71,93 @@ def seed() -> None:
         db.add_all(incomes)
 
         # ── Categories & Expense Items ────────────
-        # Based on the Excel structure from the spec notes
+        # English-canonical names (display translations happen in the
+        # German UI / German export).
         categories_data = [
             (
-                "Wohnen",
+                "Housing",
                 [
-                    ("Miete", "900.00", "900.00"),
-                    ("Strom", "80.00", "75.50"),
-                    ("Wasser", "40.00", "38.00"),
+                    ("Rent", "900.00", "900.00"),
+                    ("Electricity", "80.00", "75.50"),
+                    ("Water", "40.00", "38.00"),
                     ("Internet", "35.00", "35.00"),
-                    ("Müllabfuhr", "20.00", "20.00"),
+                    ("Garbage collection", "20.00", "20.00"),
                 ],
             ),
             (
-                "Transport",
+                "Transportation",
                 [
-                    ("Benzin", "150.00", "165.00"),
-                    ("Versicherung Auto", "50.00", "50.00"),
-                    ("ÖPNV Ticket", "49.00", "49.00"),
+                    ("Fuel", "150.00", "165.00"),
+                    ("Car insurance", "50.00", "50.00"),
+                    ("Transit ticket", "49.00", "49.00"),
                 ],
             ),
             (
-                "Essen",
+                "Food",
                 [
-                    ("Lebensmittel", "400.00", "420.00"),
+                    ("Groceries", "400.00", "420.00"),
                     ("Restaurant", "100.00", "130.00"),
-                    ("Kaffee", "30.00", "25.00"),
+                    ("Coffee", "30.00", "25.00"),
                 ],
             ),
             (
                 "Entertainment",
                 [
                     ("Streaming", "25.00", "25.00"),
-                    ("Kino", "40.00", "15.00"),
-                    ("Spiele", "50.00", "0.00"),
+                    ("Cinema", "40.00", "15.00"),
+                    ("Games", "50.00", "0.00"),
                 ],
             ),
             (
-                "Versicherung",
+                "Insurance",
                 [
-                    ("Krankenversicherung", "120.00", "120.00"),
-                    ("Haftpflicht", "10.00", "10.00"),
+                    ("Health insurance", "120.00", "120.00"),
+                    ("Liability insurance", "10.00", "10.00"),
                 ],
             ),
             (
-                "Investitionen",
+                "Investments",
                 [
-                    ("Sparplan ETF", "200.00", "200.00"),
-                    ("Bausparvertrag", "50.00", "50.00"),
+                    ("ETF savings plan", "200.00", "200.00"),
+                    ("Building savings", "50.00", "50.00"),
                 ],
             ),
             (
-                "Haustiere",
+                "Pets",
                 [
-                    ("Futter", "60.00", "55.00"),
-                    ("Tierarzt", "30.00", "0.00"),
+                    ("Pet food", "60.00", "55.00"),
+                    ("Vet", "30.00", "0.00"),
                 ],
             ),
             (
-                "Geschenke",
+                "Gifts",
                 [
-                    ("Geburtstag", "50.00", "35.00"),
+                    ("Birthday", "50.00", "35.00"),
                 ],
             ),
             (
-                "Persönliche Pflege",
+                "Personal Care",
                 [
-                    ("Friseur", "25.00", "25.00"),
-                    ("Kosmetik", "20.00", "15.00"),
+                    ("Hairdresser", "25.00", "25.00"),
+                    ("Cosmetics", "20.00", "15.00"),
                 ],
             ),
             (
                 "Legal",
                 [
-                    ("Anwalt", "0.00", "0.00"),
+                    ("Lawyer", "0.00", "0.00"),
                 ],
             ),
             (
-                "Bank Konto",
+                "Bank Account",
                 [
-                    ("Kontoführungsgebühr", "5.00", "5.00"),
+                    ("Account fee", "5.00", "5.00"),
                 ],
             ),
             (
-                "Steuer",
+                "Taxes",
                 [
-                    ("Steuerberater", "50.00", "50.00"),
+                    ("Tax advisor", "50.00", "50.00"),
                 ],
             ),
         ]

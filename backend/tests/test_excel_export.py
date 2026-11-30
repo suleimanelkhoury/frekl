@@ -15,11 +15,12 @@ from app.services.excel_export import build_budget_excel
 def _create_budget_with_data(client, auth_headers):
     """Create a budget with income, categories, and items via the API.
 
+    Stored names are English-canonical ("Salary", "Housing", "Rent"…).
     Returns the budget_id.
     """
     resp = client.post(
         "/api/budgets/",
-        json={"title": "Juli 2026", "month": 7, "year": 2026},
+        json={"title": "July 2026", "month": 7, "year": 2026},
         headers=auth_headers,
     )
     bid = resp.json()["id"]
@@ -27,7 +28,7 @@ def _create_budget_with_data(client, auth_headers):
     client.post(
         f"/api/budgets/{bid}/income",
         json={
-            "label": "Einkommen",
+            "label": "Salary",
             "projected_amount": "2500",
             "actual_amount": "2600",
         },
@@ -45,30 +46,30 @@ def _create_budget_with_data(client, auth_headers):
 
     r = client.post(
         f"/api/budgets/{bid}/categories",
-        json={"name": "Wohnen", "sort_order": 0},
+        json={"name": "Housing", "sort_order": 0},
         headers=auth_headers,
     )
     cat1 = r.json()["id"]
     r = client.post(
         f"/api/budgets/{bid}/categories",
-        json={"name": "Transport", "sort_order": 1},
+        json={"name": "Transportation", "sort_order": 1},
         headers=auth_headers,
     )
     cat2 = r.json()["id"]
 
     client.post(
         f"/api/categories/{cat1}/items",
-        json={"label": "Miete", "projected_cost": "900", "actual_cost": "850"},
+        json={"label": "Rent", "projected_cost": "900", "actual_cost": "850"},
         headers=auth_headers,
     )
     client.post(
         f"/api/categories/{cat1}/items",
-        json={"label": "Strom", "projected_cost": "80", "actual_cost": "75"},
+        json={"label": "Electricity", "projected_cost": "80", "actual_cost": "75"},
         headers=auth_headers,
     )
     client.post(
         f"/api/categories/{cat2}/items",
-        json={"label": "Benzin", "projected_cost": "150", "actual_cost": "165"},
+        json={"label": "Fuel", "projected_cost": "150", "actual_cost": "165"},
         headers=auth_headers,
     )
 
@@ -102,8 +103,9 @@ class TestExcelExport:
         """The export's fixed labels follow the UI language.
 
         "de" → German labels, anything else → English (the app's
-        fallback, mirroring the bilingual error texts). User data —
-        category/item/income names — is never translated.
+        fallback, mirroring the bilingual error texts). Stored names
+        are English-canonical: the English export shows them as-is,
+        the German export translates the known ones.
         """
         bid = _create_budget_with_data(client, auth_headers)
 
@@ -132,19 +134,24 @@ class TestExcelExport:
         assert en_ws["B15"].value == "Subtotal"
         assert en_ws["G20"].value == "TOTAL PROJECTED COSTS"
         assert default_ws["B4"].value == "PROJECTED MONTHLY INCOME"
-        # Known categories are translated in the English export; both
-        # languages use Title Case.
+        # Known categories translate in the German export ("Housing" →
+        # "Wohnen") and pass through in the English export; both use
+        # Title Case.
         assert de_ws["B12"].value == "Wohnen"
         assert en_ws["B12"].value == "Housing"
-        # User data is identical in both languages.
-        assert de_ws["C4"].value == en_ws["C4"].value == "Einkommen"
+        # User data — income labels — translates in the German export
+        # too ("Salary" → "Gehalt").
+        assert de_ws["C4"].value == "Gehalt"
+        assert en_ws["C4"].value == "Salary"
 
     def test_export_english_roundtrip_reimport(
         self, client, auth_headers, second_auth_headers
     ):
         """An English export re-imports to the same data.
 
-        The importer tolerates every label language the exporter writes
+        The English export shows the stored (English-canonical) names
+        as-is, so the re-import stores exactly the source labels. The
+        importer tolerates every label language the exporter writes
         (its skip/subtotal sets are derived from the same label table),
         and the English month title parses to the right month.
         """
@@ -179,25 +186,29 @@ class TestExcelExport:
         assert imported["month"] == 7
         assert imported["year"] == 2026
 
-        # Same content as the source budget — fixed category names are
-        # translated ("Wohnen" → "Housing"), items keep their labels.
+        # Same content as the source budget — the English export shows
+        # the stored names as-is, so the re-import keeps them.
         assert len(imported["incomes"]) == 2
         income_by_label = {i["label"]: i for i in imported["incomes"]}
-        assert income_by_label["Einkommen"]["projected_amount"] == "2500.00"
-        assert income_by_label["Einkommen"]["actual_amount"] == "2600.00"
+        assert income_by_label["Salary"]["projected_amount"] == "2500.00"
+        assert income_by_label["Salary"]["actual_amount"] == "2600.00"
+        assert income_by_label["Extra"]["projected_amount"] == "300.00"
         cats_by_name = {c["name"]: c for c in imported["categories"]}
         assert set(cats_by_name) == {"Housing", "Transportation"}
         housing_items = {i["label"]: i for i in cats_by_name["Housing"]["items"]}
-        assert housing_items["Miete"]["projected_cost"] == "900.00"
-        assert housing_items["Miete"]["actual_cost"] == "850.00"
+        assert housing_items["Rent"]["projected_cost"] == "900.00"
+        assert housing_items["Rent"]["actual_cost"] == "850.00"
+        assert housing_items["Electricity"]["projected_cost"] == "80.00"
 
     def test_export_roundtrip_reimport(self, client, auth_headers, second_auth_headers):
         """Exporting a budget then re-importing it preserves all data.
 
-        The exported file reproduces the source budget's data (as a fresh
-        budget titled "<Month> <Year> BUDGET"). Importing the export as a
-        *different* user proves the file round-trips without tripping the
-        per-user duplicate detector.
+        The German export translates the English-canonical stored names
+        ("Salary" → "Gehalt", "Housing" → "Wohnen", "Rent" → "Miete");
+        the importer stores what the file says, so the re-import keeps
+        the German display names. Importing the export as a *different*
+        user proves the file round-trips without tripping the per-user
+        duplicate detector.
         """
         bid = _create_budget_with_data(client, auth_headers)
 
@@ -235,11 +246,11 @@ class TestExcelExport:
         assert imported["month"] == 7
         assert imported["year"] == 2026
 
-        # Income preserved (labels + amounts)
+        # Income preserved (labels translated to German + amounts)
         assert len(imported["incomes"]) == 2
         income_by_label = {i["label"]: i for i in imported["incomes"]}
-        assert income_by_label["Einkommen"]["projected_amount"] == "2500.00"
-        assert income_by_label["Einkommen"]["actual_amount"] == "2600.00"
+        assert income_by_label["Gehalt"]["projected_amount"] == "2500.00"
+        assert income_by_label["Gehalt"]["actual_amount"] == "2600.00"
         assert income_by_label["Extra"]["projected_amount"] == "300.00"
         assert income_by_label["Extra"]["actual_amount"] == "450.00"
 
@@ -385,9 +396,10 @@ class TestBuildBudgetExcel:
         assert ws["B4"].value == "SOLL MONATLICHES EINKOMMEN"
         assert ws["B8"].value == "IST MONATLICHES EINKOMMEN"
 
-        # Income labels in column C with values in column E
+        # Income labels in column C with values in column E (the
+        # German export translates the stored "Salary" → "Gehalt")
         col_c = [ws.cell(row=r, column=3).value for r in range(1, ws.max_row + 1)]
-        assert "Einkommen" in col_c
+        assert "Gehalt" in col_c
         assert "Extra" in col_c
 
         # Balance labels present (right block, column G)

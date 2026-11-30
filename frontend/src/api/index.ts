@@ -9,3 +9,4 @@ export { searchApi } from './search';
 export { incomeApi } from './income';
 export { categoriesApi } from './categories';
 export { expenseItemsApi } from './expenseItems';
+export { labelTranslationsApi } from './labelTranslations';

@@ -14,6 +14,8 @@ import { budgetsApi } from '../api';
 import { Modal } from './Modal';
 import { Spinner } from './Spinner';
 import { formatCurrency, formatMonthYear } from '../utils/format';
+import { categoryDisplayName } from '../utils/categoryDisplay';
+import { itemDisplayName } from '../utils/labelDisplay';
 import { queryKeys } from '../utils/queryKeys';
 import { tableHeadRowClass } from '../utils/ui';
 
@@ -70,10 +72,10 @@ export function BudgetAnalysisModal({ onClose }: { onClose: () => void }) {
                         className="border-b border-gray-100 dark:border-gray-800"
                       >
                         <td className="py-2 pr-4 text-gray-900 dark:text-gray-100">
-                          {row.label}
+                          {itemDisplayName(row.label)}
                         </td>
                         <td className="py-2 pr-4 text-gray-700 dark:text-gray-300">
-                          {row.category}
+                          {categoryDisplayName(row.category)}
                         </td>
                         <td className="py-2 pr-4 text-gray-700 dark:text-gray-300">
                           {formatMonthYear(row.month, row.year)}
@@ -115,7 +117,7 @@ export function BudgetAnalysisModal({ onClose }: { onClose: () => void }) {
                             {row.label}
                           </span>
                           <span className="ml-2 text-xs text-gray-400 dark:text-gray-500">
-                            {row.category} ·{' '}
+                            {categoryDisplayName(row.category)} ·{' '}
                             {t('settings.analysis.similar.occurrences', {
                               count: row.occurrences,
                               budgets: row.budget_count,

@@ -46,6 +46,8 @@ const detail = {
     label: 'Label',
     empty: 'No items in this category.',
     subtotal: 'Subtotal',
+    translatePlaceholder: 'German name…',
+    translateTitle: 'Add a German display name for "{{label}}"',
   },
   summary: {
     sollTotalCosts: 'Projected total costs',

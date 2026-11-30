@@ -57,30 +57,30 @@ IST_INCOME_HEADER_ROW = 8
 # First row of the category blocks.
 CATEGORY_START_ROW = 12
 
-# German → English translations for the template's fixed category
-# names. "Fixed for now": categories outside this table are exported
-# as-is — the user's own naming always wins (item labels are never
-# translated). Keys are lowercase; the exporter looks the display name
-# up by the stored category name.
+# English → German display translations for the template's fixed
+# category names. Stored category names are English-canonical; the
+# German UI and the German export display the German counterpart.
+# Categories outside this table are shown as-is — the user's own
+# naming always wins (item labels follow the same rule via the label
+# translation dictionary). Keys are lowercase English; the German
+# exporter looks the display name up by the stored category name.
 CATEGORY_NAME_TRANSLATIONS: dict[str, str] = {
-    "wohnen": "Housing",
-    "transport": "Transportation",
-    "essen": "Food",
-    "versicherung": "Insurance",
-    "investitionen": "Investments",
-    "haustiere": "Pets",
-    "geschenke": "Gifts",
-    "persönliche pflege": "Personal Care",
-    "bank konto": "Bank Account",
-    "bankkonto": "Bank Account",
+    "housing": "Wohnen",
+    "transportation": "Transport",
+    "food": "Essen",
+    "insurance": "Versicherung",
+    "investments": "Investitionen",
+    "pets": "Haustiere",
+    "gifts": "Geschenke",
+    "personal care": "Persönliche Pflege",
+    "bank account": "Bankkonto",
     "bank": "Bank",
-    "steuer": "Taxes",
-    "steuern": "Taxes",
-    "lebensmittel": "Groceries",
-    "freizeit": "Leisure",
-    "gesundheit": "Health",
-    "spenden": "Donations",
-    "bildung": "Education",
+    "taxes": "Steuern",
+    "groceries": "Lebensmittel",
+    "leisure": "Freizeit",
+    "health": "Gesundheit",
+    "donations": "Spenden",
+    "education": "Bildung",
 }
 
 
@@ -108,8 +108,9 @@ class ExportLabels:
     # Grand totals below the category blocks.
     total_labels: tuple[str, str, str]
     # Display translations for the template's fixed category names
-    # (lowercase stored name → display name); empty for German, where
-    # the user's names are already the canonical ones.
+    # (lowercase stored name → display name); the German export carries
+    # them (stored names are English-canonical), the English export is
+    # empty — stored names are already English.
     category_translations: dict[str, str]
 
 
@@ -126,7 +127,7 @@ GERMAN_LABELS = ExportLabels(
         "UNTERSCHIED \n(Ist minus soll)",
     ),
     total_labels=("SOLL GESAMTKOSTEN", "IST GESAMTKOSTEN", "GESAMTUNTERSCHIED"),
-    category_translations={},
+    category_translations=CATEGORY_NAME_TRANSLATIONS,
 )
 
 ENGLISH_LABELS = ExportLabels(
@@ -142,7 +143,7 @@ ENGLISH_LABELS = ExportLabels(
         "DIFFERENCE \n(Actual minus projected)",
     ),
     total_labels=("TOTAL PROJECTED COSTS", "TOTAL ACTUAL COSTS", "TOTAL DIFFERENCE"),
-    category_translations=CATEGORY_NAME_TRANSLATIONS,
+    category_translations={},
 )
 
 EXPORT_LABELS: dict[str, ExportLabels] = {

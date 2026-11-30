@@ -18,6 +18,8 @@ import { Spinner } from './Spinner';
 import { useHistoryDrillDown } from '../hooks/useHistoryDrillDown';
 import { formatCurrency, formatMonthYear, formatPercent } from '../utils/format';
 import { badgeTone } from '../utils/balance';
+import { categoryDisplayName } from '../utils/categoryDisplay';
+import { itemDisplayName } from '../utils/labelDisplay';
 import { queryKeys } from '../utils/queryKeys';
 import {
   badgeShellClass,
@@ -106,10 +108,10 @@ export function RecurringItemsModal({ onClose }: { onClose: () => void }) {
                     className={clickableRowClass}
                   >
                     <td className="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">
-                      {item.label}
+                      {itemDisplayName(item.label)}
                     </td>
                     <td className="py-2 pr-4 text-gray-700 dark:text-gray-300">
-                      {item.category}
+                      {categoryDisplayName(item.category)}
                     </td>
                     <td className="py-2 pr-4 tabular-nums text-gray-700 dark:text-gray-300">
                       {t('settings.subscriptions.seen', {

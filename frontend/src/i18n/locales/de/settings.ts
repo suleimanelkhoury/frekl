@@ -54,6 +54,27 @@ const settings = {
       hint: 'Durchschnitt der frühesten Einträge vs. der letzten Einträge',
     },
   },
+  translations: {
+    title: 'Zeilen-Übersetzungen',
+    hint: 'Deine Zeilen sind auf Englisch gespeichert. Hier kannst du jedem Begriff einen deutschen Anzeigenamen geben — überall dort sichtbar, wo die App auf Deutsch läuft, auch im Excel/PDF-Export. Ohne Übersetzung bleibt der Name wie er ist.',
+    open: 'Übersetzungen bearbeiten',
+    description:
+      'Jeder Begriff, den du jemals eingegeben hast — über alle Budgets hinweg. Wenn du den englischen Namen änderst, wird er in allen deinen Budgets umbenannt — die Historie bleibt in einem Stück. Der deutsche Name dient nur der Anzeige und ist optional; übliche Finanzbegriffe sind schon vorübersetzt.',
+    labelPlaceholder: 'Englischer Name…',
+    columns: {
+      label: 'Begriff',
+      seen: 'Verwendet',
+      german: 'Deutscher Name',
+    },
+    placeholder: 'Deutscher Name…',
+    seen_one: '{{count}}×',
+    seen_other: '{{count}}×',
+    incomeTag: 'Einkommen',
+    builtinTag: 'vorübersetzt',
+    clear: 'löschen',
+    clearHint: 'Eigene Übersetzung entfernen — fällt auf die Vorübersetzung oder den Originalnamen zurück.',
+    empty: 'Noch keine Zeilen — Begriffe erscheinen hier, sobald du sie in einem Budget nutzt.',
+  },
   changePassword: {
     title: 'Passwort ändern',
     placeholder:

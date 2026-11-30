@@ -68,6 +68,10 @@ from sqlalchemy.orm import Session, selectinload
 from app.models.budget import Budget
 from app.models.category import Category
 from app.services.chronology import display_ordered_categories
+from app.services.label_translations import (
+    get_user_translation_map,
+    resolve_label_display,
+)
 from app.services.excel_layout import (
     CATEGORY_START_ROW,
     LEFT_BLOCK,
@@ -436,6 +440,7 @@ def _write_income_block(
     income_rows: list,
     amount,
     total_label: str,
+    label_display_map: dict[str, str] | None = None,
 ) -> None:
     """Write one income block (SOLL or IST) matching the template.
 
@@ -445,13 +450,20 @@ def _write_income_block(
     merged monthly-income total row (``total_label``) + its SUM formula.
     The block is framed with the same brand table borders as the
     category tables, so the income section reads as a table too.
+
+    ``label_display_map`` translates the (user-entered) income labels
+    for the English export.
     """
     _merge_and_center(
         ws, f"B{header_row}:B{header_row + 2}", header_label, FONT_SECTION
     )
     for i, inc in enumerate(income_rows):
         row = label_start + i
-        ws.cell(row=row, column=3, value=inc.label).font = FONT_BODY
+        ws.cell(
+            row=row,
+            column=3,
+            value=resolve_label_display(inc.label, label_display_map),
+        ).font = FONT_BODY
         _write_number(ws, row, 5, amount(inc))
         # Merge the label across C:D like the template
         ws.merge_cells(f"C{row}:D{row}")
@@ -480,6 +492,7 @@ def _write_income_section(
     total_soll_row: int,
     total_ist_row: int,
     labels: ExportLabels,
+    label_display_map: dict[str, str] | None = None,
 ) -> None:
     """Write the income + balance section matching the template rows 4-10.
 
@@ -516,6 +529,7 @@ def _write_income_section(
         income_rows=income_rows,
         amount=lambda inc: inc.projected_amount,
         total_label=labels.monthly_income_total_label,
+        label_display_map=label_display_map,
     )
 
     # ── IST block ─────────────────────────────
@@ -533,6 +547,7 @@ def _write_income_section(
         income_rows=income_rows,
         amount=lambda inc: inc.actual_amount,
         total_label=labels.monthly_income_total_label,
+        label_display_map=label_display_map,
     )
 
     # ── Balance section (right side, merged G/I + J boxes) ──
@@ -580,10 +595,11 @@ def _write_income_section(
 def _category_header_name(cat: Category, labels: ExportLabels) -> str:
     """Display name for a category header row.
 
-    The template's fixed categories are translated in the English
-    export ("Wohnen" → "Housing"); everything else keeps the user's
-    name. Title Case in every language — first letter big, the rest
-    small (the ALL-CAPS template style is gone).
+    The template's fixed categories are translated in the German
+    export (stored names are English-canonical: "Housing" →
+    "Wohnen"); everything else keeps the user's name. Title Case in
+    every language — first letter big, the rest small (the ALL-CAPS
+    template style is gone).
     """
     translated = labels.category_translations.get(cat.name.strip().lower())
     name = translated if translated is not None else cat.name
@@ -599,6 +615,7 @@ def _write_category_block(
     ist_col: int,
     diff_col: int,
     labels: ExportLabels,
+    label_display_map: dict[str, str] | None = None,
 ) -> tuple[int, list[int]]:
     """Write one side-by-side category block as a styled Excel table.
 
@@ -608,7 +625,8 @@ def _write_category_block(
         localized sub-headers ("Geschätzte Kosten"/"Estimated Cost", …;
         dark teal fill, white bold text)
       - banded item rows (light teal on alternate rows) with a per-row
-        difference formula
+        difference formula; item labels are user data — translated via
+        ``label_display_map`` in the English export
       - a subtotal row ("Zwischensumme"/"Subtotal", double top border)
         with SUM + diff
 
@@ -655,7 +673,11 @@ def _write_category_block(
         for idx, item in enumerate(items):
             soll = item.projected_cost or Decimal("0")
             ist = item.actual_cost or Decimal("0")
-            label_cell = ws.cell(row=row, column=label_col, value=item.label)
+            label_cell = ws.cell(
+                row=row,
+                column=label_col,
+                value=resolve_label_display(item.label, label_display_map),
+            )
             label_cell.font = FONT_BODY
             label_cell.border = TABLE_BORDER
             label_cell.alignment = Alignment(vertical="center")
@@ -716,7 +738,9 @@ def _block_row_count(block: list[tuple[Category, list]]) -> int:
     return sum(2 + len(items) for _, items in block) + (len(block) - 1)
 
 
-def _write_diagramme_sheet(wb: Workbook, budget: Budget) -> None:
+def _write_diagramme_sheet(
+    wb: Workbook, budget: Budget, label_display_map: dict[str, str] | None = None
+) -> None:
     """Write the DIAGRAMME chart sheet like the original template.
 
     The original's DIAGRAMME sheet lists (Category, Subcategory, Cost) using
@@ -742,7 +766,9 @@ def _write_diagramme_sheet(wb: Workbook, budget: Budget) -> None:
         # rows with placeholder references; they are cosmetic like the
         # original's (which also had #REF! entries).
         for item in items[:2]:
-            ws.append([cat.name, item.label, None])
+            ws.append(
+                [cat.name, resolve_label_display(item.label, label_display_map), None]
+            )
 
 
 def build_budget_excel(
@@ -776,6 +802,14 @@ def build_budget_excel(
         values in Excel, LibreOffice, and the PDF conversion alike.
     """
     labels = labels_for(lang)
+    # German export: hand-entered row labels (user data) get display
+    # translations — stored names are English-canonical, so the
+    # user's own entries win over the built-in dictionary and
+    # untranslated labels (e.g. "CsFloat") pass through. English
+    # exports show the stored (English) names as-is.
+    label_display_map = (
+        get_user_translation_map(db, budget.user_id) if lang == "de" else None
+    )
     loaded = db.scalar(
         select(Budget)
         .where(Budget.id == budget.id)
@@ -826,14 +860,16 @@ def build_budget_excel(
     ws.row_dimensions[2].height = TITLE_ROW_HEIGHT
 
     # ── Income + balance section ──────────────
-    _write_income_section(ws, loaded, total_soll_row, total_ist_row, labels)
+    _write_income_section(
+        ws, loaded, total_soll_row, total_ist_row, labels, label_display_map
+    )
 
     # ── Categories ─────────────────────────────
     _, left_subtotal_rows = _write_category_block(
-        ws, left_block, CATEGORY_START_ROW, *LEFT_BLOCK, labels
+        ws, left_block, CATEGORY_START_ROW, *LEFT_BLOCK, labels, label_display_map
     )
     _, right_subtotal_rows = _write_category_block(
-        ws, right_block, CATEGORY_START_ROW, *RIGHT_BLOCK, labels
+        ws, right_block, CATEGORY_START_ROW, *RIGHT_BLOCK, labels, label_display_map
     )
 
     # ── Totals section (bottom right, merged rows) ──
@@ -868,7 +904,7 @@ def build_budget_excel(
     # ── DIAGRAMME sheet (Excel only — the PDF export converts the
     #    BUDGET sheet alone) ───────────────────
     if include_chart_sheet:
-        _write_diagramme_sheet(wb, loaded)
+        _write_diagramme_sheet(wb, loaded, label_display_map)
 
     # ── frekl. logo (top right, floating over free columns) ──
     _add_logo(ws)

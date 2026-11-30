@@ -102,6 +102,37 @@ export interface ExpenseItemCreate {
   actual_cost?: string | number;
 }
 
+// ── Label translation ────────────────────────
+/** Display translation for a hand-entered row label (English UI /
+ * English export). Labels are stored as entered; matching is
+ * normalized. */
+export interface LabelTranslation {
+  id: number;
+  label: string;
+  translation: string;
+}
+
+export interface LabelTranslationCreate {
+  label: string;
+  translation: string;
+}
+
+/** One distinct row label the user has entered (Settings translations
+ * page), with its current German display name. */
+export interface UsedLabel {
+  label: string;
+  occurrences: number;
+  kinds: string[]; // "item" and/or "income"
+  translation: string | null;
+  source: 'user' | 'builtin' | null;
+}
+
+/** How many stored rows a rename touched. */
+export interface RenameResult {
+  items: number;
+  incomes: number;
+}
+
 export interface ExpenseItemUpdate {
   label?: string;
   projected_cost?: string | number;

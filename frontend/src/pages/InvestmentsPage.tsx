@@ -32,6 +32,7 @@ import { Spinner } from '../components/Spinner';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useHistoryDrillDown } from '../hooks/useHistoryDrillDown';
 import { formatCurrency, formatMonthYear, toNumber } from '../utils/format';
+import { itemDisplayName } from '../utils/labelDisplay';
 import { queryKeys } from '../utils/queryKeys';
 import {
   currencyTooltipProps,
@@ -253,7 +254,7 @@ export function InvestmentsPage() {
                     className={clickableRowClass}
                   >
                     <td className="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">
-                      {item.label}
+                      {itemDisplayName(item.label)}
                     </td>
                     {!isMobile && (
                       <td className="py-2 pr-4 tabular-nums text-gray-700 dark:text-gray-300">

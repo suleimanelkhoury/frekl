@@ -23,6 +23,7 @@ import { Modal } from './Modal';
 import { Spinner } from './Spinner';
 import { balanceColor } from '../utils/balance';
 import { categoryDisplayName } from '../utils/categoryDisplay';
+import { itemDisplayName } from '../utils/labelDisplay';
 import { formatCurrency, formatMonthShort, toNumber } from '../utils/format';
 import {
   currencyTooltipProps,
@@ -105,7 +106,7 @@ export function CategoryDrillDownModal({
                   className="border-b border-gray-100 dark:border-gray-800"
                 >
                   <td className="py-2 pr-4 text-gray-900 dark:text-gray-100">
-                    {item.label}
+                    {itemDisplayName(item.label)}
                   </td>
                   <td className="py-2 text-right text-gray-700 dark:text-gray-300">
                     {formatCurrency(item.projected_cost)}

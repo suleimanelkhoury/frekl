@@ -27,6 +27,7 @@ from app.services.labels import simple_label
 # cashback, interest, work refunds, and tax refunds (IST).
 _SALARY_LABELS = {
     "einkommen",
+    "income",
     "gehalt",
     "salary",
     "brutto",
