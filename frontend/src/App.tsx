@@ -29,7 +29,9 @@ const InvestmentsPage = lazy(() =>
   })),
 );
 const CalculatorPage = lazy(() =>
-  import('./pages/CalculatorPage').then((m) => ({ default: m.CalculatorPage })),
+  import('./pages/calculator/CalculatorPage').then((m) => ({
+    default: m.CalculatorPage,
+  })),
 );
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),

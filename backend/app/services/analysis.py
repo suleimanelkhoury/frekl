@@ -71,7 +71,14 @@ def analyze_user_labels(user: User) -> BudgetAnalysisResponse:
     one_time.sort(key=lambda u: (u.total_actual, u.label), reverse=True)
 
     # Cluster distinct raw labels whose normalized names are very
-    # similar (union-find over pairwise SequenceMatcher ratios)
+    # similar (union-find over pairwise SequenceMatcher ratios).
+    #
+    # Two cheap prunes keep the O(n²) pair loop from running
+    # SequenceMatcher more than necessary:
+    # - identical normalized names are merged outright (ratio is 1.0);
+    # - the ratio is 2·matches/total ≤ 2·min(len)/total, so a pair whose
+    #   length bound is below the threshold can never reach it — e.g.
+    #   "Miete" vs "Wocheneinkauf" is skipped without the O(len²) scan.
     labels = list(stats)
     normalized = {label: normalize_label(label) for label in labels}
     parent = {label: label for label in labels}
@@ -83,10 +90,20 @@ def analyze_user_labels(user: User) -> BudgetAnalysisResponse:
         return x
 
     for i, a in enumerate(labels):
+        na = normalized[a]
+        len_a = len(na)
         for b in labels[i + 1 :]:
-            ratio = SequenceMatcher(
-                None, normalized[a], normalized[b], autojunk=False
-            ).ratio()
+            nb = normalized[b]
+            if na == nb:
+                parent[find(b)] = find(a)
+                continue
+            len_b = len(nb)
+            if (
+                2 * min(len_a, len_b) / (len_a + len_b)
+                < SIMILARITY_THRESHOLD
+            ):
+                continue
+            ratio = SequenceMatcher(None, na, nb, autojunk=False).ratio()
             if ratio >= SIMILARITY_THRESHOLD:
                 parent[find(b)] = find(a)
 

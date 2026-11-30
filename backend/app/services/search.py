@@ -43,6 +43,9 @@ def search_user_data(user: User, query: str) -> SearchResponse:
     item_acc: dict[str, dict] = {}
 
     budgets = chronological_budgets(user.budgets, reverse=True)
+    # Category names repeat in every monthly budget — normalize each
+    # distinct name once instead of once per budget.
+    cat_keys: dict[str, str] = {}
     for budget in budgets:
         key = simple_label(budget.title)
         budget_acc.setdefault(
@@ -58,7 +61,10 @@ def search_user_data(user: User, query: str) -> SearchResponse:
         )["budgets"].add(budget.id)
 
         for category in budget.categories:
-            cat_key = simple_label(category.name)
+            cat_key = cat_keys.get(category.name)
+            if cat_key is None:
+                cat_key = simple_label(category.name)
+                cat_keys[category.name] = cat_key
             cat_entry = category_acc.setdefault(
                 cat_key,
                 {

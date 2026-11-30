@@ -115,21 +115,30 @@ def category_trend(
     name match). Budgets without that category contribute zeros, so the
     trend shows gaps instead of skipping months.
     """
+    needle = simple_label(category)
     budget_list = chronological_budgets(current_user.budgets)[-months:]
 
     trend: list[ChartDataPoint] = []
+    # Category names repeat in every monthly budget — normalize each
+    # distinct name once instead of once per budget.
+    name_keys: dict[str, str] = {}
     for budget in budget_list:
         projected = Decimal("0")
         actual = Decimal("0")
         for cat in budget.categories:
-            if simple_label(cat.name) == simple_label(category):
-                projected = sum(
-                    (item.projected_cost for item in cat.items), Decimal("0")
-                )
-                actual = sum(
-                    (item.actual_cost for item in cat.items), Decimal("0")
-                )
-                break
+            key = name_keys.get(cat.name)
+            if key is None:
+                key = simple_label(cat.name)
+                name_keys[cat.name] = key
+            if key != needle:
+                continue
+            projected = sum(
+                (item.projected_cost for item in cat.items), Decimal("0")
+            )
+            actual = sum(
+                (item.actual_cost for item in cat.items), Decimal("0")
+            )
+            break
         trend.append(
             ChartDataPoint(
                 label=budget.title,

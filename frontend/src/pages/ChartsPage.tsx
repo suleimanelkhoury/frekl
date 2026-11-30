@@ -14,7 +14,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bar,
@@ -239,38 +239,45 @@ export function ChartsPage() {
   // Only categories with any money attached — zero-value categories
   // (empty SOLL and IST) just add empty rows to the bar chart and
   // would distort the pie's percentages.
-  const activeCategories =
-    chartData?.expenses_by_category.filter(
-      (c) => toNumber(c.projected) > 0 || toNumber(c.actual) > 0,
-    ) ?? [];
+  const activeCategories = useMemo(
+    () =>
+      chartData?.expenses_by_category.filter(
+        (c) => toNumber(c.projected) > 0 || toNumber(c.actual) > 0,
+      ) ?? [],
+    [chartData],
+  );
 
   // Chart copies with display labels (the English UI translates the
   // fixed categories — see categoryDisplay). The stored name stays in
   // `label`/`storedName`: click handlers and the drill-down modal use
-  // it for lookups and API calls.
-  const displayCategories = activeCategories.map((c) => ({
-    ...c,
-    labelDisplay: categoryDisplayName(c.label),
-  }));
-
-  // Prepare data for the pie chart (actual expenses by category)
-  const pieData = displayCategories
-    .map((c) => ({
-      name: c.labelDisplay,
-      storedName: c.label,
-      value: toNumber(c.actual),
-    }))
-    .filter((d) => d.value > 0);
-
-  // Variance per category: SOLL − IST (positive = under budget,
-  // negative = overspent), sorted best-to-worst.
-  const varianceData = displayCategories
-    .map((c) => ({
-      label: c.label,
-      labelDisplay: c.labelDisplay,
-      variance: toNumber(c.projected) - toNumber(c.actual),
-    }))
-    .sort((a, b) => b.variance - a.variance);
+  // it for lookups and API calls. Derived once per data load, not on
+  // every render — Recharts re-renders its parents on hover/tooltip.
+  const { displayCategories, pieData, varianceData } = useMemo(() => {
+    const display = activeCategories.map((c) => ({
+      ...c,
+      labelDisplay: categoryDisplayName(c.label),
+    }));
+    return {
+      displayCategories: display,
+      // Prepare data for the pie chart (actual expenses by category)
+      pieData: display
+        .map((c) => ({
+          name: c.labelDisplay,
+          storedName: c.label,
+          value: toNumber(c.actual),
+        }))
+        .filter((d) => d.value > 0),
+      // Variance per category: SOLL − IST (positive = under budget,
+      // negative = overspent), sorted best-to-worst.
+      varianceData: display
+        .map((c) => ({
+          label: c.label,
+          labelDisplay: c.labelDisplay,
+          variance: toNumber(c.projected) - toNumber(c.actual),
+        }))
+        .sort((a, b) => b.variance - a.variance),
+    };
+  }, [activeCategories]);
 
   // Shared height for the monthly charts so the side-by-side cards
   // align (the bar chart scales with the number of categories). Lower

@@ -19,18 +19,22 @@ from app.services.classification import is_investment_category, is_salary_label
 
 
 def _income_totals(budget: Budget) -> tuple[Decimal, Decimal, Decimal, Decimal]:
-    """Return (projected, actual, projected_salary, actual_salary) income totals."""
-    projected = sum((i.projected_amount for i in budget.incomes), Decimal("0"))
-    actual = sum((i.actual_amount for i in budget.incomes), Decimal("0"))
-    projected_gehalt = sum(
-        (i.projected_amount for i in budget.incomes if is_salary_label(i.label)),
-        Decimal("0"),
-    )
-    actual_gehalt = sum(
-        (i.actual_amount for i in budget.incomes if is_salary_label(i.label)),
-        Decimal("0"),
-    )
-    return projected, actual, projected_gehalt, actual_gehalt
+    """Return (projected, actual, projected_salary, actual_salary) income totals.
+
+    Single pass — each row is classified once, instead of the four
+    sweeps over the same rows this used to make.
+    """
+    projected = Decimal("0")
+    actual = Decimal("0")
+    projected_salary = Decimal("0")
+    actual_salary = Decimal("0")
+    for income in budget.incomes:
+        projected += income.projected_amount
+        actual += income.actual_amount
+        if is_salary_label(income.label):
+            projected_salary += income.projected_amount
+            actual_salary += income.actual_amount
+    return projected, actual, projected_salary, actual_salary
 
 
 def calculate_budget_summary(budget: Budget) -> BudgetSummary:
@@ -154,6 +158,11 @@ def compare_user_by_year(user: User) -> YearlyComparison:
     # year -> dict of accumulators
     by_year: dict[int, dict] = {}
 
+    # Category names repeat in every monthly budget — resolve each
+    # distinct name's classification and grouping key once, not once
+    # per budget per month.
+    category_info: dict[str, tuple[bool, str]] = {}
+
     for budget in user.budgets:
         acc = by_year.setdefault(
             budget.year,
@@ -168,11 +177,13 @@ def compare_user_by_year(user: User) -> YearlyComparison:
             },
         )
 
-        income = sum((i.actual_amount for i in budget.incomes), Decimal("0"))
-        gehalt = sum(
-            (i.actual_amount for i in budget.incomes if is_salary_label(i.label)),
-            Decimal("0"),
-        )
+        # One pass over the income rows (classify each row once).
+        income = Decimal("0")
+        gehalt = Decimal("0")
+        for row in budget.incomes:
+            income += row.actual_amount
+            if is_salary_label(row.label):
+                gehalt += row.actual_amount
         acc["income"] += income
         acc["gehalt"] += gehalt
         acc["extra"] += income - gehalt
@@ -183,12 +194,19 @@ def compare_user_by_year(user: User) -> YearlyComparison:
                 (item.actual_cost for item in category.items), Decimal("0")
             )
             expenses += cat_total
-            if is_investment_category(category.name):
+            info = category_info.get(category.name)
+            if info is None:
+                info = (
+                    is_investment_category(category.name),
+                    category.name.lower(),
+                )
+                category_info[category.name] = info
+            is_investment, cat_key = info
+            if is_investment:
                 acc["invested"] += cat_total
-            key = category.name.lower()
-            entry = acc["categories"].get(key)
+            entry = acc["categories"].get(cat_key)
             if entry is None:
-                acc["categories"][key] = [category.name, cat_total]
+                acc["categories"][cat_key] = [category.name, cat_total]
             else:
                 entry[1] += cat_total
 
