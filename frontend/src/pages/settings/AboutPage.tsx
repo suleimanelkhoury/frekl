@@ -6,12 +6,11 @@
 
 import { useTranslation } from 'react-i18next';
 import { GithubIcon } from '../../components/Icons';
-import { panelCardClass } from '../../utils/ui';
+import { rowListCardClass } from '../../utils/ui';
 
 /** The project's public home — also where issues and releases live. */
 const GITHUB_URL = 'https://github.com/suleimanelkhoury/frekl';
 
-const cardTitleClass = 'text-sm font-semibold text-gray-900 dark:text-white';
 const rowLabelClass = 'text-sm text-gray-500 dark:text-gray-400';
 const rowValueClass = 'text-sm font-medium text-gray-900 dark:text-white';
 const externalLinkClass =
@@ -21,45 +20,36 @@ export function SettingsAboutPage() {
   const { t } = useTranslation();
 
   return (
-    <div>
-      <section className={panelCardClass}>
-        <h3 className={`mb-4 ${cardTitleClass}`}>frekl.</h3>
-        <dl className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <dt className={rowLabelClass}>{t('settings.about.version')}</dt>
-            <dd className={rowValueClass}>{__APP_VERSION__}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className={rowLabelClass}>{t('settings.about.license')}</dt>
-            <dd>
-              <a
-                href={`${GITHUB_URL}/blob/master/LICENSE`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={externalLinkClass}
-              >
-                MIT
-              </a>
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className={rowLabelClass}>
-              {t('settings.about.sourceCode')}
-            </dt>
-            <dd>
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1.5 ${externalLinkClass}`}
-              >
-                <GithubIcon size={14} />
-                suleimanelkhoury/frekl
-              </a>
-            </dd>
-          </div>
-        </dl>
-      </section>
+    <div className={rowListCardClass}>
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <span className={rowLabelClass}>{t('settings.about.version')}</span>
+        <span className={rowValueClass}>{__APP_VERSION__}</span>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <span className={rowLabelClass}>{t('settings.about.license')}</span>
+        <a
+          href={`${GITHUB_URL}/blob/master/LICENSE`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={rowValueClass + ' ' + externalLinkClass}
+        >
+          MIT
+        </a>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <span className={rowLabelClass}>{t('settings.about.sourceCode')}</span>
+        <a
+          href={GITHUB_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`inline-flex items-center gap-1.5 ${rowValueClass} ${externalLinkClass}`}
+        >
+          <GithubIcon size={14} />
+          suleimanelkhoury/frekl
+        </a>
+      </div>
     </div>
   );
 }
