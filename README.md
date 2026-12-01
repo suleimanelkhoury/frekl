@@ -4,8 +4,6 @@
 
 A self-hosted personal finance manager — plan your money, track it, and understand it. frekl. keeps projected (**SOLL**) vs. actual (**IST**) budgets across categories, computes balances, and turns your finances into charts you can actually read.
 
-**[▶ Full walkthrough as MP4 with player controls](docs/demo.mp4)** · Frontend **React + TypeScript + Vite** · Backend **FastAPI + SQLAlchemy** · Database **PostgreSQL**
-
 ---
 
 ## Features
