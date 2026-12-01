@@ -38,6 +38,9 @@ jobs:
         run: ruff format --check .
 
       - name: Run tests
+        # Tests that shell out to LibreOffice (PDF export, evaluated
+        # formulas) skip here — soffice lives in the backend image only,
+        # where the Docker Build job runs them.
         run: python -m pytest tests/ -v --tb=short
 
   # ── Frontend build ──────────────────────────
@@ -78,6 +81,16 @@ jobs:
 
       - name: Build backend image
         run: docker build -t budget-backend ./backend
+
+      - name: Test PDF export inside the backend image
+        # The soffice binary ships only in this image, so the
+        # LibreOffice-dependent tests run here instead of installing
+        # LibreOffice into the test job as well — and they run against the
+        # image that actually serves PDF exports.
+        run: |
+          docker run --rm budget-backend python -m pytest \
+            tests/test_pdf_export.py \
+            "tests/test_excel_export.py::TestBuildBudgetExcel::test_excel_evaluated_totals_match_subtotals"
 
       - name: Build frontend image
         run: docker build -t budget-frontend ./frontend

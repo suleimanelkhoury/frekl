@@ -6,10 +6,10 @@ understands, so an exported budget can be re-imported losslessly.
 
 from io import BytesIO
 
-import pytest
 from openpyxl import load_workbook
 
 from app.services.excel_export import build_budget_excel
+from tests.conftest import requires_soffice
 
 
 def _create_budget_with_data(client, auth_headers):
@@ -606,6 +606,7 @@ class TestBuildBudgetExcel:
         assert ws["E8"].value == 3245.5
         assert ws["E9"].value == 180.0
 
+    @requires_soffice
     def test_excel_evaluated_totals_match_subtotals(
         self, client, auth_headers, db_session, tmp_path
     ):
@@ -615,13 +616,9 @@ class TestBuildBudgetExcel:
         formulas sum only the per-category Zwischensumme cells, so the
         values a spreadsheet app computes must equal the sum of the
         category subtotals (and the balance boxes must reflect them).
-        Skipped when LibreOffice is not installed.
+        Needs the soffice binary — see ``requires_soffice``.
         """
-        import shutil
         import subprocess
-
-        if shutil.which("soffice") is None:
-            pytest.skip("LibreOffice (soffice) not available")
 
         bid = _create_budget_with_data(client, auth_headers)
         from app.models.budget import Budget

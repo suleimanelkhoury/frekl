@@ -1,6 +1,7 @@
 """Pytest configuration and shared fixtures."""
 
 import os
+import shutil
 
 # Disable rate limiting for the general test suite — the fixtures below
 # register users constantly and would trip the limiter nondeterministically.
@@ -22,6 +23,17 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
 from app.main import app
+
+# ── LibreOffice-dependent tests ───────────────────────────────
+# The PDF export converts the Excel workbook with the soffice CLI and one
+# Excel test lets LibreOffice evaluate the formulas. The binary ships only
+# in the backend image (see backend/Dockerfile) — CI runs those tests
+# inside it, so a runner without LibreOffice skips them instead of failing.
+HAS_SOFFICE = shutil.which("soffice") is not None
+
+requires_soffice = pytest.mark.skipif(
+    not HAS_SOFFICE, reason="LibreOffice (soffice) not available"
+)
 
 
 @pytest.fixture(scope="function")
