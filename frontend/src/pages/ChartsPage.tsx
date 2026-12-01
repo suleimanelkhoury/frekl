@@ -48,7 +48,6 @@ import {
   fieldInputClass,
   fieldLabelClass,
   pillButtonClass,
-  pageTitleClass,
 } from '../utils/ui';
 import {
   categoryYAxisProps,
@@ -292,10 +291,6 @@ export function ChartsPage() {
 
   return (
     <div>
-      <h1 className={pageTitleClass}>
-        {t('charts.title')}
-      </h1>
-
       {/* ── Tabs ──────────────────────────────── */}
       <div className="mb-6 flex gap-2">
         <button

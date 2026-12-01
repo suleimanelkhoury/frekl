@@ -14,7 +14,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
-import { pageTitleClass, pillButtonClass } from '../../utils/ui';
+import { pillButtonClass } from '../../utils/ui';
 
 /** Task-named destinations — labels describe the user's job, not the
  * underlying feature (settings. sections.*.title). */
@@ -45,10 +45,6 @@ export function SettingsLayout() {
 
   return (
     <div className="max-w-4xl">
-      <h1 className={pageTitleClass}>
-        {t('settings.title')}
-      </h1>
-
       {/* ── Mobile: pill row with the same destinations ── */}
       <nav
         aria-label={t('settings.title')}

@@ -46,7 +46,6 @@ import {
 import {
   clickableRowClass,
   emptyStateClass,
-  pageTitleClass,
   tableHeadRowClass,
 } from '../utils/ui';
 
@@ -68,9 +67,6 @@ export function InvestmentsPage() {
   if (!data || data.months.length === 0) {
     return (
       <div>
-        <h1 className={pageTitleClass}>
-          {t('investments.title')}
-        </h1>
         <div className={emptyStateClass}>
           <p className="text-gray-500 dark:text-gray-500">
             {t('investments.emptyState')}
@@ -108,10 +104,6 @@ export function InvestmentsPage() {
 
   return (
     <div>
-      <h1 className={pageTitleClass}>
-        {t('investments.title')}
-      </h1>
-
       {/* ── Stat row ─────────────────────────────── */}
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[

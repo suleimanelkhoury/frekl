@@ -25,7 +25,6 @@ import {
   neutralButtonClass,
   panelCardClass,
   pillButtonClass,
-  pageTitleClass,
   primaryButtonClass,
 } from '../utils/ui';
 import type { PrefillStrategy } from '../types';
@@ -125,12 +124,24 @@ export function DashboardPage() {
 
   return (
     <div>
-      {/* Stacks above sm: title, then full-width action buttons */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className={pageTitleClass}>
-          {t('dashboard.title')}
-        </h1>
-        <div className="flex gap-3">
+      {/* ── Year pills + actions, one top row — same first-element
+             geometry as the Charts tabs (mb-6 below the search bar) ── */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        {years.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {years.map((year) => (
+              <button
+                key={year}
+                type="button"
+                onClick={() => setSelectedYear(year)}
+                className={pillButtonClass(year === activeYear)}
+              >
+                {year}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="ml-auto flex flex-1 gap-3 sm:flex-none">
           <button
             onClick={() => setShowImportModal(true)}
             className={`${neutralButtonClass} inline-flex flex-1 items-center justify-center gap-2 sm:flex-none`}
@@ -237,19 +248,6 @@ export function DashboardPage() {
       {/* ── Year pills + combined summary & cards ── */}
       {years.length > 0 ? (
         <>
-          <div className="mb-4 flex flex-wrap gap-2">
-            {years.map((year) => (
-              <button
-                key={year}
-                type="button"
-                onClick={() => setSelectedYear(year)}
-                className={pillButtonClass(year === activeYear)}
-              >
-                {year}
-              </button>
-            ))}
-          </div>
-
           {/* Year snapshot + this year's cards, one block */}
           <DashboardSummary year={activeYear} />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

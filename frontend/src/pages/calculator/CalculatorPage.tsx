@@ -47,7 +47,6 @@ import { formatDateTime, formatMonthYear, formatRelativeTime } from '../../utils
 import {
   fieldInputClass,
   fieldLabelClass,
-  pageTitleClass,
 } from '../../utils/ui';
 import { invalidateBudgetData, queryKeys } from '../../utils/queryKeys';
 import { BudgetOverview } from './BudgetOverview';
@@ -130,10 +129,6 @@ export function CalculatorPage() {
         setSelectedRow('');
       }}
     >
-      <h1 className={pageTitleClass}>
-        {t('calculator.title')}
-      </h1>
-
       {/* ── Budget selector ─────────────────────── */}
       <div className="mb-6">
         <label
