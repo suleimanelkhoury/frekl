@@ -20,6 +20,7 @@ import {
   fieldErrorClass,
   fieldInputClass,
   fieldLabelClass,
+  neutralButtonClass,
   primaryButtonClass,
 } from '../utils/ui';
 
@@ -29,7 +30,12 @@ type ChangePasswordFormData = {
   confirmPassword: string;
 };
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({
+  onCancel,
+}: {
+  /** When given, a Cancel button collapses the form back to display. */
+  onCancel?: () => void;
+}) {
   const { changePassword } = useAuth();
   const { t } = useTranslation();
   const [errorMessage, setErrorMessage] = useState('');
@@ -136,15 +142,26 @@ export function ChangePasswordForm() {
         )}
       </div>
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className={`${primaryButtonClass} w-full sm:w-auto`}
-      >
-        {isSubmitting
-          ? t('settings.changePassword.submitting')
-          : t('settings.changePassword.submit')}
-      </button>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className={`${primaryButtonClass} w-full sm:w-auto`}
+        >
+          {isSubmitting
+            ? t('settings.changePassword.submitting')
+            : t('settings.changePassword.submit')}
+        </button>
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className={`${neutralButtonClass} w-full sm:w-auto`}
+          >
+            {t('common.actions.cancel')}
+          </button>
+        )}
+      </div>
     </form>
   );
 }

@@ -14,6 +14,7 @@ const settings = {
   profile: {
     memberSince: 'Mitglied seit',
     noDate: '—',
+    password: 'Passwort',
   },
   language: {
     title: 'Sprache',
