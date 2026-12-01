@@ -82,11 +82,12 @@ const settings = {
   changeEmail: {
     title: 'E-Mail ändern',
     newEmail: 'Neue E-Mail-Adresse',
-    currentPassword: 'Aktuelles Passwort',
+    authTitle: 'Authentifizieren',
+    authLabel: 'Passwort',
+    authError: 'Authentifizierung fehlgeschlagen.',
     submit: 'E-Mail aktualisieren',
     submitting: 'Wird aktualisiert…',
     success: 'Deine E-Mail-Adresse wurde aktualisiert.',
-    error: 'Die E-Mail-Adresse konnte nicht aktualisiert werden.',
   },
   changePassword: {
     title: 'Passwort ändern',

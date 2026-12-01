@@ -7,6 +7,7 @@ const common = {
   actions: {
     save: 'Save',
     cancel: 'Cancel',
+    confirm: 'Confirm',
     delete: 'Delete',
     close: 'Close',
     logout: 'Logout',
