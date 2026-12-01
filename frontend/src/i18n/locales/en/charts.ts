@@ -4,7 +4,6 @@
  */
 
 const charts = {
-  title: 'Charts',
   tabs: {
     overall: 'Overall',
     monthly: 'Monthly',

@@ -52,13 +52,6 @@ export const fieldInputCompactClass =
 /** Field-level error text under an input (e.g. "required"). */
 export const fieldErrorClass = 'mt-1 text-xs text-red-600 dark:text-red-400';
 
-/** Quiet helper/muted body text (paragraphs, hints, empty states). */
-export const mutedTextClass = 'text-sm text-gray-500 dark:text-gray-500';
-
-/** Inline "add/create" link-button (brand-colored text, no box). */
-export const linkAccentClass =
-  'text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300';
-
 /** Row-level delete icon button (trash). */
 export const iconDeleteButtonClass =
   'text-gray-400 hover:text-red-600 dark:text-gray-500 dark:hover:text-red-400';

@@ -4,7 +4,6 @@
  */
 
 const dashboard = {
-  title: 'Your Budgets',
   actions: {
     importExcel: 'Import Excel',
     newBudget: '+ New Budget',

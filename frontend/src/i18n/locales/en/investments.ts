@@ -1,7 +1,6 @@
 /** Investments page strings. */
 
 const investments = {
-  title: 'Investments',
   stats: {
     total: 'Total Invested',
     thisYear: 'This Year',

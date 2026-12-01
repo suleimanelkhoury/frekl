@@ -4,7 +4,6 @@
  */
 
 const calculator = {
-  title: 'Calculator',
   budgetSelector: {
     label: 'Active Budget',
     lastEdited: 'Last edited: {{time}}',

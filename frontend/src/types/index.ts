@@ -381,14 +381,3 @@ export interface ExcelImportResponse {
   items_imported: number;
   message: string;
 }
-
-// ── API Error ────────────────────────────────
-export interface ApiError {
-  error: {
-    status_code: number;
-    message: string;
-    detail: unknown;
-    path: string;
-    method: string;
-  };
-}

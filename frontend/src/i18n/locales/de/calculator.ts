@@ -6,7 +6,6 @@
  */
 
 const calculator = {
-  title: 'Rechner',
   budgetSelector: {
     label: 'Aktives Budget',
     lastEdited: 'Zuletzt bearbeitet: {{time}}',
