@@ -1,0 +1,7 @@
+# ── PDF converter sidecar dependencies ────────
+# Deliberately tiny: no database driver, no auth, no Excel library — the
+# API builds the workbook, this service only converts it. Pins match
+# backend/requirements.txt so the two images share their pip layers.
+fastapi==0.163.2
+uvicorn[standard]==0.54.0
+structlog==24.2.0

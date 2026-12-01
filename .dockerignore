@@ -1,0 +1,37 @@
+# ── .dockerignore for the repository-root context ─
+# Used by `docker build -f converter/Dockerfile .` (the converter image
+# needs the app's font files). backend/ and frontend/ have their own
+# Dockerfiles and their own .dockerignore for their own contexts.
+.git
+.github
+**/.git
+
+# Python
+**/.venv
+**/__pycache__
+*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+htmlcov
+.coverage
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / build output
+**/node_modules
+frontend/dist
+frontend/.vite
+
+# Secrets and local config — never baked into an image
+**/.env
+**/.env.*
+!**/.env.example
+.env.prod
+
+# Docs / editor cruft
+*.md
+!backend/app/services/assets/fonts/README.md
+.vscode
+.idea

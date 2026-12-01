@@ -50,6 +50,19 @@ class Settings(BaseSettings):
     # during a Redis outage.
     RATE_LIMIT_REDIS_URL: str = ""
 
+    # ── PDF export (app/services/pdf_export.py) ─
+    # Rendering the PDF means running LibreOffice on the budget's Excel
+    # workbook. In production that happens in the converter sidecar
+    # (converter/), so this image carries no LibreOffice install — set this
+    # to its address, e.g. http://converter:8100/convert.
+    # Empty = convert locally with a soffice on PATH (dev machines and
+    # single-container setups).
+    PDF_CONVERTER_URL: str = ""
+    # Covers the queueing wait plus the conversion itself; must stay above
+    # the converter's own CONVERSION_TIMEOUT_S (120 s), so the API is the
+    # one that reports "took too long" instead of hanging on the socket.
+    PDF_CONVERTER_TIMEOUT_SECONDS: int = 150
+
     # ── Upload limits (Excel import) ───────────
     # Guards against memory exhaustion / DoS via oversized or
     # decompression-bomb .xlsx files.

@@ -1,25 +1,28 @@
 """Tests for the PDF export endpoint — GET /api/budgets/{id}/export/pdf.
 
 The PDF is rendered from the same styled workbook as the Excel export
-(built by app/services/pdf_export.py, converted with LibreOffice), so
-these tests only check the HTTP contract; the visual parity with the
-Excel export is verified against rendered page images.
+(built by app/services/pdf_export.py, converted by LibreOffice — the
+converter sidecar in production, a local soffice in dev), so these tests
+only check the HTTP contract; the visual parity with the Excel export is
+verified against rendered page images.
 
-The two tests that actually convert a workbook need the soffice binary —
-see ``requires_soffice``. They run in CI inside the backend image, which
-is where LibreOffice is installed.
+The two tests that actually produce a PDF need a working conversion
+pipeline — see ``requires_pdf_conversion``. CI runs them against a real
+converter container. How the API *talks* to that container (timeouts,
+busy replies, garbage responses) is covered without LibreOffice at all in
+``tests/test_pdf_converter_client.py``.
 """
 
 import shutil
 
-from tests.conftest import requires_soffice
+from tests.conftest import requires_pdf_conversion
 from tests.test_excel_export import _create_budget_with_data
 
 
 class TestPdfExport:
     """Tests for GET /api/budgets/{id}/export/pdf."""
 
-    @requires_soffice
+    @requires_pdf_conversion
     def test_export_returns_pdf(self, client, auth_headers):
         """Export returns a real PDF with the right content type."""
         bid = _create_budget_with_data(client, auth_headers)
@@ -35,7 +38,7 @@ class TestPdfExport:
         assert response.content[:5] == b"%PDF-"
         assert len(response.content) > 2000
 
-    @requires_soffice
+    @requires_pdf_conversion
     def test_export_pdf_language_header(self, client, auth_headers):
         """Accept-Language picks the workbook language the PDF renders.
 
@@ -76,13 +79,17 @@ class TestPdfExport:
     def test_export_without_libreoffice_fails_gracefully(
         self, client, auth_headers, monkeypatch
     ):
-        """Without soffice the endpoint answers with the app error.
+        """No converter and no soffice → the endpoint answers with the app error.
 
-        The branch every host that never installed LibreOffice takes: a
-        bilingual 500 in the standard error envelope instead of a crash —
-        it needs no soffice, so it runs everywhere.
+        The branch every host takes that has neither: a bilingual 500 in
+        the standard error envelope instead of a crash. It needs no
+        converter and no soffice, so it runs on every runner.
         """
+        from app.core.config import settings
+
         bid = _create_budget_with_data(client, auth_headers)
+        # Force the local path even when CI runs with a converter.
+        monkeypatch.setattr(settings, "PDF_CONVERTER_URL", "")
         monkeypatch.setattr(shutil, "which", lambda name: None)
 
         response = client.get(f"/api/budgets/{bid}/export/pdf", headers=auth_headers)

@@ -60,7 +60,7 @@ budget-app/
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 
-# 2. Start all services (PostgreSQL + backend + frontend)
+# 2. Start all services (PostgreSQL + backend + frontend + PDF converter)
 docker compose up --build
 ```
 
@@ -77,9 +77,15 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # macOS/Linux
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # runtime deps + pytest + ruff
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+PDF export is the one feature that needs a renderer: with no
+`PDF_CONVERTER_URL` set, the backend converts with a `soffice` from `PATH`
+(install LibreOffice, or run `docker compose up converter` and point
+`PDF_CONVERTER_URL` at it). Without either, the endpoint reports that PDF
+export is unavailable instead of failing.
 
 #### Frontend
 
@@ -122,6 +128,7 @@ The production setup:
 - **Frontend**: unprivileged nginx (port 8080 internally) serving the built static files, proxying `/api/` to the backend; bound to `127.0.0.1` on the host — all public traffic goes through Caddy
 - **Database**: PostgreSQL with a persistent volume, not exposed to the host
 - **Redis**: shared rate-limit counters so the auth limits hold globally across all backend workers (state is disposable — no persistent volume)
+- **PDF converter**: headless LibreOffice in its own container (`converter/`), reachable only from the backend — the API image has no LibreOffice, and `MAX_CONCURRENT_CONVERSIONS` bounds how many conversions run at once (~245 MB each)
 - **Health checks**: backend and database have health checks configured
 
 #### Going live checklist
@@ -141,7 +148,7 @@ The production setup:
 - **Rate limiting**: fixed-window limits per client IP on `/api/auth/login` (5/min) and `/api/auth/register` (3/min), configurable via `RATE_LIMIT_*` env vars. In production the counters live in Redis, so limits are global across all uvicorn workers; without a Redis URL the limiter falls back to per-worker in-memory state (fine for dev). Redis errors fail open — an outage never locks users out of authentication
 - **Excel import**: uploads capped at 5 MB (compressed) / 50 MB (decompressed) with zip-bomb detection and sheet-dimension limits
 - **API docs**: `/docs`, `/redoc`, and `/openapi.json` are only served when `DEBUG=true` (the dev default); they're hidden in production
-- **Containers**: backend and frontend run as non-root users
+- **Containers**: backend, frontend, and the PDF converter run as non-root users; the converter is internal-only (no published port) and takes workbook bytes in, PDF bytes out — no database, no credentials, no caller-supplied paths
 - **Transport**: Caddy terminates TLS with automatic certificate renewal; nginx sends HSTS, CSP, and other security headers
 - **Startup guard**: the backend refuses to boot in production with a default `SECRET_KEY`, a short secret, or wildcard CORS origins (skipped when `DEBUG=true`)
 
@@ -150,9 +157,9 @@ Note: the API docs are a dev tool — with your local `backend/.env` (`DEBUG=tru
 ### CI/CD
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push/PR to `main`:
-1. **Backend**: Ruff lint + format check + pytest
+1. **Backend**: Ruff lint + format check (backend and converter code) + pytest
 2. **Frontend**: ESLint + production build
-3. **Docker**: Builds both images and validates the production compose file
+3. **Docker**: Builds the backend, PDF converter, and frontend images; runs the converter's own tests and the Excel formula check inside the converter image (that is where LibreOffice lives); exports a real budget PDF against a live converter container; validates the production compose file
 
 To add deployment, add a deploy job to the CI workflow that pushes images to your registry (Docker Hub, GHCR, etc.) and triggers a deploy on your platform (Railway, Render, Fly.io, VPS, etc.).
 

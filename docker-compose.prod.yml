@@ -49,6 +49,33 @@ services:
     expose:
       - "6379"
 
+  # ── PDF converter (headless LibreOffice) ─────
+  # Owns the LibreOffice install so the API image stays small, and the
+  # memory spike of a conversion (~245 MB each) lives here where it is
+  # bounded: MAX_CONCURRENT_CONVERSIONS caps concurrent soffice runs, and
+  # the API turns a saturated converter into a friendly "try again".
+  # Internal only — reachable from the backend on the compose network,
+  # never published to the host.
+  converter:
+    build:
+      # Context is the repo root: the converter image needs the app's UI
+      # fonts so LibreOffice renders the same glyphs as Excel.
+      context: .
+      dockerfile: converter/Dockerfile
+    container_name: budget-converter-prod
+    restart: always
+    environment:
+      MAX_CONCURRENT_CONVERSIONS: ${PDF_CONVERTER_MAX_CONCURRENT:-2}
+      CONVERSION_TIMEOUT_S: ${PDF_CONVERTER_CONVERSION_TIMEOUT_S:-120}
+    expose:
+      - "8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/healthz')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
   # ── FastAPI backend (production) ────────────
   backend:
     build:
@@ -63,12 +90,17 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
+      # service_started, not service_healthy: PDF export is a feature, not
+      # a boot dependency — the API comes up even if the converter is down.
+      converter:
+        condition: service_started
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY}
       DEBUG: "false"
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-["http://localhost:3000"]}
       RATE_LIMIT_REDIS_URL: redis://redis:6379/0
+      PDF_CONVERTER_URL: http://converter:8100/convert
     expose:
       - "8000"
     # Run Alembic migrations on startup, then start uvicorn (no --reload)

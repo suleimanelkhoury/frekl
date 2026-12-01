@@ -1,5 +1,6 @@
 # ── Budget App — Docker Compose ───────────────
-# Services: PostgreSQL (db), FastAPI (backend), React/Vite (frontend)
+# Services: PostgreSQL (db), FastAPI (backend), React/Vite (frontend),
+# PDF converter (headless LibreOffice, internal only)
 #
 # Usage:
 #   cp backend/.env.example backend/.env
@@ -30,6 +31,20 @@ services:
       timeout: 5s
       retries: 5
 
+  # ── PDF converter (headless LibreOffice) ─────
+  # Same split as production: the API image carries no LibreOffice, so PDF
+  # export is converted here. Internal only (no published port).
+  converter:
+    build:
+      # Context is the repo root: the converter image needs the app's UI
+      # fonts so LibreOffice renders the same glyphs as Excel.
+      context: .
+      dockerfile: converter/Dockerfile
+    container_name: budget-converter
+    restart: unless-stopped
+    expose:
+      - "8100"
+
   # ── FastAPI backend ─────────────────────────
   backend:
     build:
@@ -43,12 +58,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      converter:
+        condition: service_started
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-budget}:${POSTGRES_PASSWORD:-budget}@db:5432/${POSTGRES_DB:-budget}
       SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
       # DEBUG=true skips the startup SECRET_KEY guard (dev convenience only)
       DEBUG: ${DEBUG:-true}
       BACKEND_CORS_ORIGINS: '["http://localhost:5173","http://localhost:3000"]'
+      PDF_CONVERTER_URL: http://converter:8100/convert
     ports:
       - "8000:8000"
     volumes:

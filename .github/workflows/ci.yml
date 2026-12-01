@@ -34,15 +34,16 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Lint with Ruff
-        run: ruff check .
+        # The converter is its own image but the same code style.
+        run: ruff check . ../converter
 
       - name: Format check with Ruff
-        run: ruff format --check .
+        run: ruff format --check . ../converter
 
       - name: Run tests
-        # Tests that shell out to LibreOffice (PDF export, evaluated
-        # formulas) skip here — soffice lives in the backend image only,
-        # where the Docker Build job runs them.
+        # The conversion-dependent tests (PDF export, evaluated formulas)
+        # skip here — LibreOffice lives only in the converter image now,
+        # and the Docker Build job runs them against a live converter.
         run: python -m pytest tests/ -v --tb=short
 
   # ── Frontend build ──────────────────────────
@@ -86,16 +87,49 @@ jobs:
         # and the default target is now the test stage.
         run: docker build --target backend -t budget-backend ./backend
 
-      - name: Test PDF export inside the backend image
-        # The soffice binary ships only in this image, so the
-        # LibreOffice-dependent tests run here instead of installing
-        # LibreOffice into the test job as well — and they run against the
-        # same LibreOffice that serves PDF exports in production.
+      - name: Build PDF converter image
+        # Context is the repo root: the image needs the app's UI fonts.
+        run: docker build -t budget-converter -f converter/Dockerfile .
+
+      - name: Test PDF converter and evaluated formulas
+        # LibreOffice lives in the converter image, so anything that shells
+        # out to soffice runs there: the converter's own tests plus the
+        # Excel formula-evaluation check (which drives soffice directly and
+        # therefore cannot use the converter). The image ships no test
+        # tools, so they are installed in a scratch copy.
         run: |
+          docker run --rm \
+            -v "$PWD/backend:/src/backend:ro" \
+            -v "$PWD/converter:/src/converter:ro" \
+            budget-converter sh -c '
+              mkdir -p /tmp/work/backend /tmp/work/converter &&
+              cp -r /src/backend/tests /src/backend/app /tmp/work/backend/ &&
+              cp /src/backend/pytest.ini /src/backend/requirements*.txt /tmp/work/backend/ &&
+              cp -r /src/converter/. /tmp/work/converter/ &&
+              cd /tmp/work &&
+              pip install --quiet --no-cache-dir \
+                -r backend/requirements-dev.txt \
+                -r converter/requirements-dev.txt &&
+              python -m pytest converter -q &&
+              cd backend && python -m pytest \
+                "tests/test_excel_export.py::TestBuildBudgetExcel::test_excel_evaluated_totals_match_subtotals" -q'
+
+      - name: Test PDF export against the converter
+        # The real round trip: the API test image (no LibreOffice) exports
+        # a budget over HTTP to a live converter container.
+        run: |
+          docker network create budget-ci
           docker build --target test -t budget-backend-test ./backend
-          docker run --rm budget-backend-test python -m pytest \
-            tests/test_pdf_export.py \
-            "tests/test_excel_export.py::TestBuildBudgetExcel::test_excel_evaluated_totals_match_subtotals"
+          docker run -d --name converter --network budget-ci budget-converter
+          for _ in $(seq 1 30); do
+            docker exec converter python -c \
+              "import urllib.request; urllib.request.urlopen('http://localhost:8100/healthz', timeout=2)" \
+              2>/dev/null && break
+            sleep 1
+          done
+          docker run --rm --network budget-ci \
+            -e PDF_CONVERTER_URL=http://converter:8100/convert \
+            budget-backend-test python -m pytest tests/test_pdf_export.py
 
       - name: Build frontend image
         run: docker build -t budget-frontend ./frontend
