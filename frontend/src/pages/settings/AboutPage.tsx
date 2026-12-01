@@ -6,7 +6,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { GithubIcon } from '../../components/Icons';
-import { panelCardClass, sectionHeadingClass } from '../../utils/ui';
+import { panelCardClass } from '../../utils/ui';
 
 /** The project's public home — also where issues and releases live. */
 const GITHUB_URL = 'https://github.com/suleimanelkhoury/frekl';
@@ -22,10 +22,6 @@ export function SettingsAboutPage() {
 
   return (
     <div>
-      <h2 className={sectionHeadingClass}>
-        {t('settings.sections.about.title')}
-      </h2>
-
       <section className={panelCardClass}>
         <h3 className={`mb-4 ${cardTitleClass}`}>frekl.</h3>
         <dl className="space-y-3">

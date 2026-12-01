@@ -13,7 +13,6 @@ import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import {
   panelCardClass,
   pillButtonClass,
-  sectionHeadingClass,
 } from '../../utils/ui';
 
 const cardTitleClass =
@@ -25,10 +24,6 @@ export function SettingsAppearancePage() {
 
   return (
     <div>
-      <h2 className={sectionHeadingClass}>
-        {t('settings.sections.appearance.title')}
-      </h2>
-
       <div className="space-y-4">
         {/* ── Theme ─────────────────────────────── */}
         <section className={panelCardClass}>

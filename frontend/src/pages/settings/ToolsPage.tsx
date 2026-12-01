@@ -10,7 +10,7 @@ import { BudgetAnalysisModal } from '../../components/BudgetAnalysisModal';
 import { LabelTranslationsModal } from '../../components/LabelTranslationsModal';
 import { RecurringItemsModal } from '../../components/RecurringItemsModal';
 import { SettingsActionRow } from '../../components/SettingsRows';
-import { rowListCardClass, sectionHeadingClass } from '../../utils/ui';
+import { rowListCardClass } from '../../utils/ui';
 
 export function SettingsToolsPage() {
   const { t } = useTranslation();
@@ -20,10 +20,6 @@ export function SettingsToolsPage() {
 
   return (
     <div>
-      <h2 className={sectionHeadingClass}>
-        {t('settings.sections.tools.title')}
-      </h2>
-
       <div className={rowListCardClass}>
         <SettingsActionRow
           title={t('settings.analysis.title')}

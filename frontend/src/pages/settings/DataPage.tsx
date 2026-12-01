@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { backupApi } from '../../api';
 import { RestoreBackupModal } from '../../components/RestoreBackupModal';
 import { SettingsActionRow } from '../../components/SettingsRows';
-import { rowListCardClass, sectionHeadingClass } from '../../utils/ui';
+import { rowListCardClass } from '../../utils/ui';
 
 export function SettingsDataPage() {
   const { t } = useTranslation();
@@ -31,10 +31,6 @@ export function SettingsDataPage() {
 
   return (
     <div>
-      <h2 className={sectionHeadingClass}>
-        {t('settings.sections.data.title')}
-      </h2>
-
       <div className={rowListCardClass}>
         <SettingsActionRow
           title={t('settings.backup.download')}

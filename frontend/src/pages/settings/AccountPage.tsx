@@ -17,7 +17,6 @@ import { formatDate } from '../../utils/format';
 import {
   neutralButtonClass,
   panelCardClass,
-  sectionHeadingClass,
 } from '../../utils/ui';
 
 /** Which change form is expanded — one at a time. */
@@ -33,10 +32,6 @@ export function SettingsAccountPage() {
 
   return (
     <div>
-      <h2 className={sectionHeadingClass}>
-        {t('settings.sections.account.title')}
-      </h2>
-
       <div className="space-y-4">
         {/* ── Email (display ↔ edit) ─────────────── */}
         <section className={panelCardClass}>

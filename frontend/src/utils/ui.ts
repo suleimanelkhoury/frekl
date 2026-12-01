@@ -37,10 +37,6 @@ export const primaryButtonCompactClass =
 export const pageTitleClass =
   'mb-6 text-xl font-bold text-gray-900 sm:text-2xl dark:text-white';
 
-/** Section heading (h2) inside a page — Settings-style blocks. */
-export const sectionHeadingClass =
-  'mb-4 text-base font-semibold text-gray-900 sm:text-lg dark:text-white';
-
 /** Form field label above an input/select. */
 export const fieldLabelClass =
   'mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300';
