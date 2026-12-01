@@ -85,11 +85,11 @@ jobs:
       - name: Build backend image
         # Explicit target: the shipping image must not carry the dev tools,
         # and the default target is now the test stage.
-        run: docker build --target backend -t budget-backend ./backend
+        run: docker build --target backend -t frekl-backend ./backend
 
       - name: Build PDF converter image
         # Context is the repo root: the image needs the app's UI fonts.
-        run: docker build -t budget-converter -f converter/Dockerfile .
+        run: docker build -t frekl-converter -f converter/Dockerfile .
 
       - name: Test PDF converter and evaluated formulas
         # LibreOffice lives in the converter image, so anything that shells
@@ -101,7 +101,7 @@ jobs:
           docker run --rm \
             -v "$PWD/backend:/src/backend:ro" \
             -v "$PWD/converter:/src/converter:ro" \
-            budget-converter sh -c '
+            frekl-converter sh -c '
               mkdir -p /tmp/work/backend /tmp/work/converter &&
               cp -r /src/backend/tests /src/backend/app /tmp/work/backend/ &&
               cp /src/backend/pytest.ini /src/backend/requirements*.txt /tmp/work/backend/ &&
@@ -118,21 +118,21 @@ jobs:
         # The real round trip: the API test image (no LibreOffice) exports
         # a budget over HTTP to a live converter container.
         run: |
-          docker network create budget-ci
-          docker build --target test -t budget-backend-test ./backend
-          docker run -d --name converter --network budget-ci budget-converter
+          docker network create frekl-ci
+          docker build --target test -t frekl-backend-test ./backend
+          docker run -d --name frekl-converter --network frekl-ci frekl-converter
           for _ in $(seq 1 30); do
-            docker exec converter python -c \
+            docker exec frekl-converter python -c \
               "import urllib.request; urllib.request.urlopen('http://localhost:8100/healthz', timeout=2)" \
               2>/dev/null && break
             sleep 1
           done
-          docker run --rm --network budget-ci \
-            -e PDF_CONVERTER_URL=http://converter:8100/convert \
-            budget-backend-test python -m pytest tests/test_pdf_export.py
+          docker run --rm --network frekl-ci \
+            -e PDF_CONVERTER_URL=http://frekl-converter:8100/convert \
+            frekl-backend-test python -m pytest tests/test_pdf_export.py
 
       - name: Build frontend image
-        run: docker build -t budget-frontend ./frontend
+        run: docker build -t frekl-frontend ./frontend
 
       - name: Validate production compose
         run: |

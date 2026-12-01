@@ -16,11 +16,16 @@
 #   SITE_ADDRESS (e.g., budget.example.com — enables automatic HTTPS)
 #   BACKEND_CORS_ORIGINS (e.g., ["https://budget.example.com"])
 
+# Keeps the prod networks and volumes off the dev project: frekl-prod_default,
+# frekl-prod_postgres_data, … Separate from `frekl` on purpose, so the two
+# stacks can run side by side without sharing a database volume.
+name: frekl-prod
+
 services:
   # ── PostgreSQL database ─────────────────────
   db:
     image: postgres:16-alpine
-    container_name: budget-db-prod
+    container_name: frekl-db-prod
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -43,7 +48,7 @@ services:
   # disposable (rate-limit windows only), hence no persistent volume.
   redis:
     image: redis:8-alpine
-    container_name: budget-redis-prod
+    container_name: frekl-redis-prod
     restart: always
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     expose:
@@ -62,7 +67,7 @@ services:
       # fonts so LibreOffice renders the same glyphs as Excel.
       context: .
       dockerfile: converter/Dockerfile
-    container_name: budget-converter-prod
+    container_name: frekl-converter-prod
     restart: always
     environment:
       MAX_CONCURRENT_CONVERSIONS: ${PDF_CONVERTER_MAX_CONCURRENT:-2}
@@ -83,7 +88,7 @@ services:
       dockerfile: Dockerfile
       # Runtime deps only — the test stage (pytest, ruff, …) stays in CI
       target: backend
-    container_name: budget-backend-prod
+    container_name: frekl-backend-prod
     restart: always
     depends_on:
       db:
@@ -119,7 +124,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: budget-frontend-prod
+    container_name: frekl-frontend-prod
     restart: always
     depends_on:
       backend:
@@ -138,7 +143,7 @@ services:
   # HTTP (local testing only!).
   caddy:
     image: caddy:2-alpine
-    container_name: budget-caddy-prod
+    container_name: frekl-caddy-prod
     restart: always
     depends_on:
       - frontend

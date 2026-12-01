@@ -11,11 +11,16 @@
 #   Backend:   http://localhost:8000
 #   API docs:  http://localhost:8000/docs
 
+# Project name fixes the prefixes: containers are named explicitly below,
+# while networks and volumes take this name (frekl_default,
+# frekl_postgres_data). Without it they would follow the directory name.
+name: frekl
+
 services:
   # ── PostgreSQL database ─────────────────────
   db:
     image: postgres:16-alpine
-    container_name: budget-db
+    container_name: frekl-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-budget}
@@ -40,7 +45,7 @@ services:
       # fonts so LibreOffice renders the same glyphs as Excel.
       context: .
       dockerfile: converter/Dockerfile
-    container_name: budget-converter
+    container_name: frekl-converter
     restart: unless-stopped
     expose:
       - "8100"
@@ -53,7 +58,7 @@ services:
       # No target: dev builds the test stage, so `docker compose exec
       # backend pytest` works inside the container. Production pins
       # target: backend (see docker-compose.prod.yml).
-    container_name: budget-backend
+    container_name: frekl-backend
     restart: unless-stopped
     depends_on:
       db:
@@ -80,7 +85,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: build
-    container_name: budget-frontend
+    container_name: frekl-frontend
     restart: unless-stopped
     depends_on:
       - backend
