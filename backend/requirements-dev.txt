@@ -1,0 +1,14 @@
+# ── Backend dev / CI dependencies ─────────────
+# Tools the tests and the linter need; deliberately kept out of the
+# production image (backend/Dockerfile installs requirements.txt only).
+# The image's test target — and the CI job — install this file instead,
+# which also pulls the runtime requirements.
+-r requirements.txt
+
+pytest==8.2.2
+pytest-asyncio==0.23.7
+# TestClient transport + the export tests' byte assertions
+httpx==0.27.0
+ruff==0.4.9
+# In-memory Redis implementation for rate-limit backend tests
+fakeredis==2.40.0

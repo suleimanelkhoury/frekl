@@ -24,12 +24,14 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
 
       - name: Lint with Ruff
         run: ruff check .
@@ -80,15 +82,18 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build backend image
-        run: docker build -t budget-backend ./backend
+        # Explicit target: the shipping image must not carry the dev tools,
+        # and the default target is now the test stage.
+        run: docker build --target backend -t budget-backend ./backend
 
       - name: Test PDF export inside the backend image
         # The soffice binary ships only in this image, so the
         # LibreOffice-dependent tests run here instead of installing
         # LibreOffice into the test job as well — and they run against the
-        # image that actually serves PDF exports.
+        # same LibreOffice that serves PDF exports in production.
         run: |
-          docker run --rm budget-backend python -m pytest \
+          docker build --target test -t budget-backend-test ./backend
+          docker run --rm budget-backend-test python -m pytest \
             tests/test_pdf_export.py \
             "tests/test_excel_export.py::TestBuildBudgetExcel::test_excel_evaluated_totals_match_subtotals"
 

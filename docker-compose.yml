@@ -35,6 +35,9 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      # No target: dev builds the test stage, so `docker compose exec
+      # backend pytest` works inside the container. Production pins
+      # target: backend (see docker-compose.prod.yml).
     container_name: budget-backend
     restart: unless-stopped
     depends_on:
