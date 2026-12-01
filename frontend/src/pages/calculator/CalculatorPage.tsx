@@ -5,9 +5,10 @@
  * left two-thirds (BudgetOverview); the calculator (keypad, display)
  * in the right third (CalculatorPanel). Pick the row by clicking it in
  * the overview (expense items and income rows both work); the "＋" next
- * to a category opens an inline name field in that section — Enter
- * creates the row there with 0/0 values, ready to be filled in with
- * the calculator. The IST/SOLL tag in the display picks which of the
+ * to a category — or the one in the Income section — opens an inline
+ * name field; Enter creates the row there with 0/0 values, ready to be
+ * filled in with the calculator. The IST/SOLL tag in the display picks
+ * which of the
  * row's values is edited — that value becomes the calculator's first
  * argument: "+ 5" then Enter adds 5, "− 5" subtracts, "× 2" doubles it,
  * and typing a plain number then Enter replaces the value outright.
@@ -38,7 +39,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { budgetsApi, expenseItemsApi } from '../../api';
+import { budgetsApi, expenseItemsApi, incomeApi } from '../../api';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { Spinner } from '../../components/Spinner';
 import { latestBudget } from '../../utils/budgets';
@@ -61,8 +62,11 @@ export function CalculatorPage() {
   );
   const [selectedRow, setSelectedRow] = useState<string>('');
   // Category currently receiving a new row (via its "＋" button); the
-  // row name is typed inline in that category's section
+  // row name is typed inline in that category's section. The Income
+  // section's ＋ uses the same label state — only one inline input is
+  // open at a time (opening one closes the other).
   const [newRowCategoryId, setNewRowCategoryId] = useState<number | ''>('');
+  const [newIncomePending, setNewIncomePending] = useState(false);
   const [newRowLabel, setNewRowLabel] = useState('');
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -109,12 +113,35 @@ export function CalculatorPage() {
     onError: (err) => setCreateError(apiErrorMessage(err)),
   });
 
+  // Income rows work the same way: the Income section's ＋ opens the
+  // inline name field; the created row starts at 0/0 and is selected
+  // right away so the calculator can fill it.
+  const createIncomeMutation = useMutation({
+    mutationFn: (label: string) => incomeApi.create(budgetId!, { label }),
+    onSuccess: (income) => {
+      if (budgetId) invalidateBudgetData(queryClient, budgetId);
+      setSelectedRow(`income:${income.id}`);
+      setNewIncomePending(false);
+      setNewRowLabel('');
+      setCreateError(null);
+    },
+    onError: (err) => setCreateError(apiErrorMessage(err)),
+  });
+
   const handleCreateRow = (categoryId: number, label: string) => {
     if (!label) {
       setCreateError(t('calculator.errors.newRowNameRequired'));
       return;
     }
     createItemMutation.mutate({ categoryId, label });
+  };
+
+  const handleCreateIncome = (label: string) => {
+    if (!label) {
+      setCreateError(t('calculator.errors.newRowNameRequired'));
+      return;
+    }
+    createIncomeMutation.mutate(label);
   };
 
   return (
@@ -145,6 +172,7 @@ export function CalculatorPage() {
             // The selected row belongs to the old budget
             setSelectedRow('');
             setNewRowCategoryId('');
+            setNewIncomePending(false);
           }}
           className={`w-full max-w-sm ${fieldInputClass}`}
         >
@@ -184,12 +212,24 @@ export function CalculatorPage() {
               selectedItemId={selectedRow}
               newRowCategoryId={newRowCategoryId}
               newRowLabel={newRowLabel}
+              isPendingNewIncome={newIncomePending}
               onSelectItem={setSelectedRow}
-              onAddRow={setNewRowCategoryId}
+              onAddRow={(categoryId) => {
+                // Only one inline input at a time — opening a
+                // category's closes the Income section's
+                setNewIncomePending(false);
+                setNewRowCategoryId(categoryId);
+              }}
+              onAddIncome={() => {
+                setNewRowCategoryId('');
+                setNewIncomePending(true);
+              }}
               onNewRowLabel={setNewRowLabel}
               onCreateRow={handleCreateRow}
+              onCreateIncome={handleCreateIncome}
               onCancelNewRow={() => {
                 setNewRowCategoryId('');
+                setNewIncomePending(false);
                 setNewRowLabel('');
                 setCreateError(null);
               }}

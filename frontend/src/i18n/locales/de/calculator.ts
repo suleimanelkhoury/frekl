@@ -18,6 +18,7 @@ const calculator = {
   income: {
     title: 'Einnahmen',
     empty: 'Keine Einnahmezeilen.',
+    addRowTitle: 'Einkommenszeile hinzufügen',
   },
   category: {
     empty: 'Noch keine Zeilen.',

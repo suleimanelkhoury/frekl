@@ -16,6 +16,7 @@ const calculator = {
   income: {
     title: 'Income',
     empty: 'No income rows.',
+    addRowTitle: 'Add an income row',
   },
   category: {
     empty: 'No rows yet.',
