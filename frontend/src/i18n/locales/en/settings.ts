@@ -7,6 +7,12 @@ const settings = {
     appearance: { title: 'Appearance' },
     tools: { title: 'Tools' },
     data: { title: 'Data' },
+    about: { title: 'About' },
+  },
+  about: {
+    version: 'Version',
+    license: 'License',
+    sourceCode: 'Source code',
   },
   appearance: {
     theme: 'Theme',

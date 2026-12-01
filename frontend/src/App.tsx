@@ -58,6 +58,11 @@ const SettingsDataPage = lazy(() =>
     default: m.SettingsDataPage,
   })),
 );
+const SettingsAboutPage = lazy(() =>
+  import('./pages/settings/AboutPage').then((m) => ({
+    default: m.SettingsAboutPage,
+  })),
+);
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
 );
@@ -137,6 +142,10 @@ function App() {
                       element={page(<SettingsToolsPage />)}
                     />
                     <Route path="data" element={page(<SettingsDataPage />)} />
+                    <Route
+                      path="about"
+                      element={page(<SettingsAboutPage />)}
+                    />
                   </Route>
                 </Route>
               </Route>

@@ -7,6 +7,12 @@ const settings = {
     appearance: { title: 'Darstellung' },
     tools: { title: 'Werkzeuge' },
     data: { title: 'Daten' },
+    about: { title: 'Über' },
+  },
+  about: {
+    version: 'Version',
+    license: 'Lizenz',
+    sourceCode: 'Quellcode',
   },
   appearance: {
     theme: 'Design',
