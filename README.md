@@ -1,5 +1,8 @@
 # frekl.
 
+[![version](https://img.shields.io/github/v/tag/suleimanelkhoury/frekl?sort=semver&label=version&color=d35b3e)](https://github.com/suleimanelkhoury/frekl/releases)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 ![frekl. walkthrough — budget detail, charts, calculator, investments, dark mode (15 s, loops)](docs/walkthrough.webp)
 
 A self-hosted personal finance manager — plan your money, track it, and understand it. frekl. keeps projected (**SOLL**) vs. actual (**IST**) budgets across categories, computes balances, and turns your finances into charts you can actually read.

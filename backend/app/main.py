@@ -87,7 +87,7 @@ app.include_router(excel_import_router)
 @app.get("/api/health", tags=["health"])
 async def health_check() -> dict[str, str]:
     """Health check endpoint."""
-    return {"status": "ok"}
+    return {"status": "ok", "version": settings.APP_VERSION}
 
 
 @app.get("/", tags=["root"])
