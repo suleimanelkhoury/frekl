@@ -11,13 +11,13 @@ from decimal import Decimal
 from difflib import SequenceMatcher
 
 from app.models.user import User
-from app.services.chronology import chronological_budgets
-from app.services.labels import normalize_label
 from app.schemas.summary import (
     BudgetAnalysisResponse,
     RowUsage,
     SimilarNameGroup,
 )
+from app.services.chronology import chronological_budgets
+from app.services.labels import normalize_label
 
 # Two labels whose normalized names match at or above this ratio are
 # considered "very similar" (SequenceMatcher ratio: 1.0 = identical).
@@ -65,9 +65,7 @@ def analyze_user_labels(user: User) -> BudgetAnalysisResponse:
         )
 
     # One-time rows: occurred exactly once ever
-    one_time = [
-        to_usage(label) for label, s in stats.items() if s["occurrences"] == 1
-    ]
+    one_time = [to_usage(label) for label, s in stats.items() if s["occurrences"] == 1]
     one_time.sort(key=lambda u: (u.total_actual, u.label), reverse=True)
 
     # Cluster distinct raw labels whose normalized names are very
@@ -97,10 +95,7 @@ def analyze_user_labels(user: User) -> BudgetAnalysisResponse:
         len_a = len(a)
         for b in normals[i + 1 :]:
             len_b = len(b)
-            if (
-                2 * min(len_a, len_b) / (len_a + len_b)
-                < SIMILARITY_THRESHOLD
-            ):
+            if 2 * min(len_a, len_b) / (len_a + len_b) < SIMILARITY_THRESHOLD:
                 continue
             ratio = SequenceMatcher(None, a, b, autojunk=False).ratio()
             if ratio >= SIMILARITY_THRESHOLD:
@@ -120,8 +115,6 @@ def analyze_user_labels(user: User) -> BudgetAnalysisResponse:
             reverse=True,
         )
         similar.append(SimilarNameGroup(labels=usages))
-    similar.sort(
-        key=lambda g: sum(u.total_actual for u in g.labels), reverse=True
-    )
+    similar.sort(key=lambda g: sum(u.total_actual for u in g.labels), reverse=True)
 
     return BudgetAnalysisResponse(one_time=one_time, similar=similar)

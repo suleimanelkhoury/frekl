@@ -24,6 +24,7 @@ The display spelling and category follow the most recent occurrence.
 
 from collections import Counter
 from decimal import Decimal
+from itertools import pairwise
 
 from app.models.user import User
 from app.schemas.summary import RecurringItem, RecurringResponse
@@ -34,6 +35,7 @@ from app.services.money import quantize_money
 # A row must appear in at least this many distinct months to have
 # detectable cadence at all.
 MIN_MONTHS = 2
+
 
 def _cadence(months: set[int]) -> int | None:
     """Detect the regular interval (in months) of a row's occurrences.
@@ -53,7 +55,7 @@ def _cadence(months: set[int]) -> int | None:
     if len(months) < MIN_MONTHS:
         return None
     offsets = sorted(months)
-    gaps = [b - a for a, b in zip(offsets, offsets[1:])]
+    gaps = [b - a for a, b in pairwise(offsets)]
     if len(gaps) == 1:
         return 1 if gaps[0] == 1 else None
     counts = Counter(gaps)
@@ -91,9 +93,7 @@ def recurring_user_items(user: User) -> RecurringResponse:
                 entry["total"] += item.actual_cost
                 entry["occurrences"] += 1
                 entry["months"].add(budget.year * 12 + budget.month - 1)
-                entry["entries"].append(
-                    (budget.year, budget.month, item.actual_cost)
-                )
+                entry["entries"].append((budget.year, budget.month, item.actual_cost))
                 # Display spellings follow the most recent occurrence
                 entry["label"] = item.label
                 entry["category"] = category.name
@@ -121,9 +121,7 @@ def recurring_user_items(user: User) -> RecurringResponse:
         if n >= 2:
             half = n // 2
             early_sum = sum((cost for _, _, cost in entries[:half]), Decimal("0"))
-            late_sum = sum(
-                (cost for _, _, cost in entries[n - half :]), Decimal("0")
-            )
+            late_sum = sum((cost for _, _, cost in entries[n - half :]), Decimal("0"))
             early_avg = quantize_money(early_sum / half)
             late_avg = quantize_money(late_sum / half)
             if late_avg > early_avg:
@@ -133,9 +131,7 @@ def recurring_user_items(user: User) -> RecurringResponse:
             else:
                 direction = "flat"
             if early_avg > 0:
-                change_pct = round(
-                    float((late_avg - early_avg) / early_avg * 100), 1
-                )
+                change_pct = round(float((late_avg - early_avg) / early_avg * 100), 1)
 
         items.append(
             RecurringItem(

@@ -137,9 +137,7 @@ class TestLimitsDontBreakValidImports:
         response = _import(client, auth_headers, excel_bytes)
         assert response.status_code == 201
 
-    def test_workbook_with_many_rows_under_default_limit(
-        self, client, auth_headers
-    ):
+    def test_workbook_with_many_rows_under_default_limit(self, client, auth_headers):
         """A workbook with a few hundred rows imports fine (no false positive)."""
         wb = Workbook()
         ws = wb.active

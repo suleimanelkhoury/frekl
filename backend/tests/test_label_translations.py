@@ -113,9 +113,7 @@ class TestLabelTranslationCrud:
         )
         assert r.status_code == 201
 
-        rows = client.get(
-            "/api/label-translations", headers=auth_headers
-        ).json()
+        rows = client.get("/api/label-translations", headers=auth_headers).json()
         assert len(rows) == 1
         assert rows[0]["translation"] == "Miete (kalt)"
 
@@ -192,9 +190,7 @@ class TestGermanExportTranslatesLabels:
         assert "Salary" not in labels
         assert "Housing" not in labels
 
-    def test_english_export_keeps_stored_labels(
-        self, client, auth_headers, db_session
-    ):
+    def test_english_export_keeps_stored_labels(self, client, auth_headers, db_session):
         bid = _create_budget_with_income_and_items(client, auth_headers)
 
         from app.models.budget import Budget
@@ -213,9 +209,7 @@ class TestGermanExportTranslatesLabels:
         assert "Salary" in labels
         assert "Miete" not in labels
 
-    def test_user_override_wins_over_builtin(
-        self, client, auth_headers, db_session
-    ):
+    def test_user_override_wins_over_builtin(self, client, auth_headers, db_session):
         bid = _create_budget_with_income_and_items(client, auth_headers)
         client.post(
             "/api/label-translations",
@@ -246,7 +240,7 @@ class TestUsedLabels:
     def test_lists_labels_across_budgets(self, client, auth_headers):
         # Two budgets sharing one label ("Rent" twice), plus a
         # translatable, an untranslated, and an income label.
-        for title, month in (("July 2026", 7), ("August 2026", 8)):
+        for month in (7, 8):
             bid = client.post(
                 "/api/budgets/",
                 json={"month": month, "year": 2026},
@@ -375,9 +369,7 @@ class TestRenameLabel:
         ).json()
         return bid, cat["id"]
 
-    def test_renames_items_and_income_across_budgets(
-        self, client, auth_headers
-    ):
+    def test_renames_items_and_income_across_budgets(self, client, auth_headers):
         bid1, cat1 = self._create_budget(client, auth_headers, "July 2026", 7)
         bid2, cat2 = self._create_budget(client, auth_headers, "August 2026", 8)
 
@@ -412,9 +404,7 @@ class TestRenameLabel:
         assert r.json() == {"items": 2, "incomes": 1}
 
         for bid in (bid1, bid2):
-            imported = client.get(
-                f"/api/budgets/{bid}", headers=auth_headers
-            ).json()
+            imported = client.get(f"/api/budgets/{bid}", headers=auth_headers).json()
             for cat in imported["categories"]:
                 assert {i["label"] for i in cat["items"]} == {"Rent (cold)"}
         imported2 = client.get(f"/api/budgets/{bid2}", headers=auth_headers).json()
@@ -424,7 +414,7 @@ class TestRenameLabel:
         }
 
     def test_case_only_fix_is_allowed(self, client, auth_headers):
-        """"rent" → "Rent" — same normalized label, no conflict."""
+        """ "rent" → "Rent" — same normalized label, no conflict."""
         bid, cat = self._create_budget(client, auth_headers, "July 2026", 7)
         client.post(
             f"/api/categories/{cat}/items",
@@ -443,9 +433,7 @@ class TestRenameLabel:
         imported = client.get(f"/api/budgets/{bid}", headers=auth_headers).json()
         assert imported["categories"][0]["items"][0]["label"] == "Rent"
 
-    def test_rename_to_existing_label_is_rejected(
-        self, client, auth_headers
-    ):
+    def test_rename_to_existing_label_is_rejected(self, client, auth_headers):
         """Merging two labels is a manual decision — 409, nothing changes."""
         bid, cat = self._create_budget(client, auth_headers, "July 2026", 7)
         client.post(
@@ -530,4 +518,3 @@ class TestRenameLabel:
 
         imported = client.get(f"/api/budgets/{bid}", headers=auth_headers).json()
         assert imported["categories"][0]["items"][0]["label"] == "rent"
-

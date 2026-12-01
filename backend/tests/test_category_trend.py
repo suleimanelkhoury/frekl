@@ -36,16 +36,28 @@ class TestCategoryTrend:
     def test_trend_sums_across_months(self, client, auth_headers):
         """The trend sums the category's items per month, oldest first."""
         self._create_budget_with_category(
-            client, auth_headers, "Jan 2026", 1, 2026,
+            client,
+            auth_headers,
+            "Jan 2026",
+            1,
+            2026,
             [("Miete", "900", "850")],
         )
         self._create_budget_with_category(
-            client, auth_headers, "Feb 2026", 2, 2026,
+            client,
+            auth_headers,
+            "Feb 2026",
+            2,
+            2026,
             [("Miete", "900", "900"), ("Strom", "80", "75")],
         )
         # March has a different category — must contribute zeros
         self._create_budget_with_category(
-            client, auth_headers, "Mär 2026", 3, 2026,
+            client,
+            auth_headers,
+            "Mär 2026",
+            3,
+            2026,
             [("Benzin", "150", "160")],
             category_name="Transport",
         )
@@ -70,7 +82,11 @@ class TestCategoryTrend:
     def test_trend_case_insensitive_match(self, client, auth_headers):
         """Category matching ignores case and surrounding whitespace."""
         self._create_budget_with_category(
-            client, auth_headers, "Jan 2026", 1, 2026,
+            client,
+            auth_headers,
+            "Jan 2026",
+            1,
+            2026,
             [("Miete", "900", "900")],
             category_name="Wohnen",
         )
@@ -86,7 +102,11 @@ class TestCategoryTrend:
         """`months` caps how far back the trend goes (most recent kept)."""
         for month in range(1, 6):  # Jan-May 2026
             self._create_budget_with_category(
-                client, auth_headers, f"2026-{month:02d}", month, 2026,
+                client,
+                auth_headers,
+                f"2026-{month:02d}",
+                month,
+                2026,
                 [("Miete", "900", "900")],
             )
         response = client.get(
@@ -116,11 +136,19 @@ class TestCategoryTrend:
     def test_trend_isolated_per_user(self, client, auth_headers, second_auth_headers):
         """Another user's budgets don't appear in the trend."""
         self._create_budget_with_category(
-            client, second_auth_headers, "Feb 2026", 2, 2026,
+            client,
+            second_auth_headers,
+            "Feb 2026",
+            2,
+            2026,
             [("Miete", "999", "999")],
         )
         self._create_budget_with_category(
-            client, auth_headers, "Jan 2026", 1, 2026,
+            client,
+            auth_headers,
+            "Jan 2026",
+            1,
+            2026,
             [("Miete", "900", "900")],
         )
         response = client.get(

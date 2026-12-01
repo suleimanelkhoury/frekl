@@ -45,9 +45,7 @@ def build_budget_pdf(budget: Budget, db: Session, *, lang: str = "de") -> bytes:
     :func:`build_budget_excel`) — the PDF mirrors the Excel export of
     the same language.
     """
-    xlsx_bytes = build_budget_excel(
-        budget, db, include_chart_sheet=False, lang=lang
-    )
+    xlsx_bytes = build_budget_excel(budget, db, include_chart_sheet=False, lang=lang)
 
     soffice = shutil.which("soffice")
     if soffice is None:

@@ -47,9 +47,7 @@ def get_user_category(db: Session, category_id: int, user: User) -> Category:
     # Walk up to the budget to check ownership (collections unloaded —
     # see _BUDGET_SCALARS_ONLY above; the category's own items stay
     # loaded, the delete cascade needs them).
-    budget = db.get(
-        Budget, category.budget_id, options=_BUDGET_SCALARS_ONLY
-    )
+    budget = db.get(Budget, category.budget_id, options=_BUDGET_SCALARS_ONLY)
     if budget is None or budget.user_id != user.id:
         raise ForbiddenError("Category")
     return category
@@ -60,17 +58,13 @@ def get_user_income(db: Session, income_id: int, user: User) -> Income:
     income = db.get(Income, income_id)
     if income is None:
         raise NotFoundError("Income", income_id)
-    budget = db.get(
-        Budget, income.budget_id, options=_BUDGET_SCALARS_ONLY
-    )
+    budget = db.get(Budget, income.budget_id, options=_BUDGET_SCALARS_ONLY)
     if budget is None or budget.user_id != user.id:
         raise ForbiddenError("Income")
     return income
 
 
-def get_user_expense_item(
-    db: Session, item_id: int, user: User
-) -> ExpenseItem:
+def get_user_expense_item(db: Session, item_id: int, user: User) -> ExpenseItem:
     """Fetch an expense item by ID, ensuring its budget belongs to the given user."""
     item = db.get(ExpenseItem, item_id)
     if item is None:
@@ -78,9 +72,7 @@ def get_user_expense_item(
     category = db.get(Category, item.category_id)
     if category is None:
         raise NotFoundError("Expense item", item_id)
-    budget = db.get(
-        Budget, category.budget_id, options=_BUDGET_SCALARS_ONLY
-    )
+    budget = db.get(Budget, category.budget_id, options=_BUDGET_SCALARS_ONLY)
     if budget is None or budget.user_id != user.id:
         raise ForbiddenError("Expense item")
     return item

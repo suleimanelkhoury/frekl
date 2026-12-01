@@ -107,18 +107,14 @@ class RateLimitMiddleware:
         else:
             self._redis = None
 
-    def _match_rule(
-        self, method: str, path: str
-    ) -> tuple[int, int] | None:
+    def _match_rule(self, method: str, path: str) -> tuple[int, int] | None:
         """Return (max_requests, window_seconds) for the request, if any."""
         for rule_method, rule_path, max_requests, window in self.rules:
             if method == rule_method and path == rule_path:
                 return max_requests, window
         return None
 
-    def _too_many_requests(
-        self, scope: dict, retry_after: int
-    ) -> JSONResponse:
+    def _too_many_requests(self, scope: dict, retry_after: int) -> JSONResponse:
         """Build a 429 response in the app's error envelope format."""
         headers = Headers(scope=scope)
         lang = (
@@ -157,13 +153,9 @@ class RateLimitMiddleware:
         max_requests, window = rule
 
         if self._redis is not None:
-            allowed, retry_after = await self._check_redis(
-                scope, max_requests, window
-            )
+            allowed, retry_after = await self._check_redis(scope, max_requests, window)
         else:
-            allowed, retry_after = self._check_memory(
-                scope, max_requests, window
-            )
+            allowed, retry_after = self._check_memory(scope, max_requests, window)
 
         if not allowed:
             logger.warning(

@@ -8,6 +8,7 @@ Budgets carry no stored title — their searchable text is derived from
 month/year (month names in both UI languages + the year).
 """
 
+
 def _create_budget(client, headers, title, month, year):
     response = client.post(
         "/api/budgets/",

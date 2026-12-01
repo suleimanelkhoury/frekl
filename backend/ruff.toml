@@ -19,6 +19,10 @@ extend-exclude = [".venv", "alembic/versions"]
 #   RUF   — ruff-specific rules
 select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "C4", "TCH", "RUF"]
 
+# The docstrings deliberately use typographic dashes in German prose
+# ("SOLL − IST") — tell RUF001/002/003 these two are intentional.
+allowed-confusables = ["–", "−"]
+
 # Ignore rules that conflict with common patterns
 ignore = [
   "E501",  # line too long — handled by formatter

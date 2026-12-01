@@ -47,9 +47,9 @@ def test_docs_hidden_and_api_working_when_debug_off():
         text=True,
         timeout=60,
     )
-    assert result.returncode == 0, (
-        f"subprocess failed:\nstdout: {result.stdout}\nstderr: {result.stderr}"
-    )
+    assert (
+        result.returncode == 0
+    ), f"subprocess failed:\nstdout: {result.stdout}\nstderr: {result.stderr}"
     assert "OK" in result.stdout
 
 

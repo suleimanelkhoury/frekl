@@ -60,26 +60,26 @@ from openpyxl.drawing.xdr import XDRPositiveSize2D
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.units import pixels_to_EMU
-from openpyxl.worksheet.worksheet import Worksheet
 from openpyxl.worksheet.properties import PageSetupProperties
+from openpyxl.worksheet.worksheet import Worksheet
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.budget import Budget
 from app.models.category import Category
 from app.services.chronology import display_ordered_categories
-from app.services.label_translations import (
-    get_user_translation_map,
-    resolve_label_display,
-)
 from app.services.excel_layout import (
     CATEGORY_START_ROW,
+    IST_INCOME_HEADER_ROW,
     LEFT_BLOCK,
     RIGHT_BLOCK,
     SOLL_INCOME_HEADER_ROW,
-    IST_INCOME_HEADER_ROW,
     ExportLabels,
     labels_for,
+)
+from app.services.label_translations import (
+    get_user_translation_map,
+    resolve_label_display,
 )
 
 # ── Fonts / colors matching the app UI ──
@@ -106,13 +106,15 @@ FONT_DIFF_NEG = Font(name=UI_FONT, size=10, bold=True, color="9F1239")
 # terracotta header with white text, brand-50 banding, brand-200
 # borders.
 BRAND_HEADER = "B8492C"  # brand-600 — table header fill (primary buttons)
-BRAND_BAND = "FDF5F2"    # brand-50 — banded stripe fill
+BRAND_BAND = "FDF5F2"  # brand-50 — banded stripe fill
 BRAND_BORDER = "F5CDBD"  # brand-200 — thin borders
 BRAND_ACCENT = "E08264"  # brand-400 — double top border on totals
 
 # Gray fill on totals / balance cells — warm gray-200 from the UI
 TOTAL_FILL = PatternFill(start_color=GRAY_200, end_color=GRAY_200, fill_type="solid")
-HEADER_FILL = PatternFill(start_color=BRAND_HEADER, end_color=BRAND_HEADER, fill_type="solid")
+HEADER_FILL = PatternFill(
+    start_color=BRAND_HEADER, end_color=BRAND_HEADER, fill_type="solid"
+)
 BAND_FILL = PatternFill(start_color=BRAND_BAND, end_color=BRAND_BAND, fill_type="solid")
 
 # Borders
@@ -126,23 +128,22 @@ TOTAL_TOP_BORDER = Border(top=Side(style="double", color=BRAND_ACCENT))
 # Euro number format (matches the template's layout; the negative
 # color is set per cell with the UI palette instead of [RED])
 EURO_NUMBER_FORMAT = (
-    '_-[$€-2]\\ * #,##0.00_-;-[$€-2]\\ * #,##0.00_-;'
-    '_-[$€-2]\\ * "-"??_-;_-@_-'
+    "_-[$€-2]\\ * #,##0.00_-;-[$€-2]\\ * #,##0.00_-;" '_-[$€-2]\\ * "-"??_-;_-@_-'
 )
 
 # Column width hints (template-ish)
 COLUMN_WIDTHS = {
-    "A": 2.71,   # instruction column (narrow like the original)
+    "A": 2.71,  # instruction column (narrow like the original)
     "B": 19.57,  # left block labels / section headers
-    "C": 16.0,   # left SOLL income labels / numbers
-    "D": 13.0,   # left IST
+    "C": 16.0,  # left SOLL income labels / numbers
+    "D": 13.0,  # left IST
     "E": 12.57,  # left Unterschied / income values
-    "F": 2.71,   # spacer
+    "F": 2.71,  # spacer
     "G": 27.14,  # right block labels / balance labels
-    "H": 16.0,   # right SOLL
-    "I": 13.0,   # right IST
+    "H": 16.0,  # right SOLL
+    "I": 13.0,  # right IST
     "J": 12.57,  # right Unterschied / totals
-    "K": 2.71,   # right spacer
+    "K": 2.71,  # right spacer
 }
 
 # Pixel positions derived from COLUMN_WIDTHS (width units ≈ 7 px/char
@@ -261,9 +262,7 @@ def _fill_page_vertically(ws: Worksheet, last_row: int) -> None:
     stretchable = [
         (row, MAX_INCOME_ROW_HEIGHT_PT)
         for row in range(SOLL_INCOME_HEADER_ROW, CATEGORY_START_ROW)
-    ] + [
-        (row, MAX_ROW_HEIGHT_PT) for row in range(CATEGORY_START_ROW, last_row + 1)
-    ]
+    ] + [(row, MAX_ROW_HEIGHT_PT) for row in range(CATEGORY_START_ROW, last_row + 1)]
 
     # Water-fill: raise all uncapped rows together until the slack is
     # used up or every row has reached its cap.
@@ -306,9 +305,7 @@ def _add_logo(ws: Worksheet) -> None:
     )
     logo.anchor = OneCellAnchor(
         _from=marker,
-        ext=XDRPositiveSize2D(
-            pixels_to_EMU(logo.width), pixels_to_EMU(logo.height)
-        ),
+        ext=XDRPositiveSize2D(pixels_to_EMU(logo.width), pixels_to_EMU(logo.height)),
     )
     ws.add_image(logo)
 
@@ -330,18 +327,14 @@ def _title_block_title(budget: Budget, labels: ExportLabels) -> str:
     return f"{month_name.upper()} {budget.year} BUDGET"
 
 
-def _write_number(
-    ws: Worksheet, row: int, col: int, value: Decimal
-) -> None:
+def _write_number(ws: Worksheet, row: int, col: int, value: Decimal) -> None:
     """Write a decimal amount as a number with the template Euro format."""
     cell = ws.cell(row=row, column=col, value=_euro(value))
     cell.number_format = EURO_NUMBER_FORMAT
     cell.alignment = Alignment(vertical="center")
 
 
-def _write_formula(
-    ws: Worksheet, row: int, col: int, formula: str
-) -> None:
+def _write_formula(ws: Worksheet, row: int, col: int, formula: str) -> None:
     """Write a formula cell with the template Euro format + gray fill."""
     cell = ws.cell(row=row, column=col, value=formula)
     cell.number_format = EURO_NUMBER_FORMAT
@@ -414,9 +407,7 @@ def _merge_and_center(
     cell = ws[top_left]
     cell.value = value
     cell.font = font
-    cell.alignment = Alignment(
-        horizontal="center", vertical="center", wrap_text=wrap
-    )
+    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=wrap)
 
 
 def _style_balance_boxes(ws: Worksheet, rows: list[int]) -> None:
@@ -571,12 +562,8 @@ def _write_income_section(
         ),
     ]
     for row, label, formula in balance_specs:
-        _merge_and_center(
-            ws, f"G{row}:I{row + 1}", label, FONT_SECTION, wrap=True
-        )
-        _merge_and_center(
-            ws, f"J{row}:J{row + 1}", formula, FONT_BOLD, wrap=False
-        )
+        _merge_and_center(ws, f"G{row}:I{row + 1}", label, FONT_SECTION, wrap=True)
+        _merge_and_center(ws, f"J{row}:J{row + 1}", formula, FONT_BOLD, wrap=False)
         ws[f"J{row}"].fill = TOTAL_FILL
         ws[f"J{row}"].number_format = EURO_NUMBER_FORMAT
     _style_balance_boxes(
@@ -657,7 +644,15 @@ def _write_category_block(
         soll_letter = get_column_letter(soll_col)
         ist_letter = get_column_letter(ist_col)
 
-        def write_diff(diff_row: int, soll: Decimal, ist: Decimal, *, bold: bool) -> None:
+        def write_diff(
+            diff_row: int,
+            soll: Decimal,
+            ist: Decimal,
+            *,
+            bold: bool,
+            soll_letter: str,
+            ist_letter: str,
+        ) -> None:
             """Write one difference formula cell (SOLL − IST) with the
             UI's balanceColor font semantics."""
             diff = ws.cell(
@@ -685,7 +680,14 @@ def _write_category_block(
             ws.cell(row=row, column=soll_col).border = TABLE_BORDER
             _write_number(ws, row, ist_col, ist)
             ws.cell(row=row, column=ist_col).border = TABLE_BORDER
-            write_diff(row, soll, ist, bold=False)
+            write_diff(
+                row,
+                soll,
+                ist,
+                bold=False,
+                soll_letter=soll_letter,
+                ist_letter=ist_letter,
+            )
             # Banded rows (alternate light teal like the template's stripe)
             if idx % 2 == 1:
                 for col in range(label_col, diff_col + 1):
@@ -700,11 +702,15 @@ def _write_category_block(
         cell.alignment = Alignment(vertical="center")
         if items:
             _write_formula(
-                ws, row, soll_col,
+                ws,
+                row,
+                soll_col,
                 f"=SUM({soll_letter}{item_start}:{soll_letter}{item_end})",
             )
             _write_formula(
-                ws, row, ist_col,
+                ws,
+                row,
+                ist_col,
                 f"=SUM({ist_letter}{item_start}:{ist_letter}{item_end})",
             )
         else:
@@ -718,11 +724,15 @@ def _write_category_block(
             sum((i.projected_cost or Decimal("0") for i in items), Decimal("0")),
             sum((i.actual_cost or Decimal("0") for i in items), Decimal("0")),
             bold=True,
+            soll_letter=soll_letter,
+            ist_letter=ist_letter,
         )
         # Double top border on the totals row (like the template style)
         ws.cell(row=row, column=label_col).border = Border(
             top=Side(style="double", color=BRAND_ACCENT),
-            left=THIN_BRAND, right=THIN_BRAND, bottom=THIN_BRAND,
+            left=THIN_BRAND,
+            right=THIN_BRAND,
+            bottom=THIN_BRAND,
         )
         subtotal_rows.append(row)
         row += 1
@@ -827,11 +837,7 @@ def build_budget_excel(
     # table full of dashes adds nothing to the document, and re-imports
     # reproduce every category that actually has data. (The JSON backup
     # remains the lossless full-structure path.)
-    groups = [
-        (cat, items)
-        for cat, items in _category_groups(loaded)
-        if items
-    ]
+    groups = [(cat, items) for cat, items in _category_groups(loaded) if items]
     left_block, right_block = _distribute_blocks(groups)
 
     # Totals sit directly below the taller of the two category blocks.
@@ -873,8 +879,8 @@ def build_budget_excel(
     )
 
     # ── Totals section (bottom right, merged rows) ──
-    l_soll, l_ist = "C", "D"      # left block SOLL/IST columns
-    r_soll, r_ist = "H", "I"      # right block SOLL/IST columns
+    l_soll, l_ist = "C", "D"  # left block SOLL/IST columns
+    r_soll, r_ist = "H", "I"  # right block SOLL/IST columns
     # The grand totals sum exactly the per-category "Zwischensumme" cells —
     # a plain range over the blocks would count every item row twice
     # (once directly, once via its category's subtotal).
@@ -889,7 +895,11 @@ def build_budget_excel(
         total_ist_row: f"=SUM({','.join(ist_refs)})" if ist_refs else 0,
         total_diff_row: f"=J{total_soll_row}-J{total_ist_row}",
     }
-    for label, row in zip(labels.total_labels, (total_soll_row, total_ist_row, total_diff_row)):
+    for label, row in zip(
+        labels.total_labels,
+        (total_soll_row, total_ist_row, total_diff_row),
+        strict=False,
+    ):
         _merge_and_center(ws, f"G{row}:I{row + 1}", label, FONT_SECTION, wrap=True)
         # Write the formula BEFORE merging so the top-left cell holds it
         _merge_and_center(

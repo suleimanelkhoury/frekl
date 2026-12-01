@@ -43,9 +43,7 @@ def download_backup(
         content=backup.model_dump_json(),
         media_type="application/json",
         headers={
-            "Content-Disposition": (
-                f'attachment; filename="frekl-backup-{stamp}.json"'
-            )
+            "Content-Disposition": (f'attachment; filename="frekl-backup-{stamp}.json"')
         },
     )
 

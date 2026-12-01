@@ -22,6 +22,12 @@ from sqlalchemy.orm import Session, noload
 from app.core.exceptions import BadRequestError
 from app.models.budget import Budget
 from app.models.user import User
+from app.schemas.backup import (
+    BackupBudget,
+    BackupData,
+    RestoreRequest,
+    RestoreResponse,
+)
 from app.services.budget_content import (
     BudgetContent,
     CategoryDraft,
@@ -31,12 +37,6 @@ from app.services.budget_content import (
     create_budget,
 )
 from app.services.chronology import chronological_budgets, display_ordered_categories
-from app.schemas.backup import (
-    BackupBudget,
-    BackupData,
-    RestoreRequest,
-    RestoreResponse,
-)
 
 BACKUP_FORMAT = "frekl-backup"
 # v2: budgets carry month/year only (the redundant stored title is gone).

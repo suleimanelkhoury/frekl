@@ -16,9 +16,7 @@ class TestPdfExport:
         """Export returns a real PDF with the right content type."""
         bid = _create_budget_with_data(client, auth_headers)
 
-        response = client.get(
-            f"/api/budgets/{bid}/export/pdf", headers=auth_headers
-        )
+        response = client.get(f"/api/budgets/{bid}/export/pdf", headers=auth_headers)
 
         assert response.status_code == 200
         assert response.headers["content-type"] == "application/pdf"
@@ -55,9 +53,7 @@ class TestPdfExport:
 
     def test_export_nonexistent(self, client, auth_headers):
         """Exporting a budget that doesn't exist returns 404."""
-        response = client.get(
-            "/api/budgets/99999/export/pdf", headers=auth_headers
-        )
+        response = client.get("/api/budgets/99999/export/pdf", headers=auth_headers)
         assert response.status_code == 404
 
     def test_export_other_users_budget(self, client, auth_headers, second_auth_headers):

@@ -31,14 +31,28 @@ class TestBudgetAnalysis:
         # Budget 1 (July 2026, the `budget` fixture)
         bid1 = budget["id"]
         self._add_item(
-            client, auth_headers, bid1, "Essen", "Lidl",
-            projected_cost="100", actual_cost="120.50",
+            client,
+            auth_headers,
+            bid1,
+            "Essen",
+            "Lidl",
+            projected_cost="100",
+            actual_cost="120.50",
         )
         self._add_item(
-            client, auth_headers, bid1, "Essen", "Rewe", actual_cost="40",
+            client,
+            auth_headers,
+            bid1,
+            "Essen",
+            "Rewe",
+            actual_cost="40",
         )
         self._add_item(
-            client, auth_headers, bid1, "Mobilität", "Deutsche Bahn",
+            client,
+            auth_headers,
+            bid1,
+            "Mobilität",
+            "Deutsche Bahn",
             actual_cost="7.00",
         )
 
@@ -46,14 +60,28 @@ class TestBudgetAnalysis:
         # recurring, another near-duplicate pair
         bid2 = self._make_budget(client, auth_headers, "Next", 12, 2026)
         self._add_item(
-            client, auth_headers, bid2, "Haushalt", "LIDL",
-            projected_cost="30", actual_cost="30.25",
+            client,
+            auth_headers,
+            bid2,
+            "Haushalt",
+            "LIDL",
+            projected_cost="30",
+            actual_cost="30.25",
         )
         self._add_item(
-            client, auth_headers, bid2, "Haushalt", "Rewe", actual_cost="41",
+            client,
+            auth_headers,
+            bid2,
+            "Haushalt",
+            "Rewe",
+            actual_cost="41",
         )
         self._add_item(
-            client, auth_headers, bid2, "Mobilität", "Deutschebahn",
+            client,
+            auth_headers,
+            bid2,
+            "Mobilität",
+            "Deutschebahn",
             actual_cost="5.00",
         )
 
@@ -89,13 +117,9 @@ class TestBudgetAnalysis:
 
     def test_recurring_rows_not_flagged(self, client, auth_headers, budget):
         bid1 = budget["id"]
-        self._add_item(
-            client, auth_headers, bid1, "Essen", "Rewe", actual_cost="40"
-        )
+        self._add_item(client, auth_headers, bid1, "Essen", "Rewe", actual_cost="40")
         bid2 = self._make_budget(client, auth_headers, "Next", 12, 2026)
-        self._add_item(
-            client, auth_headers, bid2, "Essen", "Rewe", actual_cost="41"
-        )
+        self._add_item(client, auth_headers, bid2, "Essen", "Rewe", actual_cost="41")
 
         response = client.get("/api/budgets/analysis", headers=auth_headers)
         assert response.status_code == 200
@@ -107,12 +131,8 @@ class TestBudgetAnalysis:
         # "Snacks" twice within the SAME budget: not one-time, and its
         # budget_count stays 1
         bid1 = budget["id"]
-        self._add_item(
-            client, auth_headers, bid1, "Essen", "Snacks", actual_cost="3"
-        )
-        self._add_item(
-            client, auth_headers, bid1, "Essen", "Snacks", actual_cost="4"
-        )
+        self._add_item(client, auth_headers, bid1, "Essen", "Snacks", actual_cost="3")
+        self._add_item(client, auth_headers, bid1, "Essen", "Snacks", actual_cost="4")
 
         response = client.get("/api/budgets/analysis", headers=auth_headers)
         assert response.status_code == 200

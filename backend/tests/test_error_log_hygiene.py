@@ -44,9 +44,7 @@ class TestDatabaseErrorHandling:
         assert "database error" in message
         assert "leaked-email" not in message
 
-    def test_database_error_payload_not_in_logs(
-        self, client, broken_db, caplog
-    ):
+    def test_database_error_payload_not_in_logs(self, client, broken_db, caplog):
         with caplog.at_level("ERROR"):
             client.post(
                 "/api/auth/register",

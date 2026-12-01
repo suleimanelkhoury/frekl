@@ -45,9 +45,7 @@ app = FastAPI(
     # surface on a production deployment.
     docs_url="/docs" if settings.DEBUG else None,
     redoc_url="/redoc" if settings.DEBUG else None,
-    openapi_url=(
-        f"{settings.API_V1_PREFIX}/openapi.json" if settings.DEBUG else None
-    ),
+    openapi_url=(f"{settings.API_V1_PREFIX}/openapi.json" if settings.DEBUG else None),
 )
 
 # Register global exception handlers

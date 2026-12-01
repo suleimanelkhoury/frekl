@@ -71,9 +71,7 @@ class TestPrefillNone:
     """The default (prefill omitted or "none") stays blank."""
 
     def test_default_creates_blank_budget(self, client, auth_headers):
-        budget = _create_budget(
-            client, auth_headers, "November 2026", 11, 2026
-        )
+        budget = _create_budget(client, auth_headers, "November 2026", 11, 2026)
         detail = _detail(client, auth_headers, budget["id"])
         assert detail["incomes"] == []
         assert detail["categories"] == []
@@ -88,7 +86,7 @@ class TestPrefillNone:
 
 
 class TestPrefillLast:
-    """"last" copies the previous budget's plan + the real carryover."""
+    """ "last" copies the previous budget's plan + the real carryover."""
 
     def test_copies_plan_and_carryover(self, client, auth_headers):
         # September: Einkommen 2500 planned/2500 actual, Extra 100
@@ -121,9 +119,7 @@ class TestPrefillLast:
         assert Decimal(item["projected_cost"]) == Decimal("900.00")
         assert Decimal(item["actual_cost"]) == Decimal("0")
 
-    def test_uses_budget_immediately_before_target(
-        self, client, auth_headers
-    ):
+    def test_uses_budget_immediately_before_target(self, client, auth_headers):
         # Two earlier budgets; the newest one before the target wins.
         for month, salary in ((7, 2000), (9, 2500)):
             b = _create_budget(client, auth_headers, f"Month {month}", month, 2026)
@@ -198,9 +194,7 @@ class TestPrefillAverage:
             client, auth_headers, "November", 11, 2026, prefill="average"
         )
         detail = _detail(client, auth_headers, target["id"])
-        items = {
-            i["label"]: i for i in detail["categories"][0]["items"]
-        }
+        items = {i["label"]: i for i in detail["categories"][0]["items"]}
         assert set(items) == {"Alltag"}  # one-off and 2-of-3 rows gone
         assert Decimal(items["Alltag"]["projected_cost"]) == Decimal("200.00")
         # One-off income dropped too
@@ -247,9 +241,7 @@ class TestPrefillAverage:
         assert item["label"] == "lidl"  # most recent spelling
         assert Decimal(item["projected_cost"]) == Decimal("225.00")
 
-    def test_fewer_than_three_budgets_average_over_existing(
-        self, client, auth_headers
-    ):
+    def test_fewer_than_three_budgets_average_over_existing(self, client, auth_headers):
         # One source budget only: its actual spending is the plan.
         b = _create_budget(client, auth_headers, "September", 9, 2026)
         _add_income(client, auth_headers, b["id"], "Einkommen", 2500, 2500)
@@ -270,12 +262,15 @@ class TestPrefillAverage:
             _add_income(client, auth_headers, b["id"], "Einkommen", 2500, 2500)
             cat = _add_category(client, auth_headers, b["id"], "Wohnen", 0)
             _add_item(
-                client, auth_headers, cat["id"], "Miete", 900, 900 if month == 1 else 700
+                client,
+                auth_headers,
+                cat["id"],
+                "Miete",
+                900,
+                900 if month == 1 else 700,
             )
 
-        target = _create_budget(
-            client, auth_headers, "May", 5, 2026, prefill="average"
-        )
+        target = _create_budget(client, auth_headers, "May", 5, 2026, prefill="average")
         detail = _detail(client, auth_headers, target["id"])
         item = detail["categories"][0]["items"][0]
         assert Decimal(item["projected_cost"]) == Decimal("900.00")

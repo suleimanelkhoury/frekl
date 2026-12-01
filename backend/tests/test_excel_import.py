@@ -380,7 +380,9 @@ class TestExcelImport:
         resp = self._import_excel(client, auth_headers, different)
         assert resp.status_code == 201
 
-    def test_import_duplicate_across_users_allowed(self, client, auth_headers, second_auth_headers):
+    def test_import_duplicate_across_users_allowed(
+        self, client, auth_headers, second_auth_headers
+    ):
         """The same file can be imported by two different users."""
         excel_bytes = _make_excel(
             title="Juli 2026",
@@ -389,4 +391,7 @@ class TestExcelImport:
         )
         assert self._import_excel(client, auth_headers, excel_bytes).status_code == 201
         # A different user can import the same data
-        assert self._import_excel(client, second_auth_headers, excel_bytes).status_code == 201
+        assert (
+            self._import_excel(client, second_auth_headers, excel_bytes).status_code
+            == 201
+        )

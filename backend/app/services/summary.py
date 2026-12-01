@@ -189,9 +189,7 @@ def compare_user_by_year(user: User) -> YearlyComparison:
 
         expenses = Decimal("0")
         for category in budget.categories:
-            cat_total = sum(
-                (item.actual_cost for item in category.items), Decimal("0")
-            )
+            cat_total = sum((item.actual_cost for item in category.items), Decimal("0"))
             expenses += cat_total
             info = category_info.get(category.name)
             if info is None:

@@ -28,9 +28,7 @@ class TestLoginTimingEqualization:
         assert len(calls) == 1
         assert calls[0] == "somepassword"  # the submitted password is burned
 
-    def test_wrong_password_does_not_trigger_dummy_verify(
-        self, client, monkeypatch
-    ):
+    def test_wrong_password_does_not_trigger_dummy_verify(self, client, monkeypatch):
         """Existing account + wrong password uses the real verify path."""
         calls = []
         monkeypatch.setattr(

@@ -97,9 +97,7 @@ class TestExcelExport:
         wb = load_workbook(BytesIO(response.content))
         assert "BUDGET" in wb.sheetnames
 
-    def test_export_language_follows_accept_language(
-        self, client, auth_headers
-    ):
+    def test_export_language_follows_accept_language(self, client, auth_headers):
         """The export's fixed labels follow the UI language.
 
         "de" → German labels, anything else → English (the app's
@@ -336,9 +334,7 @@ class TestExcelExport:
         response = client.get("/api/budgets/1/export")
         assert response.status_code == 401
 
-    def test_export_exposes_content_disposition_via_cors(
-        self, client, auth_headers
-    ):
+    def test_export_exposes_content_disposition_via_cors(self, client, auth_headers):
         """CORS exposes Content-Disposition so the frontend can read the
         download filename (budget-<title>.<ext>).
 
@@ -365,9 +361,7 @@ class TestExcelExport:
     def test_export_other_users_budget(self, client, auth_headers, second_auth_headers):
         """A user cannot export another user's budget."""
         bid = _create_budget_with_data(client, auth_headers)
-        response = client.get(
-            f"/api/budgets/{bid}/export", headers=second_auth_headers
-        )
+        response = client.get(f"/api/budgets/{bid}/export", headers=second_auth_headers)
         assert response.status_code == 403
 
 
@@ -499,8 +493,8 @@ class TestBuildBudgetExcel:
         assert ws["B13"].value == "Miete"
         assert ws["C13"].value == 900
         assert ws["D13"].value == 850
-        assert ws["E13"].value == "=C13-D13"          # per-row difference
-        assert ws["E14"].value == "=C14-D14"          # per-row difference
+        assert ws["E13"].value == "=C13-D13"  # per-row difference
+        assert ws["E14"].value == "=C14-D14"  # per-row difference
 
         # Zwischensumme subtotal with SUM formulas + difference
         assert ws["B15"].value == "Zwischensumme"
@@ -539,9 +533,7 @@ class TestBuildBudgetExcel:
         assert str(ws["J22"].value) == "=SUM(D15,D19)"
         assert str(ws["J24"].value) == "=J20-J22"
 
-    def test_excel_chart_sheet_and_recalc_flags(
-        self, client, auth_headers, db_session
-    ):
+    def test_excel_chart_sheet_and_recalc_flags(self, client, auth_headers, db_session):
         """include_chart_sheet controls the DIAGRAMME sheet; recalc stays on.
 
         The PDF export builds the workbook without the cosmetic DIAGRAMME
@@ -559,9 +551,7 @@ class TestBuildBudgetExcel:
         assert default.calculation.fullCalcOnLoad is True
 
         pdf_variant = load_workbook(
-            BytesIO(
-                build_budget_excel(budget, db_session, include_chart_sheet=False)
-            )
+            BytesIO(build_budget_excel(budget, db_session, include_chart_sheet=False))
         )
         assert pdf_variant.sheetnames == ["BUDGET"]
         assert pdf_variant.calculation.fullCalcOnLoad is True
@@ -643,9 +633,16 @@ class TestBuildBudgetExcel:
         source.write_bytes(xlsx)
         subprocess.run(
             [
-                "soffice", "--headless", "--norestore", "--nologo",
+                "soffice",
+                "--headless",
+                "--norestore",
+                "--nologo",
                 f"-env:UserInstallation=file://{tmp_path / 'lo-profile'}",
-                "--convert-to", "csv", "--outdir", str(tmp_path), str(source),
+                "--convert-to",
+                "csv",
+                "--outdir",
+                str(tmp_path),
+                str(source),
             ],
             check=True,
             capture_output=True,
@@ -659,12 +656,12 @@ class TestBuildBudgetExcel:
 
         # Income: Einkommen 2500/2600 + Extra 300/450. Categories:
         # Wohnen 980/925, Transport 150/165.
-        assert _csv_value(rows, "SOLL GESAMTKOSTEN") == 1130.0   # 980 + 150
-        assert _csv_value(rows, "IST GESAMTKOSTEN") == 1090.0    # 925 + 165
+        assert _csv_value(rows, "SOLL GESAMTKOSTEN") == 1130.0  # 980 + 150
+        assert _csv_value(rows, "IST GESAMTKOSTEN") == 1090.0  # 925 + 165
         # Balance = income total - expenses total
-        assert _csv_value(rows, "SOLL BALANCE") == 1670.0        # 2800 - 1130
-        assert _csv_value(rows, "IST BALANCE") == 1960.0         # 3050 - 1090
-        assert _csv_value(rows, "UNTERSCHIED") == 290.0          # 1960 - 1670
+        assert _csv_value(rows, "SOLL BALANCE") == 1670.0  # 2800 - 1130
+        assert _csv_value(rows, "IST BALANCE") == 1960.0  # 3050 - 1090
+        assert _csv_value(rows, "UNTERSCHIED") == 290.0  # 1960 - 1670
 
     def test_excel_hides_empty_categories(self, client, auth_headers, db_session):
         """Categories without items are not exported.
@@ -699,9 +696,7 @@ class TestBuildBudgetExcel:
         assert "Wohnen" in values
         assert "Transport" in values
 
-    def test_excel_blocks_pack_left_to_right(
-        self, client, auth_headers, db_session
-    ):
+    def test_excel_blocks_pack_left_to_right(self, client, auth_headers, db_session):
         """Blocks fill left-to-right in display order, not alternating.
 
         The left block takes categories until it holds about half the
@@ -765,8 +760,12 @@ class TestBuildBudgetExcel:
         ws = wb["BUDGET"]
 
         def is_brand_border(cell) -> bool:
-            for side in (cell.border.left, cell.border.right,
-                         cell.border.top, cell.border.bottom):
+            for side in (
+                cell.border.left,
+                cell.border.right,
+                cell.border.top,
+                cell.border.bottom,
+            ):
                 if side.style != "thin":
                     return False
                 color = side.color.rgb if side.color else ""
@@ -796,9 +795,7 @@ class TestBuildBudgetExcel:
         from app.models.budget import Budget
 
         budget = db_session.get(Budget, bid)
-        wb = load_workbook(
-            BytesIO(build_budget_excel(budget, db_session, lang="en"))
-        )
+        wb = load_workbook(BytesIO(build_budget_excel(budget, db_session, lang="en")))
         ws = wb["BUDGET"]
 
         # Title with the English month name
@@ -912,15 +909,14 @@ class TestBuildBudgetExcel:
 
         cats_by_name = {c["name"]: c for c in imported["categories"]}
         assert set(cats_by_name) == {"Wohnen", "Transport", "Sonderausgaben"}
-        sonder_items = {
-            i["label"]: i for i in cats_by_name["Sonderausgaben"]["items"]
-        }
+        sonder_items = {i["label"]: i for i in cats_by_name["Sonderausgaben"]["items"]}
         assert sonder_items["Spende"]["projected_cost"] == "25.00"
         assert sonder_items["Spende"]["actual_cost"] == "30.00"
         # The other categories keep their items too.
-        assert {
-            i["label"] for i in cats_by_name["Wohnen"]["items"]
-        } == {"Miete", "Strom"}
+        assert {i["label"] for i in cats_by_name["Wohnen"]["items"]} == {
+            "Miete",
+            "Strom",
+        }
 
 
 def _csv_value(rows: list[list[str]], label: str) -> float:

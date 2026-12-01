@@ -18,8 +18,8 @@ from app.schemas.investments import (
     InvestmentsResponse,
 )
 from app.services.chronology import chronological_budgets
-from app.services.labels import simple_label
 from app.services.classification import is_investment_category
+from app.services.labels import simple_label
 
 
 def investment_overview(user: User) -> InvestmentsResponse:
@@ -41,9 +41,7 @@ def investment_overview(user: User) -> InvestmentsResponse:
                 projected += item.projected_cost
                 actual += item.actual_cost
                 key = simple_label(item.label)
-                entry = item_acc.setdefault(
-                    key, [Decimal("0"), 0, item.label]
-                )
+                entry = item_acc.setdefault(key, [Decimal("0"), 0, item.label])
                 entry[0] += item.actual_cost
                 entry[1] += 1
                 entry[2] = item.label  # display follows the latest month

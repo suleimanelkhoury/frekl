@@ -47,7 +47,7 @@ ENGLISH_MONTH_NAMES = [
 
 # Column positions of the two side-by-side category blocks
 # (label, SOLL, IST, difference).
-LEFT_BLOCK: tuple[int, int, int, int] = (2, 3, 4, 5)    # B, C, D, E
+LEFT_BLOCK: tuple[int, int, int, int] = (2, 3, 4, 5)  # B, C, D, E
 RIGHT_BLOCK: tuple[int, int, int, int] = (7, 8, 9, 10)  # G, H, I, J
 
 # Fixed income-section rows (SOLL block starts at row 4, IST at row 8).

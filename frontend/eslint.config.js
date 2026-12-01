@@ -8,7 +8,7 @@ import prettierConfig from "eslint-config-prettier";
 export default tseslint.config(
   // Ignore build output and dependencies
   {
-    ignores: ["dist/**", "node_modules/**"],
+    ignores: ["dist/**", "node_modules/**", "public/sw.js"],
   },
 
   // Base JS recommended rules

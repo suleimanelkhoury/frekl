@@ -145,15 +145,15 @@ class TestRecurringAggregation:
         # Insurance every January → cadence 12
         for year in (2024, 2025, 2026):
             b = _create_budget(client, auth_headers, f"Jan {year}", 1, year)
-            _add_item(client, auth_headers, b["id"], "Versicherungen", "Hausrat", 100, 90)
+            _add_item(
+                client, auth_headers, b["id"], "Versicherungen", "Hausrat", 100, 90
+            )
 
         row = _by_label(_recurring(client, auth_headers), "Hausrat")
         assert row["cadence_months"] == 12
         assert row["first_year"] == 2024 and row["last_year"] == 2026
 
-    def test_skipped_month_tolerated_for_monthly_rows(
-        self, client, auth_headers
-    ):
+    def test_skipped_month_tolerated_for_monthly_rows(self, client, auth_headers):
         # Monthly row with one month missed: gaps [1, 1, 2] stay within
         # the one-month tolerance → still monthly
         for month in (2, 3, 4, 6):
@@ -164,9 +164,7 @@ class TestRecurringAggregation:
         assert row["cadence_months"] == 1
         assert row["budget_count"] == 4
 
-    def test_larger_hole_tolerated_for_monthly_rows(
-        self, client, auth_headers
-    ):
+    def test_larger_hole_tolerated_for_monthly_rows(self, client, auth_headers):
         # Real-world pattern (Internet / MSCI Emerging Market): monthly
         # with a single two-month hole — gaps [1, 1, 3, 1] → monthly
         for month in (1, 2, 3, 6, 7):

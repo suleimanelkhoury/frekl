@@ -75,13 +75,11 @@ class TestBackupExport:
         b1 = _create_budget(client, auth_headers, "September", 9, 2026)
         _add_income(client, auth_headers, b1["id"], "Einkommen", 2500, 2500)
         _add_income(client, auth_headers, b1["id"], "Extra", 100, 150)
-        _add_category_item(
-            client, auth_headers, b1["id"], "Wohnen", "Miete", 900, 850
-        )
-        _add_category_item(
-            client, auth_headers, b1["id"], "Wohnen", "Strom", 80, 75
-        )
-        b2 = _create_budget(client, auth_headers, "October", 10, 2026)
+        _add_category_item(client, auth_headers, b1["id"], "Wohnen", "Miete", 900, 850)
+        _add_category_item(client, auth_headers, b1["id"], "Wohnen", "Strom", 80, 75)
+        # Second budget so the backup spans two budgets; the created
+        # budget itself is all we need — no handle to it is required.
+        _create_budget(client, auth_headers, "October", 10, 2026)
 
         response = _download_backup(client, auth_headers)
         assert "attachment" in response.headers["content-disposition"]
@@ -101,9 +99,7 @@ class TestBackupExport:
         assert len(sept["categories"]) == 2
         assert sept["categories"][0]["items"][0]["label"] == "Miete"
         assert sept["categories"][1]["items"][0]["label"] == "Strom"
-        assert (
-            Decimal(str(sept["incomes"][0]["projected_amount"])) == Decimal("2500")
-        )
+        assert Decimal(str(sept["incomes"][0]["projected_amount"])) == Decimal("2500")
 
     def test_export_empty_account(self, client, auth_headers):
         data = _download_backup(client, auth_headers).json()
@@ -113,9 +109,7 @@ class TestBackupExport:
 class TestBackupRestoreMerge:
     """mode "merge" — fill missing months, keep existing ones."""
 
-    def test_merge_creates_missing_and_skips_existing(
-        self, client, auth_headers
-    ):
+    def test_merge_creates_missing_and_skips_existing(self, client, auth_headers):
         # Local: September already exists (different content than backup)
         local = _create_budget(client, auth_headers, "Local September", 9, 2026)
         _add_income(client, auth_headers, local["id"], "Einkommen", 1, 1)
@@ -166,14 +160,14 @@ class TestBackupRestoreMerge:
         # October came over with full content
         budgets = client.get("/api/budgets/", headers=auth_headers).json()
         october = next(b for b in budgets if b["month"] == 10)
-        detail = client.get(f"/api/budgets/{october['id']}", headers=auth_headers).json()
+        detail = client.get(
+            f"/api/budgets/{october['id']}", headers=auth_headers
+        ).json()
         assert detail["incomes"][0]["label"] == "Einkommen"
         assert Decimal(detail["incomes"][0]["projected_amount"]) == Decimal("2500.00")
         assert detail["categories"][0]["items"][0]["label"] == "Miete"
 
-    def test_duplicate_months_inside_backup_counted_once(
-        self, client, auth_headers
-    ):
+    def test_duplicate_months_inside_backup_counted_once(self, client, auth_headers):
         backup = _download_backup(client, auth_headers).json()
         backup["budgets"] = [
             {"month": 5, "year": 2026, "incomes": [], "categories": []},
@@ -189,9 +183,7 @@ class TestBackupRestoreReplace:
     def test_replace_wipes_and_imports(self, client, auth_headers):
         # Local data that must disappear
         old = _create_budget(client, auth_headers, "Old Local", 3, 2025)
-        _add_category_item(
-            client, auth_headers, old["id"], "Alt", "Alt-Posten", 50, 50
-        )
+        _add_category_item(client, auth_headers, old["id"], "Alt", "Alt-Posten", 50, 50)
 
         # Build a backup with one different budget
         backup = _download_backup(client, auth_headers).json()
@@ -223,11 +215,12 @@ class TestBackupRestoreReplace:
         budgets = client.get("/api/budgets/", headers=auth_headers).json()
         assert len(budgets) == 1
         assert budgets[0]["month"] == 9 and budgets[0]["year"] == 2026
-        detail = client.get(f"/api/budgets/{budgets[0]['id']}", headers=auth_headers).json()
+        detail = client.get(
+            f"/api/budgets/{budgets[0]['id']}", headers=auth_headers
+        ).json()
         assert detail["categories"][0]["items"][0]["label"] == "Neu-Posten"
-        assert (
-            Decimal(detail["categories"][0]["items"][0]["actual_cost"])
-            == Decimal("20")
+        assert Decimal(detail["categories"][0]["items"][0]["actual_cost"]) == Decimal(
+            "20"
         )
 
     def test_invalid_mode_rejected(self, client, auth_headers):
@@ -290,9 +283,7 @@ class TestBackupRoundTrip:
         b = _create_budget(client, auth_headers, "September", 9, 2026)
         _add_income(client, auth_headers, b["id"], "Einkommen", 2500.5, 2480.25)
         _add_income(client, auth_headers, b["id"], "Extra", 100, 150)
-        _add_category_item(
-            client, auth_headers, b["id"], "Wohnen", "Miete", 900, 850
-        )
+        _add_category_item(client, auth_headers, b["id"], "Wohnen", "Miete", 900, 850)
         _add_category_item(
             client, auth_headers, b["id"], "Investitionen", "MSCI World", 500, 553.64
         )

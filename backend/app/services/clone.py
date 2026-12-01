@@ -34,9 +34,7 @@ def _content_from_source(source: Budget, *, copy_actuals: bool) -> BudgetContent
             IncomeDraft(
                 label=income.label,
                 projected_amount=income.projected_amount,
-                actual_amount=income.actual_amount
-                    if copy_actuals
-                    else Decimal("0"),
+                actual_amount=income.actual_amount if copy_actuals else Decimal("0"),
             )
             for income in source.incomes
         ],
@@ -73,9 +71,7 @@ def clone_budget(
     The clone is identified by the given month/year (its display name
     derives from them, like every budget's).
     """
-    budget = create_budget(
-        db, user_id=source.user_id, month=month, year=year
-    )
+    budget = create_budget(db, user_id=source.user_id, month=month, year=year)
     add_budget_content(
         db, budget, _content_from_source(source, copy_actuals=copy_actuals)
     )

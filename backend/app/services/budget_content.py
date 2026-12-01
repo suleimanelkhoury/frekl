@@ -65,9 +65,7 @@ class BudgetContent:
     categories: list[CategoryDraft] = field(default_factory=list)
 
 
-def create_budget(
-    db: Session, *, user_id: int, month: int, year: int
-) -> Budget:
+def create_budget(db: Session, *, user_id: int, month: int, year: int) -> Budget:
     """Insert a budget row and flush so children can reference its id."""
     budget = Budget(user_id=user_id, month=month, year=year)
     db.add(budget)

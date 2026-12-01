@@ -29,9 +29,7 @@ from app.services.label_translations import (
     used_labels,
 )
 
-router = APIRouter(
-    prefix="/api/label-translations", tags=["label-translations"]
-)
+router = APIRouter(prefix="/api/label-translations", tags=["label-translations"])
 
 
 @router.get(
@@ -94,9 +92,7 @@ def create_label_translation(
     """Create a translation for a row label — or update the existing
     entry when a translation for the same label (normalized) already
     exists."""
-    return upsert_translation(
-        db, current_user, payload.label, payload.translation
-    )
+    return upsert_translation(db, current_user, payload.label, payload.translation)
 
 
 @router.put(
@@ -111,9 +107,7 @@ def update_label_translation(
     current_user: User = Depends(get_current_user),
 ) -> LabelTranslationResponse:
     """Change the display name of one of the user's translations."""
-    return update_translation(
-        db, current_user, translation_id, payload.translation
-    )
+    return update_translation(db, current_user, translation_id, payload.translation)
 
 
 @router.delete(

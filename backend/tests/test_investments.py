@@ -57,9 +57,7 @@ class TestInvestmentMonths:
             client, auth_headers, b1["id"], "Investitionen", "MSCI World", 500, 500
         )
         b2 = _create_budget(client, auth_headers, "Feb", 2, 2026)  # no investing
-        _add_item(
-            client, auth_headers, b2["id"], "Wohnen", "Miete", 900, 900
-        )
+        _add_item(client, auth_headers, b2["id"], "Wohnen", "Miete", 900, 900)
         b3 = _create_budget(client, auth_headers, "Mar", 3, 2026)
         _add_item(
             client, auth_headers, b3["id"], "Investitionen", "MSCI World", 500, 300
@@ -80,26 +78,20 @@ class TestInvestmentMonths:
 
     def test_projected_and_actual_separate(self, client, auth_headers):
         b = _create_budget(client, auth_headers, "Jan", 1, 2026)
-        _add_item(
-            client, auth_headers, b["id"], "Investitionen", "BYD", 400, 250
-        )
+        _add_item(client, auth_headers, b["id"], "Investitionen", "BYD", 400, 250)
         data = _investments(client, auth_headers)
         assert Decimal(data["months"][0]["projected"]) == Decimal("400.00")
         assert Decimal(data["months"][0]["actual"]) == Decimal("250.00")
 
     def test_english_category_name_counts_too(self, client, auth_headers):
         b = _create_budget(client, auth_headers, "Jan", 1, 2026)
-        _add_item(
-            client, auth_headers, b["id"], "Investments", "MSCI World", 100, 100
-        )
+        _add_item(client, auth_headers, b["id"], "Investments", "MSCI World", 100, 100)
         data = _investments(client, auth_headers)
         assert Decimal(data["total"]) == Decimal("100.00")
 
     def test_non_investment_spending_ignored(self, client, auth_headers):
         b = _create_budget(client, auth_headers, "Jan", 1, 2026)
-        _add_item(
-            client, auth_headers, b["id"], "Wohnen", "Miete", 900, 900
-        )
+        _add_item(client, auth_headers, b["id"], "Wohnen", "Miete", 900, 900)
         data = _investments(client, auth_headers)
         assert Decimal(data["total"]) == Decimal("0")
         assert data["items"] == []
@@ -119,9 +111,7 @@ class TestInvestmentItems:
         _add_item(
             client, auth_headers, b2["id"], "Investitionen", "MSCI World", 200, 150
         )
-        _add_item(
-            client, auth_headers, b2["id"], "Investitionen", "BYD", 100, 100
-        )
+        _add_item(client, auth_headers, b2["id"], "Investitionen", "BYD", 100, 100)
 
         data = _investments(client, auth_headers)
         labels = [i["label"] for i in data["items"]]

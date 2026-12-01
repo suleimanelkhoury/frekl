@@ -44,9 +44,7 @@ from app.services.summary import calculate_budget_summary
 PREFILL_AVERAGE_WINDOW = 3
 
 
-def history_budgets(
-    user: User, *, year: int, month: int, count: int
-) -> list[Budget]:
+def history_budgets(user: User, *, year: int, month: int, count: int) -> list[Budget]:
     """Return the `count` budgets strictly before (year, month), newest first.
 
     "Strictly before" keeps the target month itself out of the window —
@@ -64,9 +62,7 @@ def _extra_carryover(budget: Budget) -> Decimal:
     return calculate_budget_summary(budget).actual_balance
 
 
-def _build_last(
-    user: User, *, year: int, month: int
-) -> BudgetContent | None:
+def _build_last(user: User, *, year: int, month: int) -> BudgetContent | None:
     """Draft from the single budget immediately before the target.
 
     Copies the source's projected (SOLL) values verbatim — the user's
@@ -102,9 +98,7 @@ def _build_last(
     return content
 
 
-def _build_average(
-    user: User, *, year: int, month: int
-) -> BudgetContent | None:
+def _build_average(user: User, *, year: int, month: int) -> BudgetContent | None:
     """Draft from the actual spending of the last up-to-three budgets.
 
     Only RECURRING rows are planned: a row must appear in every budget
@@ -120,9 +114,7 @@ def _build_average(
     SOLL is the previous budget's actual balance. Salary and other
     income rows follow the same recurring + nonzero rules as expenses.
     """
-    window = history_budgets(
-        user, year=year, month=month, count=PREFILL_AVERAGE_WINDOW
-    )
+    window = history_budgets(user, year=year, month=month, count=PREFILL_AVERAGE_WINDOW)
     if not window:
         return None
     window_size = len(window)
@@ -201,7 +193,7 @@ def _build_average(
     # Group accumulators by category (in first-seen order), items by
     # first-seen order within the whole window.
     by_category: dict[str, list] = {}
-    for acc_key, entry in item_acc.items():
+    for entry in item_acc.values():
         # Recurring only: present in every budget of the window, and
         # actually spent at least once.
         if len(entry["budgets"]) < window_size or entry["sum"] <= 0:
@@ -228,9 +220,7 @@ def _build_average(
     return content
 
 
-def create_prefilled_budget(
-    user: User, budget_in: BudgetCreate, db: Session
-) -> Budget:
+def create_prefilled_budget(user: User, budget_in: BudgetCreate, db: Session) -> Budget:
     """Create a budget, drafting its SOLL rows from history.
 
     Returns a blank budget when the strategy has no history to draw

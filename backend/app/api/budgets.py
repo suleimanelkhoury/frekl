@@ -141,12 +141,8 @@ def category_trend(
                 name_keys[cat.name] = key
             if key != needle:
                 continue
-            projected = sum(
-                (item.projected_cost for item in cat.items), Decimal("0")
-            )
-            actual = sum(
-                (item.actual_cost for item in cat.items), Decimal("0")
-            )
+            projected = sum((item.projected_cost for item in cat.items), Decimal("0"))
+            actual = sum((item.actual_cost for item in cat.items), Decimal("0"))
             break
         trend.append(
             ChartDataPoint(
@@ -356,9 +352,11 @@ def _export_filename(budget: Budget, extension: str, lang: str) -> str:
     title), in the export's language: "budget-Dezember 2026.xlsx" or
     "budget-December 2026.pdf" — see services/budget_naming.
     """
-    safe_name = display_name(budget.month, budget.year, lang).replace(
-        "/", "-"
-    ).replace("\\", "-")
+    safe_name = (
+        display_name(budget.month, budget.year, lang)
+        .replace("/", "-")
+        .replace("\\", "-")
+    )
     return f"budget-{safe_name}.{extension}"
 
 

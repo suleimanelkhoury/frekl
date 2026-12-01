@@ -21,10 +21,10 @@ can't flood the response.
 """
 
 from app.models.user import User
+from app.schemas.search import SearchHit, SearchResponse
 from app.services.budget_naming import search_text
 from app.services.chronology import chronological_budgets
 from app.services.labels import simple_label
-from app.schemas.search import SearchHit, SearchResponse
 
 MAX_BUDGET_HITS = 10
 MAX_CATEGORY_HITS = 10
@@ -111,18 +111,13 @@ def search_user_data(user: User, query: str) -> SearchResponse:
 
     return SearchResponse(
         query=query,
-        budgets=[
-            to_hit(e)
-            for e in budget_acc.values()
-            if needle in e["match"]
-        ][:MAX_BUDGET_HITS],
+        budgets=[to_hit(e) for e in budget_acc.values() if needle in e["match"]][
+            :MAX_BUDGET_HITS
+        ],
         categories=[
-            to_hit(e)
-            for e in category_acc.values()
-            if needle in e["label"].lower()
+            to_hit(e) for e in category_acc.values() if needle in e["label"].lower()
         ][:MAX_CATEGORY_HITS],
-        items=[
-            to_hit(e, with_category=True)
-            for e in item_acc.values()
-        ][:MAX_ITEM_HITS],
+        items=[to_hit(e, with_category=True) for e in item_acc.values()][
+            :MAX_ITEM_HITS
+        ],
     )

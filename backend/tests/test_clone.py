@@ -27,9 +27,7 @@ class TestBudgetClone:
         assert clone["id"] != bid
 
         # Fetch the clone's details and verify structure was copied
-        detail = client.get(
-            f"/api/budgets/{clone['id']}", headers=auth_headers
-        ).json()
+        detail = client.get(f"/api/budgets/{clone['id']}", headers=auth_headers).json()
         # One income entry copied, actual zeroed
         assert len(detail["incomes"]) == 1
         assert detail["incomes"][0]["label"] == "Einkommen"
@@ -45,9 +43,7 @@ class TestBudgetClone:
         assert Decimal(item["projected_cost"]) == Decimal("900.00")
         assert Decimal(item["actual_cost"]) == Decimal("0")
 
-    def test_clone_with_copy_actuals(
-        self, client, auth_headers, budget_with_data
-    ):
+    def test_clone_with_copy_actuals(self, client, auth_headers, budget_with_data):
         """When copy_actuals=true, actual amounts are copied too."""
         bid = budget_with_data["budget_id"]
         response = client.post(
@@ -62,15 +58,13 @@ class TestBudgetClone:
         assert response.status_code == 201
         clone_id = response.json()["id"]
 
-        detail = client.get(
-            f"/api/budgets/{clone_id}", headers=auth_headers
-        ).json()
+        detail = client.get(f"/api/budgets/{clone_id}", headers=auth_headers).json()
         # Income actual copied (2500 from fixture)
         assert Decimal(detail["incomes"][0]["actual_amount"]) == Decimal("2500.00")
         # Item actual copied (850 from fixture)
-        assert Decimal(
-            detail["categories"][0]["items"][0]["actual_cost"]
-        ) == Decimal("850.00")
+        assert Decimal(detail["categories"][0]["items"][0]["actual_cost"]) == Decimal(
+            "850.00"
+        )
 
     def test_clone_budget_not_found(self, client, auth_headers):
         """Cloning a non-existent budget returns 404."""

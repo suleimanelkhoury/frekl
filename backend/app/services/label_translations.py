@@ -172,9 +172,7 @@ def delete_translation(db: Session, user: User, translation_id: int) -> None:
     db.commit()
 
 
-def rename_label(
-    db: Session, user: User, label: str, new_label: str
-) -> dict[str, int]:
+def rename_label(db: Session, user: User, label: str, new_label: str) -> dict[str, int]:
     """Rename a stored row label everywhere it appears.
 
     The Settings translations page lists one row per distinct label;
@@ -232,16 +230,12 @@ def rename_label(
     # would otherwise re-normalize the same strings several times).
     variant_keys = {variant: normalize_label(variant) for variant in all_variants}
 
-    old_variants = {
-        variant for variant, key in variant_keys.items() if key == old_key
-    }
+    old_variants = {variant for variant, key in variant_keys.items() if key == old_key}
     if not old_variants:
         raise NotFoundError("Label")
 
     if new_key != old_key:
-        clash = any(
-            key == new_key for key in variant_keys.values() if key != old_key
-        )
+        clash = any(key == new_key for key in variant_keys.values() if key != old_key)
         if clash:
             raise ConflictError(
                 f'The label "{new_name}" is already in use. Rename the '
@@ -356,14 +350,15 @@ def used_labels(db: Session, user: User) -> list[dict]:
         .group_by(Income.label)
     )
     merged: dict[str, dict] = {}
-    for label, occurrences, kind in db.execute(
-        union_all(item_counts, income_counts)
-    ):
-        entry = merged.setdefault(normalize_label(label), {
-            "label": label,
-            "occurrences": 0,
-            "kinds": set(),
-        })
+    for label, occurrences, kind in db.execute(union_all(item_counts, income_counts)):
+        entry = merged.setdefault(
+            normalize_label(label),
+            {
+                "label": label,
+                "occurrences": 0,
+                "kinds": set(),
+            },
+        )
         entry["occurrences"] += occurrences
         entry["kinds"].add(kind)
 

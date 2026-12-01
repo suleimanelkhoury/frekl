@@ -187,9 +187,7 @@ def change_password(
         raise _CURRENT_PASSWORD_WRONG
 
     current_user.password_hash = hash_password(body.new_password)
-    current_user.sessions_invalidated_at = datetime.now(UTC).replace(
-        microsecond=0
-    )
+    current_user.sessions_invalidated_at = datetime.now(UTC).replace(microsecond=0)
     db.commit()
 
     return Token(

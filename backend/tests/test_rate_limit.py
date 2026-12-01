@@ -23,6 +23,7 @@ def limiter(client):
     middleware.enabled = False
     middleware._hits.clear()
 
+
 class TestLoginRateLimit:
     """POST /api/auth/login allows 5 requests per minute per IP."""
 

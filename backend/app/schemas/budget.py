@@ -7,9 +7,16 @@ title. The UI derives the display name from the month and year
 
 from datetime import UTC, datetime
 from enum import Enum
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+if TYPE_CHECKING:
+    # Forward refs below; resolved at runtime by
+    # BudgetDetail.model_rebuild() in app/schemas/__init__.py (pydantic
+    # resolves deferred types from the rebuilding module's namespace).
+    from app.schemas.category import CategoryResponse
+    from app.schemas.income import IncomeResponse
 
 # Shared budget field constraints (create / update / clone).
 BudgetMonth = Annotated[int, Field(ge=1, le=12)]

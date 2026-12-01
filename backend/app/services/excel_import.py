@@ -23,10 +23,10 @@ Also supports a simpler single-block layout (Label | SOLL | IST in the first
 three columns) as a fallback.
 """
 
+from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from io import BytesIO
-from typing import Iterable
 from zipfile import BadZipFile, ZipFile
 
 from openpyxl import load_workbook
@@ -37,6 +37,7 @@ from app.core.config import settings
 from app.core.exceptions import ConflictError
 from app.models.budget import Budget
 from app.models.category import Category
+from app.models.user import User
 from app.services.budget_content import (
     BudgetContent,
     CategoryDraft,
@@ -50,7 +51,6 @@ from app.services.excel_layout import (
     EXPORT_LABELS,
     month_number_from_name,
 )
-from app.models.user import User
 
 # Known category names from the spec — used to detect category header rows.
 # Matching is case-insensitive. These are the *top-level* category headers
@@ -76,9 +76,7 @@ KNOWN_CATEGORIES = {
     # English names of the translated fixed categories (English exports
     # write "Housing", "Food", … — see excel_layout's
     # CATEGORY_NAME_TRANSLATIONS).
-} | {
-    name.lower() for name in CATEGORY_NAME_TRANSLATIONS.values()
-}
+} | {name.lower() for name in CATEGORY_NAME_TRANSLATIONS.values()}
 
 # Known income labels (case-insensitive)
 INCOME_LABELS = {
@@ -145,10 +143,7 @@ SUBTOTAL_LABELS = {
     # Tolerated spellings of the template's merged income total row.
     "monatliches gesamt.einkommen",
     "monatliches gesamteinkommen",
-} | {
-    labels.monthly_income_total_label.lower()
-    for labels in EXPORT_LABELS.values()
-}
+} | {labels.monthly_income_total_label.lower() for labels in EXPORT_LABELS.values()}
 
 # Instructional / header keywords to skip: language-independent basics
 # plus every export language's structural labels (income section
@@ -172,10 +167,7 @@ for _labels in EXPORT_LABELS.values():
             _labels.soll_income_header.lower(),
             _labels.ist_income_header.lower(),
             *(label.lower() for label in _labels.total_labels),
-            *(
-                label.split("\n")[0].strip().lower()
-                for label in _labels.balance_labels
-            ),
+            *(label.split("\n")[0].strip().lower() for label in _labels.balance_labels),
         )
     )
 
@@ -239,9 +231,7 @@ def _is_skip_label(label: str) -> bool:
     return False
 
 
-def _row_has_numbers(
-    ws: object, row: int, soll_col: int, ist_col: int
-) -> bool:
+def _row_has_numbers(ws: object, row: int, soll_col: int, ist_col: int) -> bool:
     """Check if a row has any non-zero numeric value in the SOLL or IST columns."""
     soll = _to_decimal(ws.cell(row=row, column=soll_col).value)  # type: ignore[attr-defined]
     ist = _to_decimal(ws.cell(row=row, column=ist_col).value)  # type: ignore[attr-defined]
@@ -263,7 +253,12 @@ def _detect_layout(ws: object) -> list[tuple[int, int, int]]:
     for r in range(1, 16):
         for c in range(1, (ws.max_column or 15) + 1):  # type: ignore[attr-defined]
             val = _clean_label(ws.cell(row=r, column=c).value)  # type: ignore[attr-defined]
-            if val.lower() in ("geschätzte kosten", "estimated cost", "soll", "projected"):
+            if val.lower() in (
+                "geschätzte kosten",
+                "estimated cost",
+                "soll",
+                "projected",
+            ):
                 # Found a SOLL column — check the next column for IST
                 next_val = _clean_label(
                     ws.cell(row=r, column=c + 1).value  # type: ignore[attr-defined]
@@ -295,9 +290,7 @@ def _detect_layout(ws: object) -> list[tuple[int, int, int]]:
     return unique_blocks
 
 
-def _detect_income_layout(
-    ws: object, max_row: int
-) -> tuple[int, int, int, int] | None:
+def _detect_income_layout(ws: object, max_row: int) -> tuple[int, int, int, int] | None:
     """Detect the income section layout.
 
     The personal budget template puts income labels in column C with values
@@ -489,10 +482,10 @@ def parse_excel_and_create_budget(
             if not val or _is_skip_label(val) or _is_category_header(val):
                 continue
             # Title-like: contains a year, or is all-caps with "BUDGET"
-            if (
-                ("BUDGET" in val.upper() and len(val) < 60)
-                or any(word.isdigit() and 1900 <= int(word) <= 2100
-                       for word in val.split() if word.isdigit())
+            if ("BUDGET" in val.upper() and len(val) < 60) or any(
+                word.isdigit() and 1900 <= int(word) <= 2100
+                for word in val.split()
+                if word.isdigit()
             ):
                 sheet_title = val
                 break
@@ -532,9 +525,7 @@ def parse_excel_and_create_budget(
                         projected_amount=_to_decimal(
                             ws.cell(row=r, column=soll_col).value
                         ),
-                        actual_amount=_to_decimal(
-                            ws.cell(row=r, column=ist_col).value
-                        ),
+                        actual_amount=_to_decimal(ws.cell(row=r, column=ist_col).value),
                     )
                 )
 
@@ -583,11 +574,7 @@ def parse_excel_and_create_budget(
             if is_structural or is_known or is_uppercase:
                 # Avoid duplicate categories across blocks
                 current_category = next(
-                    (
-                        cat
-                        for cat in categories
-                        if cat.name.lower() == label.lower()
-                    ),
+                    (cat for cat in categories if cat.name.lower() == label.lower()),
                     None,
                 )
                 if current_category is None:
@@ -600,12 +587,8 @@ def parse_excel_and_create_budget(
 
             # ── Expense item ─────────────────────
             if current_category is not None:
-                projected = _to_decimal(
-                    ws.cell(row=r, column=soll_col).value
-                )
-                actual = _to_decimal(
-                    ws.cell(row=r, column=ist_col).value
-                )
+                projected = _to_decimal(ws.cell(row=r, column=soll_col).value)
+                actual = _to_decimal(ws.cell(row=r, column=ist_col).value)
                 # Only add items that have a label and at least one number
                 if projected != Decimal("0") or actual != Decimal("0"):
                     current_category.items.append(
@@ -632,9 +615,7 @@ def parse_excel_and_create_budget(
     _assert_not_duplicate(month, year, content, user, db)
 
     # ── Persist via the shared budget-content writer ──
-    budget = create_budget(
-        db, user_id=user.id, month=month, year=year
-    )
+    budget = create_budget(db, user_id=user.id, month=month, year=year)
     add_budget_content(db, budget, content)
 
     db.commit()
@@ -676,12 +657,12 @@ def _amount_entries(rows: Iterable) -> list[dict[str, str]]:
         {
             "label": row.label,
             "projected": _normalize_amount(
-                row.projected_amount if hasattr(row, "projected_amount")
+                row.projected_amount
+                if hasattr(row, "projected_amount")
                 else row.projected_cost
             ),
             "actual": _normalize_amount(
-                row.actual_amount if hasattr(row, "actual_amount")
-                else row.actual_cost
+                row.actual_amount if hasattr(row, "actual_amount") else row.actual_cost
             ),
         }
         for row in rows
@@ -743,9 +724,7 @@ def _existing_budget_fingerprints(
             )
             .options(
                 # Eager-load categories/items/incomes so we can fingerprint them
-                selectinload(Budget.categories).selectinload(
-                    Category.items
-                ),
+                selectinload(Budget.categories).selectinload(Category.items),
                 selectinload(Budget.incomes),
             )
         )
@@ -766,9 +745,7 @@ def _existing_budget_fingerprints(
     return result
 
 
-def _content_fingerprint(
-    month: int, year: int, content: BudgetContent
-) -> str:
+def _content_fingerprint(month: int, year: int, content: BudgetContent) -> str:
     """Compute the fingerprint of a freshly-parsed (unpersisted) import."""
     cats_items = [
         (category.name, _amount_entries(category.items))

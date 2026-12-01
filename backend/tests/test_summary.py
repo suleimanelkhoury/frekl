@@ -373,7 +373,5 @@ class TestItemHistory:
         assert Decimal(data["total_actual"]) == Decimal("0")
 
     def test_requires_auth(self, client):
-        response = client.get(
-            "/api/budgets/item-history", params={"label": "Lidl"}
-        )
+        response = client.get("/api/budgets/item-history", params={"label": "Lidl"})
         assert response.status_code == 401

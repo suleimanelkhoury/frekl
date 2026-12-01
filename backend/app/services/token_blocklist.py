@@ -32,8 +32,7 @@ def revoke_token(db: Session, jti: str, expires_at: datetime) -> None:
 def is_token_revoked(db: Session, jti: str) -> bool:
     """Check whether a token's jti is on the blocklist."""
     return (
-        db.scalar(select(RevokedToken.jti).where(RevokedToken.jti == jti))
-        is not None
+        db.scalar(select(RevokedToken.jti).where(RevokedToken.jti == jti)) is not None
     )
 
 

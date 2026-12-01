@@ -44,9 +44,7 @@ class TestValidateSecuritySettings:
         """allow_origins=["*"] with allow_credentials=True must not boot."""
         monkeypatch.setattr(config.settings, "DEBUG", False)
         monkeypatch.setattr(config.settings, "SECRET_KEY", "x" * 32)
-        monkeypatch.setattr(
-            config.settings, "BACKEND_CORS_ORIGINS", ["*"]
-        )
+        monkeypatch.setattr(config.settings, "BACKEND_CORS_ORIGINS", ["*"])
         with pytest.raises(RuntimeError, match="BACKEND_CORS_ORIGINS"):
             config.validate_security_settings()
 

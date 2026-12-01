@@ -96,13 +96,13 @@ def validate_security_settings() -> None:
         raise RuntimeError(
             "SECRET_KEY is still set to the default value. Anyone can forge "
             "authentication tokens with it. Generate a strong key with:\n"
-            "  python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+            '  python -c "import secrets; print(secrets.token_urlsafe(32))"'
         )
     if len(settings.SECRET_KEY) < MIN_SECRET_KEY_LENGTH:
         raise RuntimeError(
             f"SECRET_KEY is too short (minimum {MIN_SECRET_KEY_LENGTH} "
             "characters). Generate a strong key with:\n"
-            "  python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+            '  python -c "import secrets; print(secrets.token_urlsafe(32))"'
         )
 
     if "*" in settings.BACKEND_CORS_ORIGINS:
@@ -110,6 +110,6 @@ def validate_security_settings() -> None:
         # origin when "*" is configured — letting any website make
         # credentialed requests to the API.
         raise RuntimeError(
-            "BACKEND_CORS_ORIGINS must not contain \"*\". List the exact "
-            "frontend origins instead, e.g. [\"https://budget.example.com\"]."
+            'BACKEND_CORS_ORIGINS must not contain "*". List the exact '
+            'frontend origins instead, e.g. ["https://budget.example.com"].'
         )
