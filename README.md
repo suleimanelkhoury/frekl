@@ -4,7 +4,9 @@
 
 A self-hosted personal finance manager — plan your money, track it, and understand it. frekl. keeps projected (**SOLL**) vs. actual (**IST**) budgets across categories, computes balances, and turns your finances into charts you can actually read.
 
-**[▶ Watch the walkthrough](docs/demo.mp4)** — budget detail, charts, calculator, investments, dark mode · Frontend **React + TypeScript + Vite** · Backend **FastAPI + SQLAlchemy** · Database **PostgreSQL**
+![frekl. walkthrough — budget detail, charts, calculator, investments, dark mode (15 s, loops)](docs/walkthrough.webp)
+
+**[▶ Full walkthrough as MP4 with player controls](docs/demo.mp4)** · Frontend **React + TypeScript + Vite** · Backend **FastAPI + SQLAlchemy** · Database **PostgreSQL**
 
 ---
 
@@ -130,58 +132,6 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push/PR to `main`:
 3. **Docker** — builds the backend, PDF converter, and frontend images; runs the converter's tests and the Excel formula check inside the converter image (that is where LibreOffice lives); exports a real budget PDF against a live converter container; validates the production compose file
 
 ---
-
-## Tech stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query, Recharts, React Hook Form, Zod |
-| Backend | Python, FastAPI, SQLAlchemy, Alembic |
-| Database | PostgreSQL (SQLite for dev) |
-| Auth | JWT (python-jose, passlib[bcrypt]), server-side token revocation |
-| Tooling | ESLint + Prettier (frontend), Ruff (backend), pytest |
-| Infra | Docker, Docker Compose, Caddy (TLS), GitHub Actions |
-
-## Project structure
-
-```
-├── frontend/                # React + Vite + TypeScript
-├── backend/                 # FastAPI + SQLAlchemy
-├── converter/               # PDF converter sidecar (headless LibreOffice)
-├── docker-compose.yml       # Dev: PostgreSQL + backend + frontend + converter
-├── docker-compose.prod.yml  # Prod: Caddy (TLS) + frontend + backend + PostgreSQL
-├── Caddyfile                # TLS termination config (automatic HTTPS)
-├── .env.prod.example        # Production env template
-└── docs/                    # Dashboard screenshot + demo video
-```
-
-<details>
-<summary><strong>Key concepts (German → English)</strong></summary>
-
-frekl. started as a German tool, and the data model still speaks its language:
-
-| German | English | Meaning |
-| --- | --- | --- |
-| SOLL | Projected | Planned amount |
-| IST | Actual | Real amount |
-| Unterschied | Difference | Projected − Actual |
-| Zwischensumme | Subtotal | Per-category sum |
-| Gesamtkosten | Total Costs | Grand total of expenses |
-| Balance | Balance | Income − Expenses |
-| Einkommen | Income | Primary income |
-| Extra | Extra | Additional income |
-
-</details>
-
-## Development
-
-| Command | Description |
-| --- | --- |
-| `npm run lint` (frontend) | Run ESLint |
-| `npm run format` (frontend) | Run Prettier |
-| `ruff check .` (backend) | Lint Python code |
-| `ruff format .` (backend) | Format Python code |
-| `pytest` (backend) | Run backend tests |
 
 ## License
 
