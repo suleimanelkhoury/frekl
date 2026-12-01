@@ -49,6 +49,8 @@ const common = {
   theme: {
     toDark: 'Switch to dark mode',
     toLight: 'Switch to light mode',
+    light: 'Light',
+    dark: 'Dark',
   },
   time: {
     justNow: 'just now',

@@ -33,8 +33,30 @@ const CalculatorPage = lazy(() =>
     default: m.CalculatorPage,
   })),
 );
-const SettingsPage = lazy(() =>
-  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+const SettingsLayout = lazy(() =>
+  import('./pages/settings/SettingsLayout').then((m) => ({
+    default: m.SettingsLayout,
+  })),
+);
+const SettingsAccountPage = lazy(() =>
+  import('./pages/settings/AccountPage').then((m) => ({
+    default: m.SettingsAccountPage,
+  })),
+);
+const SettingsAppearancePage = lazy(() =>
+  import('./pages/settings/AppearancePage').then((m) => ({
+    default: m.SettingsAppearancePage,
+  })),
+);
+const SettingsToolsPage = lazy(() =>
+  import('./pages/settings/ToolsPage').then((m) => ({
+    default: m.SettingsToolsPage,
+  })),
+);
+const SettingsDataPage = lazy(() =>
+  import('./pages/settings/DataPage').then((m) => ({
+    default: m.SettingsDataPage,
+  })),
 );
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
@@ -96,7 +118,26 @@ function App() {
                     path="/calculator"
                     element={page(<CalculatorPage />)}
                   />
-                  <Route path="/settings" element={page(<SettingsPage />)} />
+                  {/* Settings — one focused section per view */}
+                  <Route
+                    path="/settings"
+                    element={page(<SettingsLayout />)}
+                  >
+                    <Route index element={<Navigate to="account" replace />} />
+                    <Route
+                      path="account"
+                      element={page(<SettingsAccountPage />)}
+                    />
+                    <Route
+                      path="appearance"
+                      element={page(<SettingsAppearancePage />)}
+                    />
+                    <Route
+                      path="tools"
+                      element={page(<SettingsToolsPage />)}
+                    />
+                    <Route path="data" element={page(<SettingsDataPage />)} />
+                  </Route>
                 </Route>
               </Route>
 

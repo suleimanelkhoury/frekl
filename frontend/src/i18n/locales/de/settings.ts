@@ -1,7 +1,16 @@
-/** Texte der Einstellungs-Seite — Zeilen, Formulare und Modals. */
+/** Texte der Einstellungs-Seite — Bereichs-Navigation, Formulare und Modals. */
 
 const settings = {
   title: 'Einstellungen',
+  sections: {
+    account: { title: 'Konto' },
+    appearance: { title: 'Darstellung' },
+    tools: { title: 'Werkzeuge' },
+    data: { title: 'Daten' },
+  },
+  appearance: {
+    theme: 'Design',
+  },
   profile: {
     memberSince: 'Mitglied seit',
     noDate: '—',
@@ -11,6 +20,7 @@ const settings = {
   },
   analysis: {
     title: 'Budget-Analyse',
+    desc: 'Einmalige Zeilen und sehr ähnliche Namen finden.',
     oneTime: {
       title: 'Einmalige Zeilen',
       empty: 'Keine einmaligen Zeilen gefunden.',
@@ -30,6 +40,7 @@ const settings = {
   },
   subscriptions: {
     title: 'Abos & Wiederkehrendes',
+    desc: 'Wiederkehrende Zeilen mit Ø-Kosten und Preistrend.',
     empty: 'Noch keine wiederkehrenden Zeilen.',
     columns: {
       label: 'Zeile',
@@ -49,6 +60,7 @@ const settings = {
   },
   translations: {
     title: 'Zeilen-Übersetzungen',
+    desc: 'Deutsche Anzeigenamen für deine englischen Zeilen.',
     description:
       'Jeder Begriff, den du jemals eingegeben hast — über alle Budgets hinweg. Wenn du den englischen Namen änderst, wird er in allen deinen Budgets umbenannt — die Historie bleibt in einem Stück. Der deutsche Name dient nur der Anzeige und ist optional; übliche Finanzbegriffe sind schon vorübersetzt.',
     labelPlaceholder: 'Englischer Name…',
@@ -88,8 +100,10 @@ const settings = {
   },
   backup: {
     download: 'Backup herunterladen',
+    downloadDesc: 'Alle deine Budgets als JSON-Datei.',
     downloadError: 'Backup konnte nicht erstellt werden. Bitte versuche es erneut.',
     restore: 'Backup wiederherstellen',
+    restoreDesc: 'Budgets aus einer Backup-Datei importieren.',
     modal: {
       title: 'Aus Backup wiederherstellen',
       fileLabel: 'Backup-Datei (.json)',

@@ -1,7 +1,16 @@
-/** Settings page strings — rows, forms, and the settings modals. */
+/** Settings strings — section navigation, forms, and the settings modals. */
 
 const settings = {
   title: 'Settings',
+  sections: {
+    account: { title: 'Account' },
+    appearance: { title: 'Appearance' },
+    tools: { title: 'Tools' },
+    data: { title: 'Data' },
+  },
+  appearance: {
+    theme: 'Theme',
+  },
   profile: {
     memberSince: 'Member since',
     noDate: '—',
@@ -11,6 +20,7 @@ const settings = {
   },
   analysis: {
     title: 'Budget Analysis',
+    desc: 'One-time rows and near-duplicate names.',
     oneTime: {
       title: 'One-time rows',
       empty: 'No one-time rows found.',
@@ -30,6 +40,7 @@ const settings = {
   },
   subscriptions: {
     title: 'Subscriptions & Recurring',
+    desc: 'Recurring rows with average cost and price trend.',
     empty: 'No recurring rows yet.',
     columns: {
       label: 'Item',
@@ -49,6 +60,7 @@ const settings = {
   },
   translations: {
     title: 'Row-Label Translations',
+    desc: 'German display names for your English rows.',
     description:
       'Every label you have ever entered, across all budgets. Editing the English name renames it in all your budgets — history stays in one piece. The German name is display only and optional; common finance words are already pre-translated.',
     labelPlaceholder: 'English name…',
@@ -88,8 +100,10 @@ const settings = {
   },
   backup: {
     download: 'Download Backup',
+    downloadDesc: 'All your budgets as a JSON file.',
     downloadError: 'Could not create the backup. Please try again.',
     restore: 'Restore Backup',
+    restoreDesc: 'Import budgets from a backup file.',
     modal: {
       title: 'Restore from Backup',
       fileLabel: 'Backup file (.json)',

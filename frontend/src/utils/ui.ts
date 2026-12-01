@@ -71,6 +71,11 @@ export const iconDeleteButtonClass =
 export const panelCardClass =
   'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800';
 
+/** Row-list card — the panel look with the padding moved onto the rows
+ * and divide-y separators between them (Settings section pages). */
+export const rowListCardClass =
+  'divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white shadow-sm dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800';
+
 /** Table header row (all data tables share the hairline + muted look). */
 export const tableHeadRowClass =
   'border-b border-gray-200 text-left text-gray-500 dark:border-gray-700 dark:text-gray-400';

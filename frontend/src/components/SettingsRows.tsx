@@ -1,38 +1,14 @@
 /**
- * Settings Rows — the row primitives for the Settings page's
- * card-and-row layout.
+ * Settings Rows — the clickable row for the Settings section pages
+ * (Tools / Data). A row triggers an action: opens a modal, starts the
+ * backup download, or logs out.
  *
- * - SettingsActionRow: a clickable row that triggers an action (opens
- *   a modal, starts the backup download, logs out). Shows a
- *   right-pointing chevron; while `busy` the chevron is replaced by a
- *   small spinner and clicks are disabled.
- * - CollapsibleSection: a disclosure row — clicking toggles an
- *   expandable content area (the chevron rotates). The content
- *   unmounts when collapsed, so embedded forms reset naturally.
- *
- * Both rows fill the width of their card; the cards themselves supply
- * the divide-y separators (see SettingsPage).
+ * Geometry: title (+ optional one-line description) on the left, a
+ * right-pointing chevron on the right. While `busy` the chevron is
+ * replaced by a small spinner and clicks are disabled. The row fills
+ * the width of its card; the card supplies the divide-y separators
+ * (rowListCardClass in utils/ui).
  */
-
-import { useState, type ReactNode } from 'react';
-
-/** Chevron pointing down — rotates 180° when its section is open. */
-function ChevronDown({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      className={`h-4 w-4 shrink-0 text-gray-400 transition-transform ${className}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
 
 /** Chevron pointing right — marks a row that triggers an action. */
 function ChevronRight() {
@@ -52,7 +28,7 @@ function ChevronRight() {
   );
 }
 
-/** Small inline spinner shown while a row's action is running. */
+/** Small inline spinner shown while the row's action is running. */
 function BusySpinner() {
   return (
     <span
@@ -64,11 +40,16 @@ function BusySpinner() {
 
 export function SettingsActionRow({
   title,
+  description,
   onClick,
   busy = false,
   danger = false,
 }: {
   title: string;
+  /** One-line scope hint — only when the title alone can't establish
+   * what the row does (settings-page best practice: helper text must
+   * earn its place). */
+  description?: string;
   onClick: () => void;
   /** While true the row is disabled and shows a spinner. */
   busy?: boolean;
@@ -80,42 +61,21 @@ export function SettingsActionRow({
       type="button"
       onClick={onClick}
       disabled={busy}
-      className={`flex w-full items-center justify-between px-5 py-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
         danger
           ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20'
           : 'text-gray-900 hover:bg-gray-50 dark:text-white dark:hover:bg-gray-700/50'
       }`}
     >
-      <span className="text-sm font-medium">{title}</span>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{title}</span>
+        {description && (
+          <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-500">
+            {description}
+          </span>
+        )}
+      </span>
       {busy ? <BusySpinner /> : <ChevronRight />}
     </button>
-  );
-}
-
-export function CollapsibleSection({
-  title,
-  children,
-  defaultOpen = false,
-}: {
-  title: string;
-  children: ReactNode;
-  /** Render expanded on first mount (none of the settings rows do). */
-  defaultOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between px-5 py-4 text-left text-gray-900 transition-colors hover:bg-gray-50 dark:text-white dark:hover:bg-gray-700/50"
-      >
-        <span className="text-sm font-medium">{title}</span>
-        <ChevronDown className={open ? 'rotate-180' : ''} />
-      </button>
-      {open && <div className="px-5 pb-5">{children}</div>}
-    </div>
   );
 }
