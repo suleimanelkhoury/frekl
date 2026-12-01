@@ -45,6 +45,11 @@ services:
       # fonts so LibreOffice renders the same glyphs as Excel.
       context: .
       dockerfile: converter/Dockerfile
+      # LOCAL WORKAROUND (this machine only): the host's default-bridge
+      # networking is flaky (container DNS died, npm ci crashes mid-install
+      # over the bridge) — builds need the host network to reach apt/pip/npm.
+      # Safe to remove everywhere else; CI never needs this.
+      network: host
     container_name: frekl-converter
     restart: unless-stopped
     expose:
@@ -55,6 +60,9 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      # See the converter build: host network is a workaround for this
+      # machine's flaky default-bridge networking.
+      network: host
       # No target: dev builds the test stage, so `docker compose exec
       # backend pytest` works inside the container. Production pins
       # target: backend (see docker-compose.prod.yml).
@@ -84,6 +92,9 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      # See the converter build: host network is a workaround for this
+      # machine's flaky default-bridge networking.
+      network: host
       target: build
     container_name: frekl-frontend
     restart: unless-stopped

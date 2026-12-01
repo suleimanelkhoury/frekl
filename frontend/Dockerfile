@@ -4,9 +4,10 @@ FROM node:20-alpine AS build
 
 WORKDIR /app
 
-# Install dependencies first (better layer caching)
+# Install dependencies first (better layer caching). --no-audit/--no-fund
+# shave a few seconds and keep the layer key stable.
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
 # Copy source and build
 COPY . .

@@ -21,7 +21,14 @@ WORKDIR /app
 # the plain metapackage. Docs/manpages and the Calc-unused data dirs are
 # dropped — program/, share/config, share/filter and share/registry stay,
 # the PDF export needs those.
-RUN printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/info/*\npath-exclude=/usr/share/gtk-doc/*\npath-exclude=/usr/share/locale/*\npath-exclude=/usr/share/lintian/*\n' \
+#
+# The .deb downloads live in a BuildKit cache mount, NOT the layer: when
+# this step's cache is invalidated (base image update, instruction
+# change), the ~330 MB of LibreOffice packages come back from the local
+# cache instead of the network. Requires BuildKit (buildx) — the default
+# on docker compose build since the buildx plugin is installed.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/info/*\npath-exclude=/usr/share/gtk-doc/*\npath-exclude=/usr/share/locale/*\npath-exclude=/usr/share/lintian/*\n' \
         > /etc/dpkg/dpkg.cfg.d/size-excludes \
     && apt-get update \
     && (apt-get install -y --no-install-recommends libreoffice-calc-nogui \
