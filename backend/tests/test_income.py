@@ -70,7 +70,9 @@ class TestIncomeUpdate:
         data = response.json()
         assert data["projected_amount"] == "3000.00"
         assert data["actual_amount"] == "2800.00"
-        assert data["difference"] == "200.00"
+        # earned 200 less than planned -> negative (income difference is
+        # actual - projected: earning more than planned is positive)
+        assert data["difference"] == "-200.00"
 
     def test_update_income_label(self, client, auth_headers, budget_with_data):
         """Updating just the label works."""

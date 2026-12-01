@@ -36,8 +36,8 @@ class Income(Base):
 
     @property
     def difference(self) -> Decimal:
-        """Difference = projected - actual (positive = earned more than expected)."""
-        return self.projected_amount - self.actual_amount
+        """Difference = actual - projected (positive = earned more than planned)."""
+        return self.actual_amount - self.projected_amount
 
     def __repr__(self) -> str:
         return f"<Income id={self.id} label={self.label!r}>"
