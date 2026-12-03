@@ -1,16 +1,22 @@
 /**
  * Axios instance configured with the backend API base URL.
  *
- * The base URL and prefix come from Vite environment variables
- * (see .env / .env.example). The JWT token is automatically attached
- * to every request via an interceptor, and 401 responses trigger logout.
+ * The base URL defaults to SAME-ORIGIN (empty string): production
+ * builds serve the app through nginx, which proxies /api/ to the
+ * backend — so the bundle must call relative /api paths, and no
+ * absolute host may be baked in at build time (see .dockerignore).
+ * Development overrides the default two ways: the compose dev server
+ * passes VITE_API_URL=http://localhost:8000 as an environment
+ * variable, and a local `frontend/.env` carries the same value for
+ * bare `vite` runs. The JWT token is automatically attached to every
+ * request via an interceptor, and 401 responses trigger logout.
  */
 
 import axios, { type AxiosInstance } from 'axios';
 import { ACCESS_TOKEN_KEY, USER_KEY } from '../utils/storage';
 import i18n from '../i18n';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+const API_URL = import.meta.env.VITE_API_URL ?? '';
 const API_PREFIX = import.meta.env.VITE_API_PREFIX ?? '/api';
 
 export const api: AxiosInstance = axios.create({

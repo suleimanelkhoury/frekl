@@ -30,15 +30,39 @@ REACHED = 1.0
 
 def _existing_records(db: Session, user_id: int) -> set[tuple[str, int, int | None]]:
     """The (goal_kind, goal_id, year) triples already recorded — the
-    detector's skip list."""
-    return {
-        (n.goal_kind, n.goal_id, n.year)
-        for n in db.execute(
-            select(GoalNotification).where(GoalNotification.user_id == user_id)
-        )
-        .scalars()
-        .all()
-    }
+    detector's skip list. Projects only the three key columns: the
+    poll reads this on every bell refresh and never needs the rest."""
+    return set(
+        db.execute(
+            select(
+                GoalNotification.goal_kind,
+                GoalNotification.goal_id,
+                GoalNotification.year,
+            ).where(GoalNotification.user_id == user_id)
+        ).all()
+    )
+
+
+def _user_has_goals(db: Session, user_id: int) -> bool:
+    """One indexed EXISTS over both goal kinds. The bell polls the
+    unread count forever, and most users have no goals for most of
+    that time — computing anything requires the goal rows anyway, so
+    this keeps goal-less polls from ever touching the notifications
+    table."""
+    has_savings = (
+        db.execute(
+            select(SavingsGoal.id).where(SavingsGoal.user_id == user_id).limit(1)
+        ).first()
+        is not None
+    )
+    if has_savings:
+        return True
+    return (
+        db.execute(
+            select(YearlyGoal.id).where(YearlyGoal.user_id == user_id).limit(1)
+        ).first()
+        is not None
+    )
 
 
 def _savings_candidates(
@@ -121,8 +145,11 @@ def detect_goal_notifications(db: Session, user_id: int) -> list[GoalNotificatio
     Called from the goals endpoints and before every notifications
     read, so the bell catches up wherever the user is. Returns the
     rows created by this call (usually empty). Nothing is written
-    when every reached goal already has its record.
+    when every reached goal already has its record — and without any
+    goals, the notifications table is never read at all.
     """
+    if not _user_has_goals(db, user_id):
+        return []
     recorded = _existing_records(db, user_id)
     created = _savings_candidates(db, user_id, recorded)
     created += _yearly_candidates(db, user_id, recorded)

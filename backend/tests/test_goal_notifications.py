@@ -265,6 +265,50 @@ class TestDetectionEfficiency:
         assert {r["year"] for r in rows} == {2026, 2027}
 
 
+class TestPollCost:
+    def test_no_goals_pay_only_the_count(self, client, auth_headers, db_engine):
+        """The bell polls the unread count every minute. A user without
+        goals pays exactly ONE notifications statement — the COUNT —
+        never the skip-set row scan (that read needs goals to exist)."""
+        from sqlalchemy import event
+
+        statements: list[str] = []
+
+        def record(_conn, _cursor, statement, *_args):
+            statements.append(statement)
+
+        event.listen(db_engine, "before_cursor_execute", record)
+        try:
+            assert client.get(
+                "/api/notifications/unread-count", headers=auth_headers
+            ).json() == {"unread": 0}
+        finally:
+            event.remove(db_engine, "before_cursor_execute", record)
+        touches = [s for s in statements if "goal_notifications" in s]
+        assert len(touches) == 1
+        assert "count" in touches[0].lower()
+
+    def test_with_goals_the_skip_set_is_read(
+        self, client, auth_headers, db_engine, investments
+    ):
+        _savings_goal(client, auth_headers)
+        from sqlalchemy import event
+
+        statements: list[str] = []
+
+        def record(_conn, _cursor, statement, *_args):
+            statements.append(statement)
+
+        event.listen(db_engine, "before_cursor_execute", record)
+        try:
+            client.get("/api/notifications/unread-count", headers=auth_headers)
+        finally:
+            event.remove(db_engine, "before_cursor_execute", record)
+        touches = [s for s in statements if "goal_notifications" in s]
+        # the skip-set projection + the COUNT
+        assert len(touches) == 2
+
+
 class TestHelpers:
     def test_progress_ratio_zero_target(self):
         assert progress_ratio(Decimal("50.00"), Decimal("0")) == 0.0

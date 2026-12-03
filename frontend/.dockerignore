@@ -2,3 +2,6 @@ node_modules
 dist
 .git
 .gitignore
+# Never bake the developer's API base URL into production bundles —
+# the nginx /api proxy makes the app same-origin (see src/api/client.ts)
+.env
