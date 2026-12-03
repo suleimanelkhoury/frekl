@@ -15,6 +15,7 @@ from app.api import (
     goals_router,
     income_router,
     label_translations_router,
+    notifications_router,
     search_router,
     settings_router,
     summary_router,
@@ -84,6 +85,7 @@ app.include_router(goals_router)
 app.include_router(label_translations_router)
 app.include_router(summary_router)
 app.include_router(search_router)
+app.include_router(notifications_router)
 app.include_router(settings_router)
 app.include_router(excel_import_router)
 

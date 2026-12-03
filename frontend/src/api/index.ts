@@ -10,5 +10,6 @@ export { incomeApi } from './income';
 export { categoriesApi } from './categories';
 export { expenseItemsApi } from './expenseItems';
 export { labelTranslationsApi } from './labelTranslations';
+export { notificationsApi } from './notifications';
 export { goalsApi } from './goals';
 export { settingsApi } from './settings';

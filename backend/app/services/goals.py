@@ -3,9 +3,9 @@
 Both goal kinds share one aggregation: the sum of the actual amounts
 booked in a category (case-insensitive) across the user's budgets,
 bounded by a month window. SavingsGoal carries the window explicitly;
-YearlyGoal derives it from its year (Jan 1 .. Dec 31). Nothing is
-denormalized into the goal rows, so the numbers can never drift from
-the budget data they come from.
+YearlyGoal derives one Jan 1 .. Dec 31 window per tracked year.
+Nothing is denormalized into the goal rows, so the numbers can never
+drift from the budget data they come from.
 """
 
 from datetime import date

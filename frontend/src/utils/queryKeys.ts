@@ -29,6 +29,8 @@ export const queryKeys = {
   goalCategoryNames: ['goals', 'category-names'] as const,
   roundUpSetting: ['round-up-setting'] as const,
   roundUpRows: (category: string) => ['round-up-rows', category] as const,
+  notifications: ['notifications'] as const,
+  notificationsUnread: ['notifications', 'unread-count'] as const,
   // Row-label translations — two different shapes live behind this
   // feature, so their cache keys are siblings under one root. The root
   // stays useful as a bulk-invalidation prefix (e.g. after the inline

@@ -12,6 +12,7 @@ from app.models.budget import Budget
 from app.models.category import Category
 from app.models.expense_item import ExpenseItem
 from app.models.income import Income
+from app.models.notification import GoalNotification
 from app.models.savings_goal import SavingsGoal
 from app.models.user import User
 from app.models.yearly_goal import YearlyGoal
@@ -98,3 +99,15 @@ def get_user_yearly_goal(db: Session, goal_id: int, user: User) -> YearlyGoal:
     if goal.user_id != user.id:
         raise ForbiddenError("Yearly goal")
     return goal
+
+
+def get_user_notification(
+    db: Session, notification_id: int, user: User
+) -> GoalNotification:
+    """Fetch a notification by ID, ensuring it belongs to the given user."""
+    row = db.get(GoalNotification, notification_id)
+    if row is None:
+        raise NotFoundError("Notification", notification_id)
+    if row.user_id != user.id:
+        raise ForbiddenError("Notification")
+    return row

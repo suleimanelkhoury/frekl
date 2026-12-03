@@ -25,6 +25,7 @@ import {
 } from './Icons';
 import { LogoMark } from './Logo';
 import { GlobalSearch } from './GlobalSearch';
+import { NotificationBell } from './NotificationBell';
 import { LabelTranslationsLoader } from './LabelTranslationsLoader';
 
 const navItems = [
@@ -114,6 +115,8 @@ export function Layout() {
           {/* ── Global search ─────────────────── */}
           <GlobalSearch />
           <div className="flex items-center gap-4">
+            {/* ── Goal notifications ────────────── */}
+            <NotificationBell />
             {/* ── Dark mode toggle ─────────────── */}
             <button
               onClick={toggleTheme}

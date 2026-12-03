@@ -27,6 +27,7 @@ from app.schemas.goals import (
     YearlyGoalUpdate,
 )
 from app.services.goals import build_goal_read, build_yearly_goal_read
+from app.services.notifications import detect_goal_notifications
 from app.services.ownership import (
     get_user_goal,
     get_user_yearly_goal,
@@ -45,6 +46,7 @@ def list_goals(
     current_user: User = Depends(get_current_user),
 ) -> list[GoalRead]:
     """Return every savings goal of the logged-in user with live progress."""
+    detect_goal_notifications(db, current_user.id)
     goals = (
         db.execute(
             select(SavingsGoal)
@@ -105,6 +107,7 @@ def create_goal(
     db.add(goal)
     db.commit()
     db.refresh(goal)
+    detect_goal_notifications(db, current_user.id)
     return build_goal_read(db, goal)
 
 
@@ -131,6 +134,7 @@ def update_goal(
         setattr(goal, field, value)
     db.commit()
     db.refresh(goal)
+    detect_goal_notifications(db, current_user.id)
     return build_goal_read(db, goal)
 
 
@@ -163,6 +167,7 @@ def list_yearly_goals(
     current_user: User = Depends(get_current_user),
 ) -> list[YearlyGoalRead]:
     """Return every yearly goal of the logged-in user with live progress."""
+    detect_goal_notifications(db, current_user.id)
     goals = (
         db.execute(
             select(YearlyGoal)
@@ -197,6 +202,7 @@ def create_yearly_goal(
     db.add(goal)
     db.commit()
     db.refresh(goal)
+    detect_goal_notifications(db, current_user.id)
     return build_yearly_goal_read(db, goal)
 
 
@@ -219,6 +225,7 @@ def update_yearly_goal(
         setattr(goal, field, value)
     db.commit()
     db.refresh(goal)
+    detect_goal_notifications(db, current_user.id)
     return build_yearly_goal_read(db, goal)
 
 

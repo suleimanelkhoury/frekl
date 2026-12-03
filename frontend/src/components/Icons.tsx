@@ -30,7 +30,6 @@ function Svg({ size = 16, children, ...rest }: IconProps) {
   );
 }
 
-
 export function LayoutDashboardIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -42,7 +41,6 @@ export function LayoutDashboardIcon(props: IconProps) {
   );
 }
 
-
 export function ChartLineIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -51,7 +49,6 @@ export function ChartLineIcon(props: IconProps) {
     </Svg>
   );
 }
-
 
 export function CalculatorIcon(props: IconProps) {
   return (
@@ -70,7 +67,6 @@ export function CalculatorIcon(props: IconProps) {
   );
 }
 
-
 export function SettingsIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -79,7 +75,6 @@ export function SettingsIcon(props: IconProps) {
     </Svg>
   );
 }
-
 
 export function Trash2Icon(props: IconProps) {
   return (
@@ -93,7 +88,6 @@ export function Trash2Icon(props: IconProps) {
   );
 }
 
-
 export function DownloadIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -103,7 +97,6 @@ export function DownloadIcon(props: IconProps) {
     </Svg>
   );
 }
-
 
 export function FileSpreadsheetIcon(props: IconProps) {
   return (
@@ -118,7 +111,6 @@ export function FileSpreadsheetIcon(props: IconProps) {
   );
 }
 
-
 export function FileTextIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -131,7 +123,6 @@ export function FileTextIcon(props: IconProps) {
   );
 }
 
-
 export function UploadIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -141,7 +132,6 @@ export function UploadIcon(props: IconProps) {
     </Svg>
   );
 }
-
 
 export function CalendarDaysIcon(props: IconProps) {
   return (
@@ -160,7 +150,6 @@ export function CalendarDaysIcon(props: IconProps) {
   );
 }
 
-
 export function SearchIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -169,7 +158,6 @@ export function SearchIcon(props: IconProps) {
     </Svg>
   );
 }
-
 
 export function XIcon(props: IconProps) {
   return (
@@ -180,7 +168,6 @@ export function XIcon(props: IconProps) {
   );
 }
 
-
 export function ChartPieIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -189,7 +176,6 @@ export function ChartPieIcon(props: IconProps) {
     </Svg>
   );
 }
-
 
 export function TrendingUpIcon(props: IconProps) {
   return (
@@ -218,6 +204,14 @@ export function MoonIcon(props: IconProps) {
   );
 }
 
+export function BellIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+      <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+    </Svg>
+  );
+}
 
 export function SunIcon(props: IconProps) {
   return (
@@ -234,7 +228,6 @@ export function SunIcon(props: IconProps) {
     </Svg>
   );
 }
-
 
 export function MenuIcon(props: IconProps) {
   return (

@@ -463,6 +463,22 @@ export interface RoundUpSettingUpdate {
   row_label: string;
 }
 
+// ── Notifications ────────────────────────────
+/** A 'goal reached' record for the header bell. `name` and
+ * `target_amount` are snapshots taken at detection time; `year` is
+ * set for yearly goals (one record per reached year), null for
+ * savings goals. */
+export interface GoalNotification {
+  id: number;
+  goal_kind: 'savings' | 'yearly';
+  goal_id: number;
+  year: number | null;
+  name: string;
+  target_amount: string;
+  created_at: string;
+  read_at: string | null;
+}
+
 export interface ContributionCreate {
   amount: string | number;
   note?: string | null;

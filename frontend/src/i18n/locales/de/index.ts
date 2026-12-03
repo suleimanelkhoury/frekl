@@ -12,6 +12,7 @@ import charts from './charts';
 import detail from './detail';
 import goals from './goals';
 import investments from './investments';
+import notifications from './notifications';
 
 const de = {
   common,
@@ -24,6 +25,7 @@ const de = {
   detail,
   goals,
   investments,
+  notifications,
 };
 
 export default de;

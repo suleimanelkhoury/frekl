@@ -9,6 +9,7 @@ from app.api.expense_items import router as expense_items_router
 from app.api.goals import router as goals_router
 from app.api.income import router as income_router
 from app.api.label_translations import router as label_translations_router
+from app.api.notifications import router as notifications_router
 from app.api.search import router as search_router
 from app.api.settings import router as settings_router
 from app.api.summary import router as summary_router
@@ -24,6 +25,7 @@ __all__ = [
     "income_router",
     "label_translations_router",
     "search_router",
+    "notifications_router",
     "settings_router",
     "summary_router",
 ]

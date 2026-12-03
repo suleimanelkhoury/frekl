@@ -16,6 +16,7 @@ import charts from './charts';
 import detail from './detail';
 import goals from './goals';
 import investments from './investments';
+import notifications from './notifications';
 
 const en = {
   common,
@@ -28,6 +29,7 @@ const en = {
   detail,
   goals,
   investments,
+  notifications,
 };
 
 export default en;
