@@ -15,7 +15,7 @@
  * "=" evaluates in place so results can be committed step by step.
  * The "Round up" toggle keeps the applied amount exact on the working
  * row and adds the round-ups of every typed number (1 → 1.00, 0.5 →
- * 0.50) to the "MSCI World" row in "Investitionen" — subtracting
+ * 0.50) to the "MSCI World" row in the investments category — subtracting
  * removes them from there again (× and ÷ don't touch MSCI World). If
  * that row is missing (or is the working row itself), the rounded
  * total lands on the working row instead. Double-clicking a row
@@ -39,16 +39,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { budgetsApi, expenseItemsApi, incomeApi } from '../../api';
+import { budgetsApi, expenseItemsApi, incomeApi, settingsApi } from '../../api';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { Spinner } from '../../components/Spinner';
 import { latestBudget } from '../../utils/budgets';
 import { apiErrorMessage } from '../../utils/apiError';
-import { formatDateTime, formatMonthYear, formatRelativeTime } from '../../utils/format';
 import {
-  fieldInputClass,
-  fieldLabelClass,
-} from '../../utils/ui';
+  formatDateTime,
+  formatMonthYear,
+  formatRelativeTime,
+} from '../../utils/format';
+import { fieldInputClass, fieldLabelClass } from '../../utils/ui';
 import { invalidateBudgetData, queryKeys } from '../../utils/queryKeys';
 import { BudgetOverview } from './BudgetOverview';
 import { CalculatorPanel } from './CalculatorPanel';
@@ -57,9 +58,7 @@ export function CalculatorPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   // ── Budget selection ─────────────────────────
-  const [selectedBudgetId, setSelectedBudgetId] = useState<number | null>(
-    null,
-  );
+  const [selectedBudgetId, setSelectedBudgetId] = useState<number | null>(null);
   const [selectedRow, setSelectedRow] = useState<string>('');
   // Category currently receiving a new row (via its "＋" button); the
   // row name is typed inline in that category's section. The Income
@@ -81,6 +80,14 @@ export function CalculatorPage() {
     queryKey: queryKeys.budget.detail(budgetId!),
     queryFn: () => budgetsApi.get(budgetId!),
     enabled: !!budgetId,
+  });
+
+  // The user's round-up target (Settings → Round-up); null = the
+  // built-in MSCI World default. The calculator resolves the row it
+  // lands on from this.
+  const { data: roundUpSetting } = useQuery({
+    queryKey: queryKeys.roundUpSetting,
+    queryFn: settingsApi.getRoundUp,
   });
 
   // Grand totals for the active budget — the IST BALANCE block in the
@@ -158,10 +165,7 @@ export function CalculatorPage() {
     >
       {/* ── Budget selector ─────────────────────── */}
       <div className="mb-6">
-        <label
-          htmlFor="calc-budget"
-          className={fieldLabelClass}
-        >
+        <label htmlFor="calc-budget" className={fieldLabelClass}>
           {t('calculator.budgetSelector.label')}
         </label>
         <select
@@ -241,6 +245,14 @@ export function CalculatorPage() {
             <CalculatorPanel
               budget={budget}
               selectedRow={selectedRow}
+              roundUpTarget={
+                roundUpSetting?.category_name && roundUpSetting.row_label
+                  ? {
+                      category_name: roundUpSetting.category_name,
+                      row_label: roundUpSetting.row_label,
+                    }
+                  : null
+              }
               onDeselectRow={() => setSelectedRow('')}
             />
           </div>

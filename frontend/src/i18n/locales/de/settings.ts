@@ -6,8 +6,25 @@ const settings = {
     account: { title: 'Konto' },
     appearance: { title: 'Darstellung' },
     tools: { title: 'Werkzeuge' },
+    roundUp: { title: 'Aufrunden' },
     data: { title: 'Daten' },
     about: { title: 'Über' },
+  },
+  roundUp: {
+    current: 'Cent-Aufrundungen landen derzeit auf',
+    default: 'MSCI World (Standard)',
+    categoryLabel: 'Kategorie',
+    categoryPlaceholder: 'Kategorie wählen …',
+    rowLabel: 'Zeile',
+    rowPlaceholder: 'Zeile wählen …',
+    rowPlaceholderCategory: 'Zuerst Kategorie wählen',
+    hint: 'Die Aufrundung jedes gebuchten Betrags landet auf dieser Zeile im aktiven Budget. Das Paar wird namensbasiert über deine Budgets hinweg zugeordnet.',
+    save: 'Ziel speichern',
+    reset: 'Auf Standard zurücksetzen',
+    saved: 'Gespeichert ✓',
+    errors: {
+      incomplete: 'Wähle zuerst eine Kategorie und eine Zeile.',
+    },
   },
   about: {
     version: 'Version',
@@ -82,8 +99,10 @@ const settings = {
     incomeTag: 'Einkommen',
     builtinTag: 'vorübersetzt',
     clear: 'löschen',
-    clearHint: 'Eigene Übersetzung entfernen — fällt auf die Vorübersetzung oder den Originalnamen zurück.',
-    empty: 'Noch keine Zeilen — Begriffe erscheinen hier, sobald du sie in einem Budget nutzt.',
+    clearHint:
+      'Eigene Übersetzung entfernen — fällt auf die Vorübersetzung oder den Originalnamen zurück.',
+    empty:
+      'Noch keine Zeilen — Begriffe erscheinen hier, sobald du sie in einem Budget nutzt.',
   },
   changeEmail: {
     title: 'E-Mail ändern',
@@ -109,7 +128,8 @@ const settings = {
   backup: {
     download: 'Backup herunterladen',
     downloadDesc: 'Alle deine Budgets als JSON-Datei.',
-    downloadError: 'Backup konnte nicht erstellt werden. Bitte versuche es erneut.',
+    downloadError:
+      'Backup konnte nicht erstellt werden. Bitte versuche es erneut.',
     restore: 'Backup wiederherstellen',
     restoreDesc: 'Budgets aus einer Backup-Datei importieren.',
     modal: {
@@ -124,9 +144,11 @@ const settings = {
         'Der Ersetzen-Modus löscht dauerhaft ALLE deine aktuellen Budgets. Es gibt kein Zurück — lade vorher sicherheitshalber ein Backup herunter.',
       restore: 'Wiederherstellen',
       restoring: 'Wird wiederhergestellt…',
-      result: '{{created}} Budgets wiederhergestellt, {{skipped}} übersprungen.',
+      result:
+        '{{created}} Budgets wiederhergestellt, {{skipped}} übersprungen.',
       close: 'Schließen',
-      error: 'Wiederherstellung fehlgeschlagen. Bitte prüfe die Datei und versuche es erneut.',
+      error:
+        'Wiederherstellung fehlgeschlagen. Bitte prüfe die Datei und versuche es erneut.',
     },
   },
   logout: {

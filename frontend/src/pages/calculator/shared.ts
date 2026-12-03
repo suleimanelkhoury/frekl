@@ -21,18 +21,36 @@ export const round2 = (v: number) => Math.round(v * 100) / 100;
  * just below a whole euro (e.g. 14.999999999). */
 export const roundUpToEuro = (v: number) => Math.floor(v + 1e-9) + 1;
 
-/** The round-up beneficiary: the "MSCI World" row in the
- * "Investitionen" category (matched case-insensitively). The round-up
- * difference is added there automatically. */
-export function findRoundUpRow(budget: BudgetDetail): ExpenseItem | null {
-  const category = budget.categories.find(
-    (c) => c.name.trim().toLowerCase() === 'investitionen',
+/** The round-up beneficiary row: either the user's configured target
+ * (Settings → Round-up, a category/row name pair matched against the
+ * active budget) or the built-in default — the "MSCI World" row in the
+ * investments category (the legacy German category name is accepted
+ * for older data). Matched case-insensitively; the round-up difference
+ * is added there automatically. */
+const DEFAULT_ROUND_UP_CATEGORY = 'investments';
+const DEFAULT_ROUND_UP_CATEGORY_LEGACY = 'investitionen';
+const DEFAULT_ROUND_UP_ROW_LABEL = 'msci world';
+
+export interface RoundUpTarget {
+  category_name: string;
+  row_label: string;
+}
+
+export function findRoundUpRow(
+  budget: BudgetDetail,
+  roundUpTarget?: RoundUpTarget | null,
+): ExpenseItem | null {
+  const lowered = (name: string) => name.trim().toLowerCase();
+  const categoryNames = roundUpTarget
+    ? [lowered(roundUpTarget.category_name)]
+    : [DEFAULT_ROUND_UP_CATEGORY, DEFAULT_ROUND_UP_CATEGORY_LEGACY];
+  const rowLabel = roundUpTarget
+    ? lowered(roundUpTarget.row_label)
+    : DEFAULT_ROUND_UP_ROW_LABEL;
+  const category = budget.categories.find((c) =>
+    categoryNames.includes(lowered(c.name)),
   );
-  return (
-    category?.items.find(
-      (i) => i.label.trim().toLowerCase() === 'msci world',
-    ) ?? null
-  );
+  return category?.items.find((i) => lowered(i.label) === rowLabel) ?? null;
 }
 
 /** Total round-up of every number typed into `expr`: each number is
@@ -60,8 +78,7 @@ export const OP_SYMBOL: Record<Op, string> = {
 
 /** The row the calculator operates on: an expense item or an income. */
 export type Target =
-  | { kind: 'item'; item: ExpenseItem }
-  | { kind: 'income'; income: Income };
+  { kind: 'item'; item: ExpenseItem } | { kind: 'income'; income: Income };
 
 /** The outcome of the round-up rule, shared by the commit path and the
  * live preview line (they must never disagree about what Enter does). */
@@ -85,7 +102,7 @@ export interface RoundUpOutcome {
  *
  * With the toggle on: the working row keeps the exact amount and the
  * round-ups of every typed number (1 → 1.00, 0.5 → 0.50, …) go to the
- * "MSCI World" row in "Investitionen" — added on add/replace, removed
+ * "MSCI World" row in the investments category — added on add/replace, removed
  * again on subtract. × and ÷ don't touch MSCI World. If the row doesn't
  * exist (or the working row IS MSCI World), the rounded total lands on
  * the working row instead.
@@ -98,6 +115,7 @@ export function resolveRoundUp(
   input: string,
   roundUp: boolean,
   rawAmount: number,
+  roundUpTarget?: RoundUpTarget | null,
 ): RoundUpOutcome {
   const outcome: RoundUpOutcome = {
     applied: rawAmount,
@@ -109,7 +127,7 @@ export function resolveRoundUp(
   };
   if (!roundUp) return outcome;
 
-  const msci = findRoundUpRow(budget);
+  const msci = findRoundUpRow(budget, roundUpTarget);
   const isSelf = target.kind === 'item' && msci?.id === target.item.id;
   const diff = typedRoundUpDiff(input);
   const direction = op === '-' ? -1 : op === null || op === '+' ? 1 : 0;

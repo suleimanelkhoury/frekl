@@ -450,6 +450,19 @@ export interface YearlyGoalUpdate {
   category_name?: string;
 }
 
+// ── Settings ─────────────────────────────────
+/** The calculator round-up target; nulls = the built-in default
+ * (the "MSCI World" row in the investments category). */
+export interface RoundUpSetting {
+  category_name: string | null;
+  row_label: string | null;
+}
+
+export interface RoundUpSettingUpdate {
+  category_name: string;
+  row_label: string;
+}
+
 export interface ContributionCreate {
   amount: string | number;
   note?: string | null;

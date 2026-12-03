@@ -20,6 +20,7 @@ import {
   OP_SYMBOL,
   decimalString,
   resolveRoundUp,
+  type RoundUpTarget,
   round2,
 } from './shared';
 import type { Op, Target } from './shared';
@@ -27,12 +28,16 @@ import type { Op, Target } from './shared';
 interface CalculatorPanelProps {
   budget: BudgetDetail;
   selectedRow: string;
+  /** The user's configured round-up target (Settings → Round-up);
+   * null/undefined = the built-in MSCI World default. */
+  roundUpTarget?: RoundUpTarget | null;
   onDeselectRow: () => void;
 }
 
 export function CalculatorPanel({
   budget,
   selectedRow,
+  roundUpTarget,
   onDeselectRow,
 }: CalculatorPanelProps) {
   const { t } = useTranslation();
@@ -180,7 +185,11 @@ export function CalculatorPanel({
 
   // One mutation for both row kinds: `value` replaces the row's IST or
   // SOLL amount (whichever the display's tag has selected).
-  const updateTargetMutation = useMutation<void, unknown, { target: Target; value: number }>({
+  const updateTargetMutation = useMutation<
+    void,
+    unknown,
+    { target: Target; value: number }
+  >({
     mutationFn: async ({ target, value }) => {
       const decimal = decimalString(value);
       if (target.kind === 'item') {
@@ -229,6 +238,7 @@ export function CalculatorPanel({
       input,
       roundUp,
       raw,
+      roundUpTarget,
     );
     const amount = round2(outcome.applied);
 
@@ -360,6 +370,7 @@ export function CalculatorPanel({
       input,
       roundUp,
       round2(pendingAmount),
+      roundUpTarget,
     );
     let note = '';
     if (outcome.msci && outcome.roundDiff !== null) {
@@ -452,7 +463,10 @@ export function CalculatorPanel({
           </div>
         </div>
         <div className="mt-1 min-h-4 text-xs text-gray-400">
-          {preview ?? (pendingAmount !== null ? `= ${formatCurrency(round2(pendingAmount))}` : '')}
+          {preview ??
+            (pendingAmount !== null
+              ? `= ${formatCurrency(round2(pendingAmount))}`
+              : '')}
         </div>
       </div>
 

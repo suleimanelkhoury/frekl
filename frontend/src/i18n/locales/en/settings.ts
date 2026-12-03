@@ -6,8 +6,25 @@ const settings = {
     account: { title: 'Account' },
     appearance: { title: 'Appearance' },
     tools: { title: 'Tools' },
+    roundUp: { title: 'Round-up' },
     data: { title: 'Data' },
     about: { title: 'About' },
+  },
+  roundUp: {
+    current: 'Round-ups currently land on',
+    default: 'MSCI World (built-in default)',
+    categoryLabel: 'Category',
+    categoryPlaceholder: 'Choose a category…',
+    rowLabel: 'Row',
+    rowPlaceholder: 'Choose a row…',
+    rowPlaceholderCategory: 'Choose a category first',
+    hint: 'The round-up of every committed amount lands on this row in the active budget. The pair is matched by name across your budgets.',
+    save: 'Save target',
+    reset: 'Reset to default',
+    saved: 'Saved ✓',
+    errors: {
+      incomplete: 'Choose a category and a row first.',
+    },
   },
   about: {
     version: 'Version',
@@ -82,8 +99,10 @@ const settings = {
     incomeTag: 'Income',
     builtinTag: 'pre-translated',
     clear: 'clear',
-    clearHint: 'Remove your translation — falls back to the pre-translation or the original name.',
-    empty: 'No rows yet — labels appear here as soon as you use them in a budget.',
+    clearHint:
+      'Remove your translation — falls back to the pre-translation or the original name.',
+    empty:
+      'No rows yet — labels appear here as soon as you use them in a budget.',
   },
   changeEmail: {
     title: 'Change Email',
@@ -116,8 +135,7 @@ const settings = {
       title: 'Restore from Backup',
       fileLabel: 'Backup file (.json)',
       fileError: 'Not a valid frekl backup file.',
-      summary:
-        'Backup from {{date}} · {{email}} · {{budgets}} budgets',
+      summary: 'Backup from {{date}} · {{email}} · {{budgets}} budgets',
       modeLabel: 'Restore mode',
       modeMerge: 'Merge (fills missing months, keeps existing)',
       modeReplace: 'Replace everything (deletes all current budgets!)',

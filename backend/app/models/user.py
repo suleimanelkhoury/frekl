@@ -26,6 +26,18 @@ class User(Base):
     sessions_invalidated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, default=None
     )
+    # ── Calculator round-up target ──────────────
+    # Where the calculator's round-up difference lands: a category name
+    # + row label, matched case-insensitively against the active budget
+    # (names are per-month; the pair is the stable identity). NULL =
+    # the built-in default: the "MSCI World" row in the investments
+    # category.
+    round_up_category: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, default=None
+    )
+    round_up_row_label: Mapped[str | None] = mapped_column(
+        String(100), nullable=True, default=None
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
