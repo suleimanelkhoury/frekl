@@ -381,3 +381,44 @@ export interface ExcelImportResponse {
   items_imported: number;
   message: string;
 }
+
+// ── Savings goals ────────────────────────────
+/** A savings goal tracked from a category's booked actual amounts. */
+export interface SavingsGoal {
+  id: number;
+  name: string;
+  target_amount: string;
+  start_date: string;
+  end_date: string;
+  /** The tracked category (case-insensitive match server-side). */
+  category_name: string;
+  /** Sum of actual amounts in the category within the window. */
+  current_amount: string;
+  /** target − current (negative = overfilled). */
+  remaining: string;
+  /** current / target as a ratio — can exceed 1.0. */
+  progress: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GoalCreate {
+  name: string;
+  target_amount: string | number;
+  start_date: string;
+  end_date: string;
+  category_name: string;
+}
+
+export interface GoalUpdate {
+  name?: string;
+  target_amount?: string | number;
+  start_date?: string;
+  end_date?: string;
+  category_name?: string;
+}
+
+export interface ContributionCreate {
+  amount: string | number;
+  note?: string | null;
+}

@@ -28,6 +28,9 @@ const InvestmentsPage = lazy(() =>
     default: m.InvestmentsPage,
   })),
 );
+const GoalsPage = lazy(() =>
+  import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })),
+);
 const CalculatorPage = lazy(() =>
   import('./pages/calculator/CalculatorPage').then((m) => ({
     default: m.CalculatorPage,
@@ -119,6 +122,7 @@ function App() {
                     path="/investments"
                     element={page(<InvestmentsPage />)}
                   />
+                  <Route path="/goals" element={page(<GoalsPage />)} />
                   <Route
                     path="/calculator"
                     element={page(<CalculatorPage />)}

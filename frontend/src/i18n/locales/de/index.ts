@@ -10,6 +10,7 @@ import calculator from './calculator';
 import dashboard from './dashboard';
 import charts from './charts';
 import detail from './detail';
+import goals from './goals';
 import investments from './investments';
 
 const de = {
@@ -21,6 +22,7 @@ const de = {
   dashboard,
   charts,
   detail,
+  goals,
   investments,
 };
 

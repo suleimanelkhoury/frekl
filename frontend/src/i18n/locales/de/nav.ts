@@ -4,6 +4,7 @@ const nav = {
   dashboard: 'Dashboard',
   charts: 'Diagramme',
   investments: 'Investitionen',
+  goals: 'Sparziele',
   calculator: 'Taschenrechner',
   settings: 'Einstellungen',
 };

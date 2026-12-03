@@ -16,3 +16,7 @@ RowLabel = Annotated[str, Field(min_length=1, max_length=100)]
 # A money amount. Deliberately unconstrained: refunds, rebates, and
 # adjustments may be negative.
 MoneyAmount = Annotated[Decimal, Field()]
+
+# A strictly positive money amount — for quantities where a sign makes
+# no sense (savings goal targets).
+PositiveAmount = Annotated[Decimal, Field(gt=0)]

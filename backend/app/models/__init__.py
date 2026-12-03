@@ -10,6 +10,7 @@ from app.models.expense_item import ExpenseItem
 from app.models.income import Income
 from app.models.label_translation import LabelTranslation
 from app.models.revoked_token import RevokedToken
+from app.models.savings_goal import SavingsGoal
 from app.models.user import User
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "ExpenseItem",
     "LabelTranslation",
     "RevokedToken",
+    "SavingsGoal",
 ]

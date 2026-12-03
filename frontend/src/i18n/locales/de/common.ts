@@ -11,6 +11,7 @@ const common = {
     cancel: 'Abbrechen',
     confirm: 'Bestätigen',
     delete: 'Löschen',
+    edit: 'Bearbeiten',
     close: 'Schließen',
     logout: 'Abmelden',
     logIn: 'Anmelden',

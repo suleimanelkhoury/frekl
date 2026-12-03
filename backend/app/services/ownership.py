@@ -12,6 +12,7 @@ from app.models.budget import Budget
 from app.models.category import Category
 from app.models.expense_item import ExpenseItem
 from app.models.income import Income
+from app.models.savings_goal import SavingsGoal
 from app.models.user import User
 
 # The Budget's relationships are `lazy="selectin"`, so a plain load of a
@@ -76,3 +77,13 @@ def get_user_expense_item(db: Session, item_id: int, user: User) -> ExpenseItem:
     if budget is None or budget.user_id != user.id:
         raise ForbiddenError("Expense item")
     return item
+
+
+def get_user_goal(db: Session, goal_id: int, user: User) -> SavingsGoal:
+    """Fetch a savings goal by ID, ensuring it belongs to the given user."""
+    goal = db.get(SavingsGoal, goal_id)
+    if goal is None:
+        raise NotFoundError("Savings goal", goal_id)
+    if goal.user_id != user.id:
+        raise ForbiddenError("Savings goal")
+    return goal

@@ -6,6 +6,7 @@ from app.api.budgets import router as budgets_router
 from app.api.categories import router as categories_router
 from app.api.excel_import import router as excel_import_router
 from app.api.expense_items import router as expense_items_router
+from app.api.goals import router as goals_router
 from app.api.income import router as income_router
 from app.api.label_translations import router as label_translations_router
 from app.api.search import router as search_router
@@ -18,6 +19,7 @@ __all__ = [
     "categories_router",
     "excel_import_router",
     "expense_items_router",
+    "goals_router",
     "income_router",
     "label_translations_router",
     "search_router",
