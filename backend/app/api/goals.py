@@ -5,6 +5,10 @@ is the sum of actual amounts booked in that category (case-insensitive,
 across the user's budgets) within the window, recomputed on every
 read. Filling a goal means booking budget entries — there is no second
 ledger.
+
+Every endpoint also runs the goal-reached detector
+(services.notifications): progress is computed on read, so reads are
+exactly where a goal can be seen crossing 100%.
 """
 
 from fastapi import APIRouter, Depends, status
@@ -46,6 +50,8 @@ def list_goals(
     current_user: User = Depends(get_current_user),
 ) -> list[GoalRead]:
     """Return every savings goal of the logged-in user with live progress."""
+    # Detection before the reads: a goal this request will show at 100%
+    # gets its notification in the same pass.
     detect_goal_notifications(db, current_user.id)
     goals = (
         db.execute(
@@ -107,6 +113,8 @@ def create_goal(
     db.add(goal)
     db.commit()
     db.refresh(goal)
+    # The window can already hold enough bookings for the new goal to
+    # sit at 100% — record that immediately.
     detect_goal_notifications(db, current_user.id)
     return build_goal_read(db, goal)
 
@@ -134,6 +142,7 @@ def update_goal(
         setattr(goal, field, value)
     db.commit()
     db.refresh(goal)
+    # A changed target, window, or category can push the goal over 100%.
     detect_goal_notifications(db, current_user.id)
     return build_goal_read(db, goal)
 
@@ -167,6 +176,8 @@ def list_yearly_goals(
     current_user: User = Depends(get_current_user),
 ) -> list[YearlyGoalRead]:
     """Return every yearly goal of the logged-in user with live progress."""
+    # Detection before the reads: a year this request will show at 100%
+    # gets its notification in the same pass.
     detect_goal_notifications(db, current_user.id)
     goals = (
         db.execute(
@@ -202,6 +213,7 @@ def create_yearly_goal(
     db.add(goal)
     db.commit()
     db.refresh(goal)
+    # Any year the new goal's category already covers at 100% counts.
     detect_goal_notifications(db, current_user.id)
     return build_yearly_goal_read(db, goal)
 
@@ -225,6 +237,7 @@ def update_yearly_goal(
         setattr(goal, field, value)
     db.commit()
     db.refresh(goal)
+    # A changed target or category can push a year over 100%.
     detect_goal_notifications(db, current_user.id)
     return build_yearly_goal_read(db, goal)
 

@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class NotificationRead(BaseModel):
@@ -14,6 +14,8 @@ class NotificationRead(BaseModel):
     since. `year` is set for yearly goals (one record per reached
     year) and null for savings goals.
     """
+
+    model_config = ConfigDict(from_attributes=True)
 
     id: int
     goal_kind: str

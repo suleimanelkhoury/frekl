@@ -1,9 +1,14 @@
 """Notifications router — 'goal reached' records for the header bell.
 
-Records are written by the detector whenever a goal's computed
-progress reaches 100% (see services.notifications); reading
-notifications runs the detector first, so the bell is fresh on every
-poll without the user having to visit the goals page.
+Records are written by the detector (services.notifications) whenever
+a goal's computed progress reaches 100%; every read here runs the
+detector first, so the bell is fresh on each poll without the user
+having to visit the goals page. Detection is free once everything is
+recorded — recorded goals are skipped before any aggregation.
+
+There is deliberately no delete endpoint: the rows ARE the dedupe
+ledger, marking read is the dismissal (deleting a row would re-arm
+detection while the goal still sits at 100%).
 """
 
 from datetime import UTC, datetime
@@ -25,17 +30,6 @@ router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
 def _now() -> datetime:
     return datetime.now(UTC)
-
-
-def _unread_count(db: Session, user_id: int) -> int:
-    return int(
-        db.execute(
-            select(func.count())
-            .select_from(GoalNotification)
-            .where(GoalNotification.user_id == user_id)
-            .where(GoalNotification.read_at.is_(None))
-        ).scalar_one()
-    )
 
 
 @router.get(
@@ -71,7 +65,13 @@ def unread_count(
 ) -> UnreadCountRead:
     """Run the reached-detector, then count what is unread."""
     detect_goal_notifications(db, current_user.id)
-    return UnreadCountRead(unread=_unread_count(db, current_user.id))
+    unread = db.execute(
+        select(func.count())
+        .select_from(GoalNotification)
+        .where(GoalNotification.user_id == current_user.id)
+        .where(GoalNotification.read_at.is_(None))
+    ).scalar_one()
+    return UnreadCountRead(unread=int(unread))
 
 
 @router.post(

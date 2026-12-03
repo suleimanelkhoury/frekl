@@ -6,7 +6,14 @@ any goal whose computed progress has reached 100% and that has no
 recorded notification yet gets one. Records are idempotent per
 (goal_kind, goal_id, year); name and target are snapshotted at
 detection time so the notification survives renames and deletions.
+
+The bell polls the unread count every minute, so the detector is
+written to be free when there is nothing to do: recorded goals and
+years are skipped before any aggregation runs — only the sums behind
+missing records are ever computed.
 """
+
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,19 +21,17 @@ from sqlalchemy.orm import Session
 from app.models.notification import GoalNotification
 from app.models.savings_goal import SavingsGoal
 from app.models.yearly_goal import YearlyGoal
-from app.services.goals import build_goal_read, build_yearly_goal_read
+from app.services.goals import progress_ratio, tracked_sum, year_span
 
+# progress_ratio rounds the way the API reports progress, so "shown
+# at 100%" and "counted as reached" are the same threshold.
 REACHED = 1.0
 
 
-def detect_goal_notifications(db: Session, user_id: int) -> list[GoalNotification]:
-    """Record 'goal reached' notifications for anything newly at 100%.
-
-    Called from the goals endpoints and before every notifications
-    read, so the bell catches up wherever the user is. Returns the
-    rows created by this call (usually empty).
-    """
-    existing = {
+def _existing_records(db: Session, user_id: int) -> set[tuple[str, int, int | None]]:
+    """The (goal_kind, goal_id, year) triples already recorded — the
+    detector's skip list."""
+    return {
         (n.goal_kind, n.goal_id, n.year)
         for n in db.execute(
             select(GoalNotification).where(GoalNotification.user_id == user_id)
@@ -34,21 +39,27 @@ def detect_goal_notifications(db: Session, user_id: int) -> list[GoalNotificatio
         .scalars()
         .all()
     }
-    created: list[GoalNotification] = []
 
-    # ── Savings goals: one record per goal ──
+
+def _savings_candidates(
+    db: Session, user_id: int, recorded: set[tuple[str, int, int | None]]
+) -> list[GoalNotification]:
+    """Notifications for savings goals newly at 100%. A recorded goal
+    is skipped without touching the budget data."""
+    candidates: list[GoalNotification] = []
     for goal in (
         db.execute(select(SavingsGoal).where(SavingsGoal.user_id == user_id))
         .scalars()
         .all()
     ):
-        read = build_goal_read(db, goal)
-        if read.progress < REACHED:
+        if ("savings", goal.id, None) in recorded:
             continue
-        key = ("savings", goal.id, None)
-        if key in existing:
+        current = tracked_sum(
+            db, user_id, goal.category_name, goal.start_date, goal.end_date
+        )
+        if progress_ratio(current, goal.target_amount) < REACHED:
             continue
-        created.append(
+        candidates.append(
             GoalNotification(
                 user_id=user_id,
                 goal_kind="savings",
@@ -58,36 +69,67 @@ def detect_goal_notifications(db: Session, user_id: int) -> list[GoalNotificatio
                 target_amount=goal.target_amount,
             )
         )
-        existing.add(key)
+        recorded.add(("savings", goal.id, None))
+    return candidates
 
-    # ── Yearly goals: one record per reached year ──
-    for goal in (
+
+def _yearly_candidates(
+    db: Session, user_id: int, recorded: set[tuple[str, int, int | None]]
+) -> list[GoalNotification]:
+    """Notifications for yearly goals with a newly reached year. The
+    year span is computed once for the user; only years without a
+    record get a window aggregation."""
+    goals = (
         db.execute(select(YearlyGoal).where(YearlyGoal.user_id == user_id))
         .scalars()
         .all()
-    ):
-        read = build_yearly_goal_read(db, goal)
-        for progress in read.years:
-            if progress.progress < REACHED:
+    )
+    if not goals:
+        return []
+    first, last = year_span(db, user_id)
+    candidates: list[GoalNotification] = []
+    for goal in goals:
+        for year in range(first, last + 1):
+            if ("yearly", goal.id, year) in recorded:
                 continue
-            key = ("yearly", goal.id, progress.year)
-            if key in existing:
+            current = tracked_sum(
+                db,
+                user_id,
+                goal.category_name,
+                date(year, 1, 1),
+                date(year, 12, 31),
+            )
+            if progress_ratio(current, goal.target_amount) < REACHED:
                 continue
-            created.append(
+            candidates.append(
                 GoalNotification(
                     user_id=user_id,
                     goal_kind="yearly",
                     goal_id=goal.id,
-                    year=progress.year,
+                    year=year,
                     name=goal.name,
                     target_amount=goal.target_amount,
                 )
             )
-            existing.add(key)
+            recorded.add(("yearly", goal.id, year))
+    return candidates
 
-    if created:
-        db.add_all(created)
-        db.commit()
-        for row in created:
-            db.refresh(row)
+
+def detect_goal_notifications(db: Session, user_id: int) -> list[GoalNotification]:
+    """Record 'goal reached' notifications for anything newly at 100%.
+
+    Called from the goals endpoints and before every notifications
+    read, so the bell catches up wherever the user is. Returns the
+    rows created by this call (usually empty). Nothing is written
+    when every reached goal already has its record.
+    """
+    recorded = _existing_records(db, user_id)
+    created = _savings_candidates(db, user_id, recorded)
+    created += _yearly_candidates(db, user_id, recorded)
+    if not created:
+        return []
+    db.add_all(created)
+    db.commit()
+    for row in created:
+        db.refresh(row)
     return created

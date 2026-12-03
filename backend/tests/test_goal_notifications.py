@@ -3,10 +3,19 @@
 Detection runs inside the goals endpoints and before every
 notifications read: any goal whose computed progress reaches 100%
 gets one record (per year for yearly goals), idempotently, with
-name/target snapshotted at detection time.
+name/target snapshotted at detection time. Recorded goals are skipped
+before any aggregation — see TestDetectionEfficiency.
 """
 
+from datetime import date
+from decimal import Decimal
+
 import pytest
+from sqlalchemy import select
+
+import app.services.notifications as notifications_service
+from app.models.user import User
+from app.services.goals import progress_ratio, year_span
 
 
 @pytest.fixture()
@@ -161,35 +170,6 @@ class TestYearlyDetection:
         assert rows[0]["goal_kind"] == "yearly"
         assert rows[0]["year"] == 2026
 
-    def test_second_year_reached_later(self, client, auth_headers, investments):
-        """Booking the next year adds a second record for the same goal."""
-        _yearly_goal(client, auth_headers)
-        _book(client, auth_headers, investments["item_id"], "100")
-        budget27 = client.post(
-            "/api/budgets/",
-            json={"month": 1, "year": 2027},
-            headers=auth_headers,
-        ).json()
-        category27 = client.post(
-            f"/api/budgets/{budget27['id']}/categories",
-            json={"name": "Investments", "sort_order": 0},
-            headers=auth_headers,
-        ).json()
-        item27 = client.post(
-            f"/api/categories/{category27['id']}/items",
-            json={
-                "label": "MSCI World",
-                "projected_cost": "0",
-                "actual_cost": "0",
-            },
-            headers=auth_headers,
-        ).json()
-        _book(client, auth_headers, item27["id"], "100")
-        rows = client.get("/api/notifications", headers=auth_headers).json()
-        assert {r["year"] for r in rows} == {2026, 2027}
-        assert len(rows) == 2
-        assert all(r["goal_kind"] == "yearly" for r in rows)
-
 
 class TestReadState:
     def test_unread_count_and_read_all(self, client, auth_headers, investments):
@@ -220,6 +200,107 @@ class TestReadState:
             "/api/notifications/unread-count", headers=auth_headers
         ).json()
         assert count == {"unread": 1}
+
+
+class TestDetectionEfficiency:
+    def test_recorded_goals_are_skipped_before_aggregation(
+        self, client, auth_headers, investments, monkeypatch
+    ):
+        """Once every reached goal/year has its record, a detection
+        pass computes no sums at all — the per-minute bell poll stays
+        free no matter how much budget data exists."""
+        _savings_goal(client, auth_headers)
+        _yearly_goal(client, auth_headers)
+        _book(client, auth_headers, investments["item_id"], "100")
+        rows = client.get("/api/notifications", headers=auth_headers).json()
+        assert len(rows) == 2  # savings + yearly 2026
+
+        calls: list[tuple] = []
+        real = notifications_service.tracked_sum
+
+        def counting(*args, **kwargs):
+            calls.append(args)
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(notifications_service, "tracked_sum", counting)
+        client.get("/api/notifications", headers=auth_headers)
+        client.get("/api/goals", headers=auth_headers)
+        client.get("/api/yearly-goals", headers=auth_headers)
+        assert calls == []
+
+    def test_new_year_is_still_detected_after_records_exist(
+        self, client, auth_headers, investments, monkeypatch
+    ):
+        """The skip list must not hide genuinely new reachings: booking
+        a second year after 2026 is recorded still fires."""
+        _yearly_goal(client, auth_headers)
+        _book(client, auth_headers, investments["item_id"], "100")
+        assert {
+            r["year"]
+            for r in client.get("/api/notifications", headers=auth_headers).json()
+        } == {2026}
+
+        budget27 = client.post(
+            "/api/budgets/",
+            json={"month": 1, "year": 2027},
+            headers=auth_headers,
+        ).json()
+        category27 = client.post(
+            f"/api/budgets/{budget27['id']}/categories",
+            json={"name": "Investments", "sort_order": 0},
+            headers=auth_headers,
+        ).json()
+        item27 = client.post(
+            f"/api/categories/{category27['id']}/items",
+            json={
+                "label": "MSCI World",
+                "projected_cost": "0",
+                "actual_cost": "0",
+            },
+            headers=auth_headers,
+        ).json()
+        _book(client, auth_headers, item27["id"], "100")
+
+        rows = client.get("/api/notifications", headers=auth_headers).json()
+        assert {r["year"] for r in rows} == {2026, 2027}
+
+
+class TestHelpers:
+    def test_progress_ratio_zero_target(self):
+        assert progress_ratio(Decimal("50.00"), Decimal("0")) == 0.0
+
+    def test_progress_ratio_rounds_like_the_api(self):
+        assert progress_ratio(Decimal("1"), Decimal("3")) == 0.3333
+
+    def test_progress_ratio_can_exceed_one(self):
+        assert progress_ratio(Decimal("150"), Decimal("100")) == 1.5
+
+    def test_year_span_without_budgets_is_the_current_year(
+        self, client, auth_headers, db_session
+    ):
+        user = db_session.scalar(select(User).where(User.email == "testuser@test.com"))
+        assert year_span(db_session, user.id) == (date.today().year,) * 2
+
+    def test_year_span_bounds_budget_years(self, client, auth_headers, db_session):
+        for year in (2025, 2027):
+            client.post(
+                "/api/budgets/",
+                json={"month": 6, "year": year},
+                headers=auth_headers,
+            )
+        user = db_session.scalar(select(User).where(User.email == "testuser@test.com"))
+        assert year_span(db_session, user.id) == (2025, 2027)
+
+    def test_year_span_always_includes_the_current_year(
+        self, client, auth_headers, db_session
+    ):
+        client.post(
+            "/api/budgets/",
+            json={"month": 6, "year": 2027},
+            headers=auth_headers,
+        )
+        user = db_session.scalar(select(User).where(User.email == "testuser@test.com"))
+        assert year_span(db_session, user.id) == (date.today().year, 2027)
 
 
 class TestAuthAndIsolation:

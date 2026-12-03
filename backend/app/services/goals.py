@@ -59,13 +59,43 @@ def tracked_sum(
     return Decimal(str(db.execute(stmt).scalar_one())).quantize(_CENTS)
 
 
+def progress_ratio(current: Decimal, target: Decimal) -> float:
+    """current / target, rounded the way the API reports progress.
+
+    An empty target reads as 0.0 (the division never runs); the value
+    can exceed 1.0 for an overfilled goal. Both goal builders and the
+    notification detector share this, so a goal shown at 100% is
+    exactly a goal counted as reached.
+    """
+    if not target:
+        return 0.0
+    return round(float(current / target), 4)
+
+
+def year_span(db: Session, user_id: int) -> tuple[int, int]:
+    """The (first, last) year a yearly goal is tracked for.
+
+    Spans the user's budget years and always includes the current one
+    — a year without budgets still shows (at zero) so a yearly goal
+    reads as a standing annual target. Computed once per request and
+    shared by the read builder and the notification detector.
+    """
+    years = (
+        db.execute(select(Budget.year).where(Budget.user_id == user_id).distinct())
+        .scalars()
+        .all()
+    )
+    current = date.today().year
+    if not years:
+        return current, current
+    return min(min(years), current), max(max(years), current)
+
+
 def build_goal_read(db: Session, goal: SavingsGoal) -> GoalRead:
     """Compute the API representation of a savings goal."""
     current = tracked_sum(
         db, goal.user_id, goal.category_name, goal.start_date, goal.end_date
     )
-    remaining = (goal.target_amount - current).quantize(_CENTS)
-    progress = float(current / goal.target_amount) if goal.target_amount else 0.0
     return GoalRead(
         id=goal.id,
         name=goal.name,
@@ -74,31 +104,16 @@ def build_goal_read(db: Session, goal: SavingsGoal) -> GoalRead:
         end_date=goal.end_date,
         category_name=goal.category_name,
         current_amount=current,
-        remaining=remaining,
-        progress=round(progress, 4),
+        remaining=(goal.target_amount - current).quantize(_CENTS),
+        progress=progress_ratio(current, goal.target_amount),
         created_at=goal.created_at,
         updated_at=goal.updated_at,
     )
 
 
 def build_yearly_goal_read(db: Session, goal: YearlyGoal) -> YearlyGoalRead:
-    """Compute a yearly goal's progress for every year it is shown for.
-
-    The year span covers the user's budget years and always includes
-    the current one — a year without budgets still shows (at zero) so
-    the goal reads as a standing annual target.
-    """
-    budget_years = (
-        db.execute(select(Budget.year).where(Budget.user_id == goal.user_id).distinct())
-        .scalars()
-        .all()
-    )
-    current_year = date.today().year
-    if budget_years:
-        first = min(min(budget_years), current_year)
-        last = max(max(budget_years), current_year)
-    else:
-        first = last = current_year
+    """Compute a yearly goal's progress for every year it is shown for."""
+    first, last = year_span(db, goal.user_id)
     years = []
     for year in range(first, last + 1):
         current = tracked_sum(
@@ -113,10 +128,7 @@ def build_yearly_goal_read(db: Session, goal: YearlyGoal) -> YearlyGoalRead:
                 year=year,
                 current_amount=current,
                 remaining=(goal.target_amount - current).quantize(_CENTS),
-                progress=round(
-                    float(current / goal.target_amount) if goal.target_amount else 0.0,
-                    4,
-                ),
+                progress=progress_ratio(current, goal.target_amount),
             )
         )
     return YearlyGoalRead(
