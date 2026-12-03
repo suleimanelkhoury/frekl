@@ -3,7 +3,7 @@
 [![version](https://img.shields.io/github/v/tag/suleimanelkhoury/frekl?sort=semver&label=version&color=d35b3e)](https://github.com/suleimanelkhoury/frekl/releases)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-![frekl. walkthrough — budget detail, charts, calculator, investments, dark mode (15 s, loops)](docs/walkthrough.webp)
+![frekl. walkthrough — budget detail, charts, goals, calculator, investments, dark mode (17 s, loops)](docs/walkthrough.webp)
 
 A self-hosted personal finance manager — plan your money, track it, and understand it. frekl. keeps projected (**SOLL**) vs. actual (**IST**) budgets across categories, computes balances, and turns your finances into charts you can actually read.
 
@@ -16,6 +16,7 @@ A self-hosted personal finance manager — plan your money, track it, and unders
 - **Balance & income tracking** — salary, extra income, and running balance at a glance
 - **Charts** — income/expenses/balance over time, category spending with year-over-year comparison, category breakdowns
 - **Investments** — portfolio growth from your monthly ETF savings plan: cumulative curve plus per-item breakdown
+- **Goals** — savings goals and yearly investment goals with live progress, tracked from your booked budgets, with goal-reached notifications
 - **Calculator** — plan ahead: model income and expense changes and see the effect on your balance before they happen
 - **Multi-user & secure** — JWT auth with server-side revocation, rate limiting, self-hostable with Docker
 
