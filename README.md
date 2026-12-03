@@ -36,8 +36,8 @@ docker compose up --build
 | Service | URL |
 | --- | --- |
 | Frontend | http://localhost:5173 |
-| Backend API | http://localhost:8000 |
-| API docs (Swagger) | http://localhost:8000/docs — dev only |
+| Backend API | http://localhost:8642 |
+| API docs (Swagger) | http://localhost:8642/docs — dev only |
 
 ## Run without Docker
 
@@ -48,7 +48,7 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt   # runtime deps + pytest + ruff
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8642
 ```
 
 **Frontend** (Node.js ≥ 20):

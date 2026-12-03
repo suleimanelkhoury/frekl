@@ -6,7 +6,7 @@
  * backend — so the bundle must call relative /api paths, and no
  * absolute host may be baked in at build time (see .dockerignore).
  * Development overrides the default two ways: the compose dev server
- * passes VITE_API_URL=http://localhost:8000 as an environment
+ * passes VITE_API_URL=http://localhost:8642 as an environment
  * variable, and a local `frontend/.env` carries the same value for
  * bare `vite` runs. The JWT token is automatically attached to every
  * request via an interceptor, and 401 responses trigger logout.

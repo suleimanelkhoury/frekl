@@ -26,10 +26,10 @@ RUN useradd --create-home --uid 1000 appuser \
 USER appuser
 
 # Expose the FastAPI port
-EXPOSE 8000
+EXPOSE 8642
 
 # Run the API with uvicorn
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8642"]
 
 # ── Test target ───────────────────────────────
 # Same image plus the dev tools, built only where tests run (CI builds

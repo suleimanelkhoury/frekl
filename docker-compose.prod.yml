@@ -107,13 +107,13 @@ services:
       RATE_LIMIT_REDIS_URL: redis://redis:6379/0
       PDF_CONVERTER_URL: http://converter:8100/convert
     expose:
-      - "8000"
+      - "8642"
     # Run Alembic migrations on startup, then start uvicorn (no --reload)
     command: >
       sh -c "python -m alembic upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4"
+             uvicorn app.main:app --host 0.0.0.0 --port 8642 --workers 4"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8642/api/health')"]
       interval: 30s
       timeout: 10s
       retries: 3
