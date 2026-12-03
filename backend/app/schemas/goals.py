@@ -57,3 +57,49 @@ class GoalRead(BaseModel):
     progress: float
     created_at: datetime
     updated_at: datetime
+
+
+class YearlyGoalCreate(BaseModel):
+    """Request body for creating a yearly goal (shown for every year)."""
+
+    name: RowLabel
+    target_amount: PositiveAmount
+    category_name: RowLabel
+
+
+class YearlyGoalUpdate(BaseModel):
+    """Request body for updating a yearly goal — all fields optional.
+
+    Omitted fields keep their value; explicitly-sent nulls are ignored
+    (a goal always has a tracked category).
+    """
+
+    name: RowLabel | None = None
+    target_amount: PositiveAmount | None = None
+    category_name: RowLabel | None = None
+
+
+class YearlyProgress(BaseModel):
+    """One year's progress of a yearly goal."""
+
+    year: int
+    current_amount: Decimal
+    remaining: Decimal
+    progress: float
+
+
+class YearlyGoalRead(BaseModel):
+    """A yearly goal with its progress for every tracked year.
+
+    `years` spans the user's budget years, always including the current
+    one — one entry per year, newest not guaranteed (sorted ascending);
+    the frontend decides the display order.
+    """
+
+    id: int
+    name: str
+    target_amount: Decimal
+    category_name: str
+    years: list[YearlyProgress]
+    created_at: datetime
+    updated_at: datetime

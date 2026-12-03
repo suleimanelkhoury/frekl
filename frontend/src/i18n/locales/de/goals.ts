@@ -3,10 +3,20 @@
  */
 
 const goals = {
+  savingsTitle: 'Sparziele',
   newGoal: 'Neues Sparziel',
   empty: {
     text: 'Noch keine Sparziele.',
     cta: 'Erstes Ziel anlegen',
+  },
+  yearly: {
+    title: 'Jahresziele',
+    newGoal: 'Neues Jahresziel',
+    empty: 'Noch keine Jahresziele.',
+    createTitle: 'Neues Jahresziel',
+    editTitle: 'Jahresziel bearbeiten',
+    targetHint:
+      'Der Zielbetrag gilt für jedes Jahr — der Fortschritt wird pro Jahr angezeigt.',
   },
   form: {
     createTitle: 'Neues Sparziel',

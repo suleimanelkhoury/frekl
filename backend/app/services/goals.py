@@ -1,11 +1,14 @@
-"""Savings goal calculations — turning a goal row into its API shape.
+"""Savings goal calculations — turning goal rows into their API shapes.
 
-A goal's progress is the sum of the actual amounts booked in its
-category (case-insensitive) across the user's budgets, bounded by the
-goal's month window. Nothing is denormalized into the goal row, so the
-numbers can never drift from the budget data they come from.
+Both goal kinds share one aggregation: the sum of the actual amounts
+booked in a category (case-insensitive) across the user's budgets,
+bounded by a month window. SavingsGoal carries the window explicitly;
+YearlyGoal derives it from its year (Jan 1 .. Dec 31). Nothing is
+denormalized into the goal rows, so the numbers can never drift from
+the budget data they come from.
 """
 
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -15,7 +18,8 @@ from app.models.budget import Budget
 from app.models.category import Category
 from app.models.expense_item import ExpenseItem
 from app.models.savings_goal import SavingsGoal
-from app.schemas.goals import GoalRead
+from app.models.yearly_goal import YearlyGoal
+from app.schemas.goals import GoalRead, YearlyGoalRead, YearlyProgress
 
 # Money is always reported with the same 2-decimal shape the DB columns
 # carry.
@@ -27,22 +31,28 @@ def _month_key(year: int, month: int) -> int:
     return year * 12 + month
 
 
-def tracked_amount(db: Session, goal: SavingsGoal) -> Decimal:
-    """Sum the actual amounts booked in the goal's tracked category.
+def tracked_sum(
+    db: Session,
+    user_id: int,
+    category_name: str,
+    start: date,
+    end: date,
+) -> Decimal:
+    """Sum the actual amounts booked in a category within a window.
 
     Matches categories by name case-insensitively across ALL of the
     user's budgets (categories are per-month rows that share a name),
-    limited to budget months inside the goal's window.
+    limited to budget months inside the window.
     """
-    start_key = _month_key(goal.start_date.year, goal.start_date.month)
-    end_key = _month_key(goal.end_date.year, goal.end_date.month)
+    start_key = _month_key(start.year, start.month)
+    end_key = _month_key(end.year, end.month)
     month = Budget.year * 12 + Budget.month
     stmt = (
         select(func.coalesce(func.sum(ExpenseItem.actual_cost), 0))
         .join(Category, ExpenseItem.category_id == Category.id)
         .join(Budget, Category.budget_id == Budget.id)
-        .where(Budget.user_id == goal.user_id)
-        .where(func.lower(Category.name) == func.lower(goal.category_name))
+        .where(Budget.user_id == user_id)
+        .where(func.lower(Category.name) == func.lower(category_name))
         .where(month >= start_key)
         .where(month <= end_key)
     )
@@ -50,8 +60,10 @@ def tracked_amount(db: Session, goal: SavingsGoal) -> Decimal:
 
 
 def build_goal_read(db: Session, goal: SavingsGoal) -> GoalRead:
-    """Compute the API representation of a goal from its tracked data."""
-    current = tracked_amount(db, goal)
+    """Compute the API representation of a savings goal."""
+    current = tracked_sum(
+        db, goal.user_id, goal.category_name, goal.start_date, goal.end_date
+    )
     remaining = (goal.target_amount - current).quantize(_CENTS)
     progress = float(current / goal.target_amount) if goal.target_amount else 0.0
     return GoalRead(
@@ -64,6 +76,55 @@ def build_goal_read(db: Session, goal: SavingsGoal) -> GoalRead:
         current_amount=current,
         remaining=remaining,
         progress=round(progress, 4),
+        created_at=goal.created_at,
+        updated_at=goal.updated_at,
+    )
+
+
+def build_yearly_goal_read(db: Session, goal: YearlyGoal) -> YearlyGoalRead:
+    """Compute a yearly goal's progress for every year it is shown for.
+
+    The year span covers the user's budget years and always includes
+    the current one — a year without budgets still shows (at zero) so
+    the goal reads as a standing annual target.
+    """
+    budget_years = (
+        db.execute(select(Budget.year).where(Budget.user_id == goal.user_id).distinct())
+        .scalars()
+        .all()
+    )
+    current_year = date.today().year
+    if budget_years:
+        first = min(min(budget_years), current_year)
+        last = max(max(budget_years), current_year)
+    else:
+        first = last = current_year
+    years = []
+    for year in range(first, last + 1):
+        current = tracked_sum(
+            db,
+            goal.user_id,
+            goal.category_name,
+            date(year, 1, 1),
+            date(year, 12, 31),
+        )
+        years.append(
+            YearlyProgress(
+                year=year,
+                current_amount=current,
+                remaining=(goal.target_amount - current).quantize(_CENTS),
+                progress=round(
+                    float(current / goal.target_amount) if goal.target_amount else 0.0,
+                    4,
+                ),
+            )
+        )
+    return YearlyGoalRead(
+        id=goal.id,
+        name=goal.name,
+        target_amount=goal.target_amount,
+        category_name=goal.category_name,
+        years=years,
         created_at=goal.created_at,
         updated_at=goal.updated_at,
     )

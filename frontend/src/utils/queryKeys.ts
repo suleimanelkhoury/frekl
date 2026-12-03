@@ -25,6 +25,7 @@ export const queryKeys = {
   recurring: ['recurring-items'] as const,
   investments: ['investments'] as const,
   goals: ['goals'] as const,
+  yearlyGoals: ['yearly-goals'] as const,
   goalCategoryNames: ['goals', 'category-names'] as const,
   // Row-label translations — two different shapes live behind this
   // feature, so their cache keys are siblings under one root. The root

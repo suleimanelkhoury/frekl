@@ -12,6 +12,7 @@ from app.models.label_translation import LabelTranslation
 from app.models.revoked_token import RevokedToken
 from app.models.savings_goal import SavingsGoal
 from app.models.user import User
+from app.models.yearly_goal import YearlyGoal
 
 __all__ = [
     "User",
@@ -22,4 +23,5 @@ __all__ = [
     "LabelTranslation",
     "RevokedToken",
     "SavingsGoal",
+    "YearlyGoal",
 ]

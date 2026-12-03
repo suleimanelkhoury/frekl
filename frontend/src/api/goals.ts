@@ -6,13 +6,46 @@
  */
 
 import { api } from './client';
-import type { GoalCreate, GoalUpdate, SavingsGoal } from '../types';
+import type {
+  GoalCreate,
+  GoalUpdate,
+  SavingsGoal,
+  YearlyGoal,
+  YearlyGoalCreate,
+  YearlyGoalUpdate,
+} from '../types';
 
 export const goalsApi = {
   /** List the user's savings goals (oldest first). */
   list: async (): Promise<SavingsGoal[]> => {
     const response = await api.get<SavingsGoal[]>('/goals');
     return response.data;
+  },
+
+  /** List the user's yearly goals (by year, oldest first). */
+  listYearly: async (): Promise<YearlyGoal[]> => {
+    const response = await api.get<YearlyGoal[]>('/yearly-goals');
+    return response.data;
+  },
+
+  /** Create a yearly goal. */
+  createYearly: async (data: YearlyGoalCreate): Promise<YearlyGoal> => {
+    const response = await api.post<YearlyGoal>('/yearly-goals', data);
+    return response.data;
+  },
+
+  /** Update a yearly goal. */
+  updateYearly: async (
+    id: number,
+    data: YearlyGoalUpdate,
+  ): Promise<YearlyGoal> => {
+    const response = await api.put<YearlyGoal>(`/yearly-goals/${id}`, data);
+    return response.data;
+  },
+
+  /** Delete a yearly goal. */
+  deleteYearly: async (id: number): Promise<void> => {
+    await api.delete(`/yearly-goals/${id}`);
   },
 
   /** Distinct category names across the user's budgets (goal picker). */

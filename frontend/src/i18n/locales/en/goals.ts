@@ -3,10 +3,20 @@
  */
 
 const goals = {
+  savingsTitle: 'Savings goals',
   newGoal: 'New Goal',
   empty: {
     text: 'No savings goals yet.',
     cta: 'Create your first goal',
+  },
+  yearly: {
+    title: 'Yearly goals',
+    newGoal: 'New Yearly Goal',
+    empty: 'No yearly goals yet.',
+    createTitle: 'New yearly goal',
+    editTitle: 'Edit yearly goal',
+    targetHint:
+      'The target applies to every year — progress is shown per year.',
   },
   form: {
     createTitle: 'New savings goal',

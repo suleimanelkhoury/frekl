@@ -17,9 +17,20 @@ from app.models.budget import Budget
 from app.models.category import Category
 from app.models.savings_goal import SavingsGoal
 from app.models.user import User
-from app.schemas.goals import GoalCreate, GoalRead, GoalUpdate
-from app.services.goals import build_goal_read
-from app.services.ownership import get_user_goal
+from app.models.yearly_goal import YearlyGoal
+from app.schemas.goals import (
+    GoalCreate,
+    GoalRead,
+    GoalUpdate,
+    YearlyGoalCreate,
+    YearlyGoalRead,
+    YearlyGoalUpdate,
+)
+from app.services.goals import build_goal_read, build_yearly_goal_read
+from app.services.ownership import (
+    get_user_goal,
+    get_user_yearly_goal,
+)
 
 router = APIRouter(prefix="/api", tags=["goals"])
 
@@ -135,5 +146,93 @@ def delete_goal(
 ) -> None:
     """Delete a goal. Budget data is untouched — the goal only reads it."""
     goal = get_user_goal(db, goal_id, current_user)
+    db.delete(goal)
+    db.commit()
+
+
+# ── Yearly goals — same tracking, window = one calendar year ──
+
+
+@router.get(
+    "/yearly-goals",
+    response_model=list[YearlyGoalRead],
+    summary="List the user's yearly goals (by year, oldest first)",
+)
+def list_yearly_goals(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[YearlyGoalRead]:
+    """Return every yearly goal of the logged-in user with live progress."""
+    goals = (
+        db.execute(
+            select(YearlyGoal)
+            .where(YearlyGoal.user_id == current_user.id)
+            .order_by(YearlyGoal.created_at, YearlyGoal.id)
+        )
+        .scalars()
+        .all()
+    )
+    return [build_yearly_goal_read(db, goal) for goal in goals]
+
+
+@router.post(
+    "/yearly-goals",
+    response_model=YearlyGoalRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a yearly goal",
+)
+def create_yearly_goal(
+    goal_in: YearlyGoalCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> YearlyGoalRead:
+    """Create a yearly goal; shown for every year, starting from what
+    each year already holds."""
+    goal = YearlyGoal(
+        user_id=current_user.id,
+        name=goal_in.name,
+        target_amount=goal_in.target_amount,
+        category_name=goal_in.category_name,
+    )
+    db.add(goal)
+    db.commit()
+    db.refresh(goal)
+    return build_yearly_goal_read(db, goal)
+
+
+@router.put(
+    "/yearly-goals/{goal_id}",
+    response_model=YearlyGoalRead,
+    summary="Update a yearly goal's name, target, or tracked category",
+)
+def update_yearly_goal(
+    goal_id: int,
+    goal_in: YearlyGoalUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> YearlyGoalRead:
+    """Update a yearly goal. Omitted fields keep their value; explicit
+    nulls are ignored (a goal always has a tracked category)."""
+    goal = get_user_yearly_goal(db, goal_id, current_user)
+    update_data = goal_in.model_dump(exclude_unset=True, exclude_none=True)
+    for field, value in update_data.items():
+        setattr(goal, field, value)
+    db.commit()
+    db.refresh(goal)
+    return build_yearly_goal_read(db, goal)
+
+
+@router.delete(
+    "/yearly-goals/{goal_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a yearly goal",
+)
+def delete_yearly_goal(
+    goal_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    """Delete a yearly goal. Budget data is untouched."""
+    goal = get_user_yearly_goal(db, goal_id, current_user)
     db.delete(goal)
     db.commit()

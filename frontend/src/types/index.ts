@@ -418,6 +418,38 @@ export interface GoalUpdate {
   category_name?: string;
 }
 
+/** One year's progress of a repeating yearly goal. */
+export interface YearlyProgress {
+  year: number;
+  current_amount: string;
+  remaining: string;
+  progress: number;
+}
+
+/** A per-year goal definition, shown for every year in the budget range. */
+export interface YearlyGoal {
+  id: number;
+  name: string;
+  target_amount: string;
+  category_name: string;
+  /** One entry per year (ascending). */
+  years: YearlyProgress[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface YearlyGoalCreate {
+  name: string;
+  target_amount: string | number;
+  category_name: string;
+}
+
+export interface YearlyGoalUpdate {
+  name?: string;
+  target_amount?: string | number;
+  category_name?: string;
+}
+
 export interface ContributionCreate {
   amount: string | number;
   note?: string | null;

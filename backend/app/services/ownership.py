@@ -14,6 +14,7 @@ from app.models.expense_item import ExpenseItem
 from app.models.income import Income
 from app.models.savings_goal import SavingsGoal
 from app.models.user import User
+from app.models.yearly_goal import YearlyGoal
 
 # The Budget's relationships are `lazy="selectin"`, so a plain load of a
 # budget row eager-loads its whole subtree (incomes, categories, items).
@@ -86,4 +87,14 @@ def get_user_goal(db: Session, goal_id: int, user: User) -> SavingsGoal:
         raise NotFoundError("Savings goal", goal_id)
     if goal.user_id != user.id:
         raise ForbiddenError("Savings goal")
+    return goal
+
+
+def get_user_yearly_goal(db: Session, goal_id: int, user: User) -> YearlyGoal:
+    """Fetch a yearly goal by ID, ensuring it belongs to the given user."""
+    goal = db.get(YearlyGoal, goal_id)
+    if goal is None:
+        raise NotFoundError("Yearly goal", goal_id)
+    if goal.user_id != user.id:
+        raise ForbiddenError("Yearly goal")
     return goal
