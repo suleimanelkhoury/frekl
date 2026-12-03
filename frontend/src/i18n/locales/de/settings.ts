@@ -34,6 +34,11 @@ const settings = {
   },
   appearance: {
     theme: 'Design',
+    seasonalArt: 'Jahreszeiten-Szenen',
+    seasonalArtDesc:
+      'Zeigt die kleinen Jahreszeiten-Szenen auf den Monatskarten des Dashboards',
+    on: 'Ein',
+    off: 'Aus',
   },
   profile: {
     memberSince: 'Mitglied seit',

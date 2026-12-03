@@ -34,6 +34,11 @@ const settings = {
   },
   appearance: {
     theme: 'Theme',
+    seasonalArt: 'Seasonal card art',
+    seasonalArtDesc:
+      'Show the little seasonal scenes on the dashboard’s month cards',
+    on: 'On',
+    off: 'Off',
   },
   profile: {
     memberSince: 'Member since',

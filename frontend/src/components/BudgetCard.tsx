@@ -18,6 +18,8 @@ import { balanceColor } from '../utils/balance';
 import { invalidateGlobalBudgetData, queryKeys } from '../utils/queryKeys';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ExportMenu } from './ExportMenu';
+import { SeasonArt } from './SeasonArt';
+import { useSeasonalArt } from '../hooks/useSeasonalArt';
 import type { Budget } from '../types';
 import { Trash2Icon } from './Icons';
 
@@ -35,6 +37,7 @@ export const BudgetCard = memo(function BudgetCard({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [seasonalArt] = useSeasonalArt();
 
   // Quick stats come from the shared comparison query — the same
   // single request that feeds the year snapshot panel above the cards
@@ -79,15 +82,18 @@ export const BudgetCard = memo(function BudgetCard({
   return (
     <div
       onClick={() => navigate(`/budgets/${budget.id}`)}
-      className={`cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition-colors hover:bg-gray-50 sm:p-5 dark:bg-gray-800 dark:hover:bg-gray-700 ${
+      className={`relative cursor-pointer overflow-hidden rounded-2xl border bg-white p-4 shadow-sm transition-colors hover:bg-gray-50 sm:p-5 dark:bg-gray-800 dark:hover:bg-gray-700 ${
         isCurrent
           ? 'border-brand-400 ring-1 ring-brand-400 dark:border-brand-500 dark:ring-brand-500'
           : 'border-gray-200 dark:border-gray-700'
       }`}
     >
+      {/* ── Seasonal watermark (decorative, toggleable) ── */}
+      {seasonalArt && <SeasonArt month={budget.month} />}
+
       {/* Header: the month is the budget's name (derived from
           month/year — there is no stored title) + actions */}
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-base font-semibold text-gray-900 sm:text-lg dark:text-white">
             {formatMonthYear(budget.month, budget.year)}
@@ -129,7 +135,7 @@ export const BudgetCard = memo(function BudgetCard({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+      <div className="relative grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
         <div>
           <p className="text-gray-500 dark:text-gray-500">
             {t('dashboard.card.labels.gehalt')}

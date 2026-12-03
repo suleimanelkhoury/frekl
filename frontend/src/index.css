@@ -40,10 +40,19 @@
      IBM Plex Mono as the money accent — brand name, calculator display
      and anything receipt-like. Plex numerals are tabular, so amounts
      align. */
-  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, 'Segoe UI', Roboto,
-    sans-serif;
+  --font-sans:
+    'IBM Plex Sans', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+}
+
+/* Seasonal card art: the ground scenes are bottom-anchored SVGs that
+   scale with the card — on wide cards that means large shapes, and
+   without this rule their strokes would scale up too (chunky, prominent
+   lines). Non-scaling strokes keep every line at its 2px design weight
+   no matter how the scene is stretched. */
+.scene-art svg * {
+  vector-effect: non-scaling-stroke;
 }
 
 @font-face {
