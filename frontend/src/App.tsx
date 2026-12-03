@@ -28,11 +28,6 @@ const InvestmentsPage = lazy(() =>
     default: m.InvestmentsPage,
   })),
 );
-const SettingsRoundUpPage = lazy(() =>
-  import('./pages/settings/RoundUpPage').then((m) => ({
-    default: m.SettingsRoundUpPage,
-  })),
-);
 const GoalsPage = lazy(() =>
   import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })),
 );
@@ -144,10 +139,6 @@ function App() {
                       element={page(<SettingsAppearancePage />)}
                     />
                     <Route path="tools" element={page(<SettingsToolsPage />)} />
-                    <Route
-                      path="round-up"
-                      element={page(<SettingsRoundUpPage />)}
-                    />
                     <Route path="data" element={page(<SettingsDataPage />)} />
                     <Route path="about" element={page(<SettingsAboutPage />)} />
                   </Route>

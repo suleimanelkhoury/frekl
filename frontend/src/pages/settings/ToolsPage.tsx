@@ -1,7 +1,8 @@
 /**
- * Settings → Tools — launchers for the cross-budget analysis views.
- * Each row opens its modal; the modals carry their own explanations,
- * so the rows only add a one-line scope hint.
+ * Settings → Tools — launchers for the cross-budget analysis views
+ * and the calculator's round-up target. Each row opens its modal; the
+ * modals carry their own explanations, so the rows only add a one-line
+ * scope hint.
  */
 
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { BudgetAnalysisModal } from '../../components/BudgetAnalysisModal';
 import { LabelTranslationsModal } from '../../components/LabelTranslationsModal';
 import { RecurringItemsModal } from '../../components/RecurringItemsModal';
+import { RoundUpTargetModal } from '../../components/RoundUpTargetModal';
 import { SettingsActionRow } from '../../components/SettingsRows';
 import { rowListCardClass } from '../../utils/ui';
 
@@ -17,6 +19,7 @@ export function SettingsToolsPage() {
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [subscriptionsOpen, setSubscriptionsOpen] = useState(false);
   const [translationsOpen, setTranslationsOpen] = useState(false);
+  const [roundUpOpen, setRoundUpOpen] = useState(false);
 
   return (
     <div>
@@ -36,6 +39,11 @@ export function SettingsToolsPage() {
           description={t('settings.translations.desc')}
           onClick={() => setTranslationsOpen(true)}
         />
+        <SettingsActionRow
+          title={t('settings.roundUp.title')}
+          description={t('settings.roundUp.desc')}
+          onClick={() => setRoundUpOpen(true)}
+        />
       </div>
 
       {/* ── Budget analysis modal ─────────────── */}
@@ -49,6 +57,9 @@ export function SettingsToolsPage() {
       )}
       {translationsOpen && (
         <LabelTranslationsModal onClose={() => setTranslationsOpen(false)} />
+      )}
+      {roundUpOpen && (
+        <RoundUpTargetModal onClose={() => setRoundUpOpen(false)} />
       )}
     </div>
   );

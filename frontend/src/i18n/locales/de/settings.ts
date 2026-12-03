@@ -6,11 +6,12 @@ const settings = {
     account: { title: 'Konto' },
     appearance: { title: 'Darstellung' },
     tools: { title: 'Werkzeuge' },
-    roundUp: { title: 'Aufrunden' },
     data: { title: 'Daten' },
     about: { title: 'Über' },
   },
   roundUp: {
+    title: 'Aufrundungsziel',
+    desc: 'Wähle, auf welche Zeile die Cent-Aufrundungen des Taschenrechners landen',
     current: 'Cent-Aufrundungen landen derzeit auf',
     default: 'MSCI World (Standard)',
     categoryLabel: 'Kategorie',

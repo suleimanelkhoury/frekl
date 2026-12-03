@@ -1,9 +1,9 @@
 /**
- * Settings → Round-up — where the calculator's round-up difference
- * lands. A category/row name pair, matched against the active budget
- * when amounts are committed (names are per-month; the pair is the
- * stable identity across months). Empty = the built-in default: the
- * "MSCI World" row in the investments category.
+ * RoundUpTargetModal — choose where the calculator's round-up
+ * difference lands. A category/row name pair, matched against the
+ * active budget when amounts are committed (names are per-month; the
+ * pair is the stable identity across months). Empty = the built-in
+ * default: the "MSCI World" row in the investments category.
  *
  * Two dependent selects: picking a category loads the row labels that
  * exist for it across the user's budgets. Saving validates the pair
@@ -14,22 +14,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { goalsApi, settingsApi } from '../../api';
-import { ErrorBanner } from '../../components/ErrorBanner';
-import { apiErrorMessage } from '../../utils/apiError';
-import { categoryDisplayName } from '../../utils/categoryDisplay';
-import { queryKeys } from '../../utils/queryKeys';
+import { ErrorBanner } from './ErrorBanner';
+import { Modal } from './Modal';
+import { goalsApi, settingsApi } from '../api';
+import { apiErrorMessage } from '../utils/apiError';
+import { categoryDisplayName } from '../utils/categoryDisplay';
+import { queryKeys } from '../utils/queryKeys';
 import {
   fieldInputClass,
   fieldLabelClass,
   neutralButtonClass,
   primaryButtonClass,
-  rowListCardClass,
-} from '../../utils/ui';
+} from '../utils/ui';
 
 const mutedClass = 'text-sm text-gray-500 dark:text-gray-400';
 
-export function SettingsRoundUpPage() {
+export function RoundUpTargetModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
@@ -101,23 +101,18 @@ export function SettingsRoundUpPage() {
   };
 
   return (
-    <div className={rowListCardClass}>
+    <Modal title={t('settings.roundUp.title')} onClose={onClose}>
+      <p className={`mb-4 ${mutedClass}`}>{t('settings.roundUp.current')}</p>
+      <p className="mb-4 text-sm font-medium text-gray-900 dark:text-white">
+        {isLoading
+          ? '…'
+          : isConfigured
+            ? `${categoryDisplayName(setting!.category_name!)} → ${setting!.row_label}`
+            : t('settings.roundUp.default')}
+      </p>
+
       <ErrorBanner message={error} className="mb-4" />
-
-      {/* ── Current target ─────────────────────── */}
-      <div className="px-5 py-4">
-        <p className={mutedClass}>{t('settings.roundUp.current')}</p>
-        <p className="mt-1 text-sm font-medium text-gray-900 dark:text-white">
-          {isLoading
-            ? '…'
-            : isConfigured
-              ? `${categoryDisplayName(setting!.category_name!)} → ${setting!.row_label}`
-              : t('settings.roundUp.default')}
-        </p>
-      </div>
-
-      {/* ── Choose a new target ────────────────── */}
-      <div className="space-y-4 px-5 py-4">
+      <div className="space-y-4">
         <div>
           <label htmlFor="roundup-category" className={fieldLabelClass}>
             {t('settings.roundUp.categoryLabel')}
@@ -172,7 +167,7 @@ export function SettingsRoundUpPage() {
           <p className={`mt-1 ${mutedClass}`}>{t('settings.roundUp.hint')}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pt-2">
           <button
             type="button"
             onClick={save}
@@ -198,6 +193,6 @@ export function SettingsRoundUpPage() {
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

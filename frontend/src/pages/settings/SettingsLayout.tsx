@@ -22,7 +22,6 @@ const SECTIONS = [
   { to: 'account', labelKey: 'settings.sections.account.title' },
   { to: 'appearance', labelKey: 'settings.sections.appearance.title' },
   { to: 'tools', labelKey: 'settings.sections.tools.title' },
-  { to: 'round-up', labelKey: 'settings.sections.roundUp.title' },
   { to: 'data', labelKey: 'settings.sections.data.title' },
   { to: 'about', labelKey: 'settings.sections.about.title' },
 ] as const;

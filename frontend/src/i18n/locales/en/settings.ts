@@ -6,11 +6,12 @@ const settings = {
     account: { title: 'Account' },
     appearance: { title: 'Appearance' },
     tools: { title: 'Tools' },
-    roundUp: { title: 'Round-up' },
     data: { title: 'Data' },
     about: { title: 'About' },
   },
   roundUp: {
+    title: 'Round-up target',
+    desc: 'Choose which row the calculator’s cent round-ups land on',
     current: 'Round-ups currently land on',
     default: 'MSCI World (built-in default)',
     categoryLabel: 'Category',
