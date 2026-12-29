@@ -16,6 +16,8 @@ missing records are ever computed.
 from datetime import date
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.models.notification import GoalNotification
@@ -139,6 +141,44 @@ def _yearly_candidates(
     return candidates
 
 
+def _insert_new_records(
+    db: Session, candidates: list[GoalNotification]
+) -> list[GoalNotification]:
+    """Insert the candidate records, silently skipping ones already recorded.
+
+    Detection is triggered by reads — the bell poll and the goals page
+    can run concurrently, both compute the same missing record, and both
+    try to insert it. The partial unique indexes on goal_notifications
+    (models.notification) pick a winner; INSERT ... ON CONFLICT DO
+    NOTHING turns the loser's insert into a no-op instead of an
+    IntegrityError, and RETURNING reports only the rows this call
+    actually created.
+    """
+    if not candidates:
+        return []
+    values = [
+        {
+            "user_id": row.user_id,
+            "goal_kind": row.goal_kind,
+            "goal_id": row.goal_id,
+            "year": row.year,
+            "name": row.name,
+            "target_amount": row.target_amount,
+        }
+        for row in candidates
+    ]
+    # The app supports SQLite (dev/tests) and PostgreSQL (production) —
+    # both spell this statement the same way via their dialect inserts.
+    if db.get_bind().dialect.name == "postgresql":
+        insert = pg_insert(GoalNotification)
+    else:
+        insert = sqlite_insert(GoalNotification)
+    stmt = insert.values(values).on_conflict_do_nothing().returning(GoalNotification)
+    created = list(db.execute(stmt).scalars().all())
+    db.commit()
+    return created
+
+
 def detect_goal_notifications(db: Session, user_id: int) -> list[GoalNotification]:
     """Record 'goal reached' notifications for anything newly at 100%.
 
@@ -146,7 +186,8 @@ def detect_goal_notifications(db: Session, user_id: int) -> list[GoalNotificatio
     read, so the bell catches up wherever the user is. Returns the
     rows created by this call (usually empty). Nothing is written
     when every reached goal already has its record — and without any
-    goals, the notifications table is never read at all.
+    goals, the notifications table is never read at all. A concurrent
+    request that already wrote a candidate's record wins silently.
     """
     if not _user_has_goals(db, user_id):
         return []
@@ -155,8 +196,4 @@ def detect_goal_notifications(db: Session, user_id: int) -> list[GoalNotificatio
     created += _yearly_candidates(db, user_id, recorded)
     if not created:
         return []
-    db.add_all(created)
-    db.commit()
-    for row in created:
-        db.refresh(row)
-    return created
+    return _insert_new_records(db, created)

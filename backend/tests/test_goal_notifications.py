@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import select
 
 import app.services.notifications as notifications_service
+from app.models.notification import GoalNotification
 from app.models.user import User
 from app.services.goals import progress_ratio, year_span
 
@@ -345,6 +346,138 @@ class TestHelpers:
         )
         user = db_session.scalar(select(User).where(User.email == "testuser@test.com"))
         assert year_span(db_session, user.id) == (date.today().year, 2027)
+
+
+class TestUniqueRecords:
+    """The partial unique indexes back the detector at the DB level."""
+
+    @staticmethod
+    def _record(user_id, *, kind="savings", goal_id=1, year=None):
+        return GoalNotification(
+            user_id=user_id,
+            goal_kind=kind,
+            goal_id=goal_id,
+            year=year,
+            name="Goal",
+            target_amount=Decimal("100"),
+        )
+
+    @staticmethod
+    def _user_id(db_session, email="testuser@test.com"):
+        return db_session.scalar(select(User.id).where(User.email == email))
+
+    @staticmethod
+    def _notification_count(db_session, user_id):
+        return len(
+            db_session.scalars(
+                select(GoalNotification).where(GoalNotification.user_id == user_id)
+            ).all()
+        )
+
+    def test_duplicate_savings_record_rejected(self, client, auth_headers, db_session):
+        from sqlalchemy.exc import IntegrityError
+
+        user_id = self._user_id(db_session)
+        db_session.add(self._record(user_id))
+        db_session.commit()
+
+        db_session.add(self._record(user_id))
+        with pytest.raises(IntegrityError):
+            db_session.commit()
+        db_session.rollback()
+        assert self._notification_count(db_session, user_id) == 1
+
+    def test_duplicate_yearly_record_rejected(self, client, auth_headers, db_session):
+        from sqlalchemy.exc import IntegrityError
+
+        user_id = self._user_id(db_session)
+        db_session.add(self._record(user_id, kind="yearly", year=2026))
+        db_session.commit()
+
+        db_session.add(self._record(user_id, kind="yearly", year=2026))
+        with pytest.raises(IntegrityError):
+            db_session.commit()
+        db_session.rollback()
+        assert self._notification_count(db_session, user_id) == 1
+
+    def test_same_goal_different_years_allowed(self, client, auth_headers, db_session):
+        user_id = self._user_id(db_session)
+        db_session.add_all(
+            [
+                self._record(user_id, kind="yearly", year=2026),
+                self._record(user_id, kind="yearly", year=2027),
+            ]
+        )
+        db_session.commit()
+        assert self._notification_count(db_session, user_id) == 2
+
+    def test_same_goal_different_users_allowed(
+        self, client, auth_headers, second_auth_headers, db_session
+    ):
+        first = self._user_id(db_session)
+        second = self._user_id(db_session, "seconduser@test.com")
+        db_session.add_all([self._record(first), self._record(second)])
+        db_session.commit()
+        assert self._notification_count(db_session, first) == 1
+        assert self._notification_count(db_session, second) == 1
+
+
+class TestConcurrentDetection:
+    """Two requests detecting the same reaching must not 500 or duplicate."""
+
+    def test_stale_skip_set_insert_is_a_noop(
+        self, client, auth_headers, investments, monkeypatch
+    ):
+        _savings_goal(client, auth_headers)
+        _book(client, auth_headers, investments["item_id"], "100")
+        # The first request records the reaching.
+        assert len(client.get("/api/notifications", headers=auth_headers).json()) == 1
+
+        # Simulate the concurrent loser: it read the skip set before the
+        # winner committed, so it sees no records and computes the same
+        # candidate again.
+        monkeypatch.setattr(
+            notifications_service, "_existing_records", lambda db, user_id: set()
+        )
+        response = client.get("/api/notifications", headers=auth_headers)
+        assert response.status_code == 200
+        assert len(response.json()) == 1
+        count = client.get(
+            "/api/notifications/unread-count", headers=auth_headers
+        ).json()
+        assert count == {"unread": 1}
+
+    def test_overlapping_batch_inserts_only_missing_records(
+        self, client, auth_headers, investments, db_session, monkeypatch
+    ):
+        """One conflicting candidate must not discard the new ones."""
+        _savings_goal(client, auth_headers)
+        _yearly_goal(client, auth_headers)
+        _book(client, auth_headers, investments["item_id"], "100")
+        rows = client.get("/api/notifications", headers=auth_headers).json()
+        assert len(rows) == 2
+
+        # Remove the yearly record so the stale pass has one conflicting
+        # candidate (savings) and one genuinely new one (yearly).
+        user_id = db_session.scalar(
+            select(User.id).where(User.email == "testuser@test.com")
+        )
+        yearly = db_session.scalar(
+            select(GoalNotification).where(
+                GoalNotification.user_id == user_id,
+                GoalNotification.goal_kind == "yearly",
+            )
+        )
+        db_session.delete(yearly)
+        db_session.commit()
+        monkeypatch.setattr(
+            notifications_service, "_existing_records", lambda db, user_id: set()
+        )
+
+        created = notifications_service.detect_goal_notifications(db_session, user_id)
+        assert [row.goal_kind for row in created] == ["yearly"]
+        all_rows = client.get("/api/notifications", headers=auth_headers).json()
+        assert len(all_rows) == 2
 
 
 class TestAuthAndIsolation:

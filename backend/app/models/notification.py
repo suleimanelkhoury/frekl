@@ -3,7 +3,16 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, func
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -21,6 +30,33 @@ class GoalNotification(Base):
     """
 
     __tablename__ = "goal_notifications"
+    __table_args__ = (
+        # One record per reached goal (per reached year for yearly
+        # goals). year is NULL for savings goals, and NULLs are distinct
+        # in a plain unique constraint — so two partial unique indexes
+        # cover the two kinds: savings keyed without year, yearly keyed
+        # with it. These are the concurrency backstop for the detector
+        # (see services.notifications._insert_new_records).
+        Index(
+            "uq_goal_notifications_savings",
+            "user_id",
+            "goal_kind",
+            "goal_id",
+            unique=True,
+            sqlite_where=text("year IS NULL"),
+            postgresql_where=text("year IS NULL"),
+        ),
+        Index(
+            "uq_goal_notifications_yearly",
+            "user_id",
+            "goal_kind",
+            "goal_id",
+            "year",
+            unique=True,
+            sqlite_where=text("year IS NOT NULL"),
+            postgresql_where=text("year IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(
