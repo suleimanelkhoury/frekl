@@ -926,3 +926,137 @@ def _csv_value(rows: list[list[str]], label: str) -> float:
         if len(fields) > 9 and fields[6].startswith(label):
             return float(fields[9])
     raise AssertionError(f"label {label!r} not found in csv")
+
+
+class TestExcelFormulaInjection:
+    """User-supplied text is never interpreted as a formula in exports.
+
+    openpyxl turns any string starting with "=" into a formula cell, so
+    a label like ``=HYPERLINK(...)`` would execute when the exported
+    workbook (or the PDF converted from it) is opened. Labels and their
+    translations must be stored as literal strings.
+    """
+
+    ITEM_LABEL = '=HYPERLINK("http://evil.example","click")'
+
+    def _create_budget_with_formula_labels(self, client, auth_headers):
+        bid = client.post(
+            "/api/budgets/",
+            json={"month": 4, "year": 2026},
+            headers=auth_headers,
+        ).json()["id"]
+        client.post(
+            f"/api/budgets/{bid}/income",
+            json={
+                "label": "=1+1",
+                "projected_amount": "100",
+                "actual_amount": "100",
+            },
+            headers=auth_headers,
+        )
+        cat_id = client.post(
+            f"/api/budgets/{bid}/categories",
+            json={"name": "=2+2", "sort_order": 0},
+            headers=auth_headers,
+        ).json()["id"]
+        client.post(
+            f"/api/categories/{cat_id}/items",
+            json={
+                "label": self.ITEM_LABEL,
+                "projected_cost": "10",
+                "actual_cost": "5",
+            },
+            headers=auth_headers,
+        )
+        return bid
+
+    def test_formula_like_labels_written_as_text(self, client, auth_headers):
+        import zipfile
+
+        bid = self._create_budget_with_formula_labels(client, auth_headers)
+        exported = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "en"},
+        )
+        assert exported.status_code == 200
+
+        wb = load_workbook(BytesIO(exported.content))
+        ws = wb["BUDGET"]
+        # Income label, category header, and item label are plain strings
+        # (data_type "s"), never formulas (data_type "f").
+        assert ws["C4"].value == "=1+1"
+        assert ws["C4"].data_type == "s"
+        assert ws["B12"].value == "=2+2"
+        assert ws["B12"].data_type == "s"
+        assert ws["B13"].value == self.ITEM_LABEL
+        assert ws["B13"].data_type == "s"
+
+        chart = wb["DIAGRAMME"]
+        assert chart["A2"].value == "=2+2"
+        assert chart["A2"].data_type == "s"
+        assert chart["B2"].value == self.ITEM_LABEL
+        assert chart["B2"].data_type == "s"
+
+        # The real formulas (subtotals, differences) are still formulas.
+        assert any(c.data_type == "f" for row in ws.iter_rows() for c in row)
+
+        # Raw sheet XML: the label text sits in a string element, not in
+        # a formula element.
+        with zipfile.ZipFile(BytesIO(exported.content)) as archive:
+            budget_xml = archive.read("xl/worksheets/sheet1.xml")
+            chart_xml = archive.read("xl/worksheets/sheet2.xml")
+        assert b"<f>=1+1</f>" not in budget_xml
+        assert b"<f>=2+2</f>" not in budget_xml
+        assert b"=HYPERLINK" in budget_xml
+        assert b"<f>=2+2</f>" not in chart_xml
+
+    def test_formula_like_translation_written_as_text(self, client, auth_headers):
+        bid = _create_budget_with_data(client, auth_headers)
+        # A user translation overrides the built-in "Salary" → "Gehalt".
+        r = client.post(
+            "/api/label-translations",
+            json={"label": "Salary", "translation": "=1+1"},
+            headers=auth_headers,
+        )
+        assert r.status_code == 201
+
+        exported = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "de"},
+        )
+        assert exported.status_code == 200
+
+        ws = load_workbook(BytesIO(exported.content))["BUDGET"]
+        assert ws["C4"].value == "=1+1"
+        assert ws["C4"].data_type == "s"
+
+    def test_formula_like_category_and_item_reimport_as_text(
+        self, client, auth_headers, second_auth_headers
+    ):
+        bid = self._create_budget_with_formula_labels(client, auth_headers)
+        exported = client.get(
+            f"/api/budgets/{bid}/export",
+            headers={**auth_headers, "Accept-Language": "en"},
+        )
+        assert exported.status_code == 200
+
+        reimport = client.post(
+            "/api/budgets/import",
+            files={
+                "file": (
+                    "exported.xlsx",
+                    exported.content,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            },
+            headers=second_auth_headers,
+        )
+        assert reimport.status_code == 201, reimport.text
+        imported = client.get(
+            f"/api/budgets/{reimport.json()['budget_id']}",
+            headers=second_auth_headers,
+        ).json()
+
+        cats = {c["name"]: c for c in imported["categories"]}
+        assert "=2+2" in cats
+        assert cats["=2+2"]["items"][0]["label"] == self.ITEM_LABEL

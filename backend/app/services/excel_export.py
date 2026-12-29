@@ -54,6 +54,7 @@ from io import BytesIO
 from pathlib import Path
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import Cell
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
 from openpyxl.drawing.xdr import XDRPositiveSize2D
@@ -343,6 +344,21 @@ def _write_formula(ws: Worksheet, row: int, col: int, formula: str) -> None:
     cell.alignment = Alignment(vertical="center")
 
 
+def _write_text(ws: Worksheet, row: int, col: int, value: str) -> Cell:
+    """Write user-supplied text as a literal string cell.
+
+    openpyxl classifies any string starting with "=" as a formula
+    (data_type "f"), so a label like ``=HYPERLINK(...)`` would become
+    an executable formula in the exported workbook — and in the PDF
+    rendered from it. User text must never be interpreted: after
+    assigning the value, force the cell's data type back to string, so
+    it is written as literal text and re-imports as the same label.
+    """
+    cell = ws.cell(row=row, column=col, value=value)
+    cell.data_type = "s"
+    return cell
+
+
 def _set_worksheet_widths(ws: Worksheet) -> None:
     """Apply the template's column widths to a worksheet."""
     for letter, width in COLUMN_WIDTHS.items():
@@ -450,10 +466,8 @@ def _write_income_block(
     )
     for i, inc in enumerate(income_rows):
         row = label_start + i
-        ws.cell(
-            row=row,
-            column=3,
-            value=resolve_label_display(inc.label, label_display_map),
+        _write_text(
+            ws, row, 3, resolve_label_display(inc.label, label_display_map)
         ).font = FONT_BODY
         _write_number(ws, row, 5, amount(inc))
         # Merge the label across C:D like the template
@@ -633,7 +647,7 @@ def _write_category_block(
         # Header row (Title Case — see _category_header_name)
         headers = [_category_header_name(cat, labels), *labels.category_headers]
         for i, header in enumerate(headers):
-            cell = ws.cell(row=row, column=label_col + i, value=header)
+            cell = _write_text(ws, row, label_col + i, header)
             cell.font = FONT_WHITE_BOLD
             cell.fill = HEADER_FILL
             cell.border = TABLE_BORDER
@@ -668,10 +682,11 @@ def _write_category_block(
         for idx, item in enumerate(items):
             soll = item.projected_cost or Decimal("0")
             ist = item.actual_cost or Decimal("0")
-            label_cell = ws.cell(
-                row=row,
-                column=label_col,
-                value=resolve_label_display(item.label, label_display_map),
+            label_cell = _write_text(
+                ws,
+                row,
+                label_col,
+                resolve_label_display(item.label, label_display_map),
             )
             label_cell.font = FONT_BODY
             label_cell.border = TABLE_BORDER
@@ -767,6 +782,7 @@ def _write_diagramme_sheet(
     # first categories, right block rows for later ones). For simplicity we
     # generate the links from the data we know we wrote: each category's items
     # start at its header+1 row in its block.
+    row = 2  # row 1 holds the header
     for cat, items in groups:
         if not items:
             continue
@@ -776,9 +792,11 @@ def _write_diagramme_sheet(
         # rows with placeholder references; they are cosmetic like the
         # original's (which also had #REF! entries).
         for item in items[:2]:
-            ws.append(
-                [cat.name, resolve_label_display(item.label, label_display_map), None]
+            _write_text(ws, row, 1, cat.name)
+            _write_text(
+                ws, row, 2, resolve_label_display(item.label, label_display_map)
             )
+            row += 1
 
 
 def build_budget_excel(
