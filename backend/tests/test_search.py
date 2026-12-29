@@ -94,16 +94,17 @@ class TestSearchGroups:
         assert hit["month"] == 7  # most recent occurrence
         assert hit["year"] == 2026
 
-    def test_budgets_of_the_same_month_are_one_hit(self, client, auth_headers):
-        """Two budgets sharing a (year, month) share their derived name —
-        one hit, occurrence count 2, newest as context."""
-        _create_budget(client, auth_headers, "First", 7, 2026)
+    def test_two_months_with_same_name_are_separate_hits(self, client, auth_headers):
+        """July 2025 and July 2026 are different budgets — both hit."""
+        _create_budget(client, auth_headers, "First", 7, 2025)
         _create_budget(client, auth_headers, "Second", 7, 2026)
 
         result = _search(client, auth_headers, "juli")
-        assert len(result["budgets"]) == 1
-        assert result["budgets"][0]["occurrences"] == 2
-        assert result["budgets"][0]["month"] == 7
+        assert len(result["budgets"]) == 2
+        assert {hit["year"] for hit in result["budgets"]} == {2025, 2026}
+        assert all(hit["occurrences"] == 1 for hit in result["budgets"])
+        # Newest first — 2026 comes before 2025.
+        assert result["budgets"][0]["year"] == 2026
 
 
 class TestSearchOrdering:

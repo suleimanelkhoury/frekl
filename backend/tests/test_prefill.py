@@ -131,23 +131,55 @@ class TestPrefillLast:
         detail = _detail(client, auth_headers, target["id"])
         assert Decimal(detail["incomes"][0]["projected_amount"]) == Decimal("2500.00")
 
-    def test_target_month_excluded_from_window(self, client, auth_headers):
-        # A budget FOR the target month must not be used as the source
-        # (e.g. re-creating or filling a gap).
-        target_month_budget = _create_budget(
-            client, auth_headers, "October existing", 10, 2026
-        )
-        _add_income(
-            client, auth_headers, target_month_budget["id"], "Einkommen", 9999, 9999
-        )
+    def test_prefill_into_existing_month_rejected(self, client, auth_headers):
+        # Creating a budget for a month that already has one is rejected
+        # (409) even with prefill, and the existing budget is untouched.
+        existing = _create_budget(client, auth_headers, "October existing", 10, 2026)
+        _add_income(client, auth_headers, existing["id"], "Einkommen", 9999, 9999)
         earlier = _create_budget(client, auth_headers, "August", 8, 2026)
         _add_income(client, auth_headers, earlier["id"], "Einkommen", 2500, 2500)
 
-        target = _create_budget(
-            client, auth_headers, "October new", 10, 2026, prefill="last"
+        response = client.post(
+            "/api/budgets/",
+            json={
+                "month": 10,
+                "year": 2026,
+                "prefill": "last",
+            },
+            headers=auth_headers,
         )
-        detail = _detail(client, auth_headers, target["id"])
-        assert Decimal(detail["incomes"][0]["projected_amount"]) == Decimal("2500.00")
+        assert response.status_code == 409
+        assert "October 2026" in response.json()["error"]["message"]
+
+        budgets = client.get("/api/budgets/", headers=auth_headers).json()
+        assert len(budgets) == 2
+        detail = _detail(client, auth_headers, existing["id"])
+        assert Decimal(detail["incomes"][0]["projected_amount"]) == Decimal("9999.00")
+
+
+class TestHistoryWindow:
+    """history_budgets only considers months strictly before the target."""
+
+    def test_target_month_and_later_excluded(self, db_session):
+        from app.models.budget import Budget
+        from app.models.user import User
+        from app.services.prefill import history_budgets
+
+        user = User(email="history@test.com", password_hash="x")
+        db_session.add(user)
+        db_session.flush()
+        db_session.add_all(
+            [
+                Budget(user_id=user.id, month=8, year=2026),
+                Budget(user_id=user.id, month=10, year=2026),
+                Budget(user_id=user.id, month=11, year=2026),
+            ]
+        )
+        db_session.commit()
+        db_session.refresh(user)
+
+        window = history_budgets(user, year=2026, month=10, count=5)
+        assert [b.month for b in window] == [8]
 
 
 class TestPrefillAverage:

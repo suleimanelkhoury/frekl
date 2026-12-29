@@ -1,10 +1,9 @@
 """Chronological ordering of a user's budgets.
 
 Every cross-budget view iterates budgets oldest → newest (or the
-reverse). The sort key must include the ``id`` tie-break: two budgets
-can share a (year, month) — without the id the order is
-nondeterministic and "first-seen"/"most recent" display spellings
-would flicker between requests.
+reverse). The sort key includes the ``id`` tie-break so the order is
+deterministic even for legacy data that predates the one-budget-per-
+month constraint (see services.budget_content.assert_month_available).
 """
 
 from app.models.budget import Budget

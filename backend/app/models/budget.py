@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Integer, func
+from sqlalchemy import DateTime, ForeignKey, Integer, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -21,9 +21,16 @@ class Budget(Base):
     is derived from those two fields everywhere (localized: "Dezember
     2026" / "December 2026"). There is deliberately no stored title:
     it would only duplicate what the month and year already say.
+
+    One user can have at most one budget per month: the unique
+    constraint backs up the checks in the create/clone/update/import
+    paths (see services.budget_content.assert_month_available).
     """
 
     __tablename__ = "budgets"
+    __table_args__ = (
+        UniqueConstraint("user_id", "year", "month", name="uq_budgets_user_year_month"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(

@@ -19,6 +19,7 @@ from app.services.budget_content import (
     IncomeDraft,
     ItemDraft,
     add_budget_content,
+    assert_month_available,
     create_budget,
 )
 
@@ -69,8 +70,10 @@ def clone_budget(
     The actual (IST) columns are zeroed unless ``copy_actuals`` — the
     default for recurring templates — so the new month starts unspent.
     The clone is identified by the given month/year (its display name
-    derives from them, like every budget's).
+    derives from them, like every budget's). Cloning into a month that
+    already has a budget raises ConflictError (409).
     """
+    assert_month_available(db, user_id=source.user_id, month=month, year=year)
     budget = create_budget(db, user_id=source.user_id, month=month, year=year)
     add_budget_content(
         db, budget, _content_from_source(source, copy_actuals=copy_actuals)

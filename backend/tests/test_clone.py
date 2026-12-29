@@ -66,6 +66,44 @@ class TestBudgetClone:
             "850.00"
         )
 
+    def test_clone_into_existing_month_rejected(
+        self, client, auth_headers, budget_with_data
+    ):
+        """Cloning into a month that already has a budget returns 409."""
+        bid = budget_with_data["budget_id"]
+        response = client.post(
+            f"/api/budgets/{bid}/clone",
+            json={"month": 7, "year": 2026},  # same month as the source
+            headers=auth_headers,
+        )
+        assert response.status_code == 409
+        assert "July 2026" in response.json()["error"]["message"]
+
+        budgets = client.get("/api/budgets/", headers=auth_headers).json()
+        assert len(budgets) == 1
+
+    def test_clone_into_existing_other_month_rejected(
+        self, client, auth_headers, budget_with_data
+    ):
+        """The conflict is any existing budget for the target month."""
+        bid = budget_with_data["budget_id"]
+        assert (
+            client.post(
+                "/api/budgets/",
+                json={"month": 8, "year": 2026},
+                headers=auth_headers,
+            ).status_code
+            == 201
+        )
+        response = client.post(
+            f"/api/budgets/{bid}/clone",
+            json={"month": 8, "year": 2026},
+            headers=auth_headers,
+        )
+        assert response.status_code == 409
+        budgets = client.get("/api/budgets/", headers=auth_headers).json()
+        assert len(budgets) == 2
+
     def test_clone_budget_not_found(self, client, auth_headers):
         """Cloning a non-existent budget returns 404."""
         response = client.post(

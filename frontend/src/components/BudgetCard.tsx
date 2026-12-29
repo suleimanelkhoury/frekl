@@ -15,8 +15,10 @@ import { useTranslation, Trans } from 'react-i18next';
 import { formatCurrency, formatMonthYear } from '../utils/format';
 import { toNumber } from '../utils/format';
 import { balanceColor } from '../utils/balance';
+import { apiErrorMessage } from '../utils/apiError';
 import { invalidateGlobalBudgetData, queryKeys } from '../utils/queryKeys';
 import { ConfirmDialog } from './ConfirmDialog';
+import { ErrorBanner } from './ErrorBanner';
 import { ExportMenu } from './ExportMenu';
 import { SeasonArt } from './SeasonArt';
 import { useSeasonalArt } from '../hooks/useSeasonalArt';
@@ -55,6 +57,13 @@ export const BudgetCard = memo(function BudgetCard({
   const nextMonth = budget.month === 12 ? 1 : budget.month + 1;
   const nextYear = budget.month === 12 ? budget.year + 1 : budget.year;
   const nextTitle = formatMonthYear(nextMonth, nextYear);
+  // One budget per month: if the next month already has one, the quick
+  // clone has nowhere to go — the button is disabled (the API would
+  // answer 409 anyway).
+  const nextExists =
+    comparison?.budgets.some(
+      (e) => e.month === nextMonth && e.year === nextYear,
+    ) ?? false;
 
   const cloneMutation = useMutation({
     mutationFn: () =>
@@ -111,7 +120,7 @@ export const BudgetCard = memo(function BudgetCard({
                 e.stopPropagation();
                 cloneMutation.mutate();
               }}
-              disabled={cloneMutation.isPending}
+              disabled={cloneMutation.isPending || nextExists}
               className="rounded-md px-2 py-1 text-xs font-medium text-brand-600 transition-colors hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-950 disabled:opacity-50"
               title={t('dashboard.card.cloneTitle', { month: nextTitle })}
             >
@@ -134,6 +143,15 @@ export const BudgetCard = memo(function BudgetCard({
           </button>
         </div>
       </div>
+
+      {cloneMutation.error && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <ErrorBanner
+            message={apiErrorMessage(cloneMutation.error)}
+            className="relative mb-4"
+          />
+        </div>
+      )}
 
       <div className="relative grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
         <div>

@@ -363,8 +363,12 @@ class TestExcelImport:
         second = self._import_excel(client, auth_headers, excel_bytes)
         assert second.status_code == 409
 
-    def test_import_different_data_not_duplicate(self, client, auth_headers):
-        """A file with different amounts is NOT treated as a duplicate."""
+    def test_import_different_data_into_existing_month_rejected(
+        self, client, auth_headers
+    ):
+        """One budget per month: a different file for the same month is
+        rejected too — with the month-exists message, not the
+        'already imported' one."""
         excel_bytes = _make_excel(
             title="Juli 2026",
             incomes=[("Einkommen", 2500, 2500)],
@@ -378,7 +382,30 @@ class TestExcelImport:
             categories=[("Wohnen", [("Miete", 900, 850)])],
         )
         resp = self._import_excel(client, auth_headers, different)
-        assert resp.status_code == 201
+        assert resp.status_code == 409
+        message = resp.json()["error"]["message"]
+        assert "July 2026" in message
+        assert "already imported" not in message
+
+        budgets = client.get("/api/budgets/", headers=auth_headers).json()
+        assert len(budgets) == 1
+
+    def test_import_other_month_allowed(self, client, auth_headers):
+        """The rule is per month: importing a different month still works."""
+        july = _make_excel(
+            title="Juli 2026",
+            incomes=[("Einkommen", 2500, 2500)],
+            categories=[("Wohnen", [("Miete", 900, 900)])],
+        )
+        august = _make_excel(
+            title="August 2026",
+            incomes=[("Einkommen", 2600, 2600)],
+            categories=[("Wohnen", [("Miete", 900, 880)])],
+        )
+        assert self._import_excel(client, auth_headers, july).status_code == 201
+        assert self._import_excel(client, auth_headers, august).status_code == 201
+        budgets = client.get("/api/budgets/", headers=auth_headers).json()
+        assert len(budgets) == 2
 
     def test_import_duplicate_across_users_allowed(
         self, client, auth_headers, second_auth_headers

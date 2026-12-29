@@ -10,6 +10,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { budgetsApi } from '../api';
+import { ErrorBanner } from './ErrorBanner';
+import { apiErrorMessage } from '../utils/apiError';
 import { nextMonthYear } from '../utils/budgets';
 import { invalidateGlobalBudgetData } from '../utils/queryKeys';
 import {
@@ -69,6 +71,12 @@ export function CloneBudgetForm({
       <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">
         {t('detail.clone.description')}
       </p>
+      <ErrorBanner
+        message={
+          cloneMutation.error ? apiErrorMessage(cloneMutation.error) : null
+        }
+        className="mb-4"
+      />
       <div className="flex flex-wrap items-end gap-4">
         <div>
           <label className={fieldLabelClass}>
@@ -130,11 +138,7 @@ export function CloneBudgetForm({
             ? t('detail.clone.cloning')
             : t('detail.clone.submit')}
         </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className={neutralButtonClass}
-        >
+        <button type="button" onClick={onClose} className={neutralButtonClass}>
           {t('common.actions.cancel')}
         </button>
       </div>

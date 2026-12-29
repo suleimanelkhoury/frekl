@@ -44,6 +44,7 @@ from app.services.budget_content import (
     IncomeDraft,
     ItemDraft,
     add_budget_content,
+    assert_month_available,
     create_budget,
 )
 from app.services.excel_layout import (
@@ -763,7 +764,13 @@ def _assert_not_duplicate(
     user: User,
     db: Session,
 ) -> None:
-    """Raise ConflictError if a budget with identical content already exists."""
+    """Reject an import for a month the user already has a budget for.
+
+    A budget is identified by its (month, year): an identical re-import
+    keeps the specific "already imported" message, while different
+    content for an occupied month raises the generic month-exists
+    ConflictError from ``assert_month_available``.
+    """
     incoming = _content_fingerprint(month, year, content)
     for _budget_id, existing in _existing_budget_fingerprints(
         db, user, month, year
@@ -779,3 +786,4 @@ def _assert_not_duplicate(
                     "den exakt gleichen Daten existiert bereits)."
                 ),
             )
+    assert_month_available(db, user_id=user.id, month=month, year=year)

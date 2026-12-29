@@ -33,6 +33,7 @@ from app.schemas.summary import (
     YearlyComparison,
 )
 from app.services.analysis import analyze_user_labels
+from app.services.budget_content import assert_month_available
 from app.services.budget_naming import display_name
 from app.services.chronology import chronological_budgets
 from app.services.clone import clone_budget as clone_budget_from_source
@@ -331,7 +332,16 @@ def create_budget(
     With `prefill` set, the budget's SOLL rows are drafted from the
     user's history (previous budget's plan or an average of recent
     actual spending) instead of starting blank.
+
+    A user has at most one budget per month — a duplicate month/year
+    is rejected with 409 Conflict.
     """
+    assert_month_available(
+        db,
+        user_id=current_user.id,
+        month=budget_in.month,
+        year=budget_in.year,
+    )
     if budget_in.prefill == PrefillStrategy.NONE:
         budget = Budget(
             user_id=current_user.id,
@@ -467,8 +477,20 @@ def update_budget(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Budget:
-    """Update a budget's month or year."""
+    """Update a budget's month or year.
+
+    Moving a budget onto a month/year that already has another budget
+    is rejected with 409 Conflict.
+    """
     budget = get_user_budget(db, budget_id, current_user)
+
+    assert_month_available(
+        db,
+        user_id=current_user.id,
+        month=budget_in.month if budget_in.month is not None else budget.month,
+        year=budget_in.year if budget_in.year is not None else budget.year,
+        exclude_budget_id=budget.id,
+    )
 
     apply_update(budget, budget_in)
 

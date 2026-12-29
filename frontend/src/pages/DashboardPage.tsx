@@ -14,7 +14,9 @@ import { budgetsApi } from '../api';
 import { useTranslation } from 'react-i18next';
 import { BudgetCard } from '../components/BudgetCard';
 import { DashboardSummary } from '../components/DashboardSummary';
+import { ErrorBanner } from '../components/ErrorBanner';
 import { Spinner } from '../components/Spinner';
+import { apiErrorMessage } from '../utils/apiError';
 import { emptyBudgetDraft } from '../utils/budgetForm';
 import { latestBudget } from '../utils/budgets';
 import { invalidateGlobalBudgetData, queryKeys } from '../utils/queryKeys';
@@ -112,14 +114,22 @@ export function DashboardPage() {
   );
   const effectivePrefill: PrefillStrategy = hasEarlier ? prefill : 'none';
 
+  // One budget per month: months already taken in the chosen year are
+  // disabled in the picker. The backend enforces the same rule (409).
+  const existingMonths = new Set(
+    (budgets ?? [])
+      .filter((b) => b.year === newBudget.year)
+      .map((b) => b.month),
+  );
+
   // ── Current/latest budget ───────────────────
   // This month's budget if one exists, otherwise the most recent one.
   // The backend returns budgets sorted by (year, month) ascending, so
   // the last element is the latest.
   const currentBudget = budgets
-    ? budgets.find(
+    ? (budgets.find(
         (b) => b.month === now.getMonth() + 1 && b.year === now.getFullYear(),
-      ) ?? latestBudget(budgets)
+      ) ?? latestBudget(budgets))
     : undefined;
 
   return (
@@ -149,7 +159,10 @@ export function DashboardPage() {
             <UploadIcon size={14} /> {t('dashboard.actions.importExcel')}
           </button>
           <button
-            onClick={() => setShowCreateForm(true)}
+            onClick={() => {
+              createMutation.reset();
+              setShowCreateForm(true);
+            }}
             className={`flex-1 ${primaryButtonClass} sm:flex-none`}
           >
             {t('dashboard.actions.newBudget')}
@@ -163,6 +176,14 @@ export function DashboardPage() {
           <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
             {t('dashboard.create.heading')}
           </h2>
+          <ErrorBanner
+            message={
+              createMutation.error
+                ? apiErrorMessage(createMutation.error)
+                : null
+            }
+            className="mb-4"
+          />
           <form onSubmit={handleCreate} className="flex flex-wrap gap-4">
             <div className="min-w-24 flex-1">
               <label className={fieldLabelClass}>
@@ -179,7 +200,7 @@ export function DashboardPage() {
                 className={`w-full ${fieldInputClass}`}
               >
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                  <option key={m} value={m}>
+                  <option key={m} value={m} disabled={existingMonths.has(m)}>
                     {m}
                   </option>
                 ))}
@@ -215,7 +236,9 @@ export function DashboardPage() {
                 <option value="last" disabled={!hasEarlier}>
                   {t('dashboard.create.prefillLast')}
                 </option>
-                <option value="none">{t('dashboard.create.prefillNone')}</option>
+                <option value="none">
+                  {t('dashboard.create.prefillNone')}
+                </option>
               </select>
             </div>
             <div className="flex w-full gap-2 sm:w-auto">

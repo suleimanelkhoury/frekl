@@ -186,10 +186,12 @@ class TestGoalUpdate:
 
     def test_update_category_recomputes(self, client, auth_headers, goal):
         """Pointing the goal at another category re-reads its sums."""
-        # A different category with 40 booked in November.
+        # A different category with 40 booked in October (the fixture
+        # already owns November and December, and budgets are unique per
+        # month).
         budget = client.post(
             "/api/budgets/",
-            json={"month": 11, "year": 2026},
+            json={"month": 10, "year": 2026},
             headers=auth_headers,
         ).json()
         cat = client.post(

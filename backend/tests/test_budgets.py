@@ -49,6 +49,70 @@ class TestBudgetCreate:
         assert data["year"] == 2026
         assert "title" not in data
 
+    def test_create_duplicate_month_rejected(self, client, auth_headers):
+        """A user can have only one budget per (month, year) — 409."""
+        first = client.post(
+            "/api/budgets/",
+            json={"month": 7, "year": 2026},
+            headers=auth_headers,
+        )
+        assert first.status_code == 201
+
+        duplicate = client.post(
+            "/api/budgets/",
+            json={"month": 7, "year": 2026},
+            headers=auth_headers,
+        )
+        assert duplicate.status_code == 409
+        message = duplicate.json()["error"]["message"]
+        assert "July 2026" in message
+        assert "already exists" in message
+
+        budgets = client.get("/api/budgets/", headers=auth_headers).json()
+        assert len(budgets) == 1
+
+    def test_create_duplicate_month_german_message(self, client, auth_headers):
+        """The conflict message follows Accept-Language (localized month)."""
+        assert (
+            client.post(
+                "/api/budgets/",
+                json={"month": 7, "year": 2026},
+                headers=auth_headers,
+            ).status_code
+            == 201
+        )
+        duplicate = client.post(
+            "/api/budgets/",
+            json={"month": 7, "year": 2026},
+            headers={**auth_headers, "Accept-Language": "de"},
+        )
+        assert duplicate.status_code == 409
+        message = duplicate.json()["error"]["message"]
+        assert "Juli 2026" in message
+        assert "existiert bereits" in message
+
+    def test_create_same_month_other_year_allowed(self, client, auth_headers):
+        """The uniqueness rule is per (month, year), not per month."""
+        for year in (2026, 2027):
+            response = client.post(
+                "/api/budgets/",
+                json={"month": 7, "year": year},
+                headers=auth_headers,
+            )
+            assert response.status_code == 201
+
+    def test_create_same_month_other_user_allowed(
+        self, client, auth_headers, second_auth_headers
+    ):
+        """Budgets are per user: another user may own the same month."""
+        for headers in (auth_headers, second_auth_headers):
+            response = client.post(
+                "/api/budgets/",
+                json={"month": 7, "year": 2026},
+                headers=headers,
+            )
+            assert response.status_code == 201
+
 
 class TestBudgetList:
     """Tests for GET /api/budgets/."""
@@ -196,6 +260,63 @@ class TestBudgetUpdate:
         assert response.status_code == 200
         assert response.json()["month"] == 12
         assert response.json()["year"] == budget["year"]
+
+    def test_update_budget_into_existing_month_rejected(
+        self, client, auth_headers, budget
+    ):
+        """Moving a budget onto a month that already has one returns 409
+        and leaves the budget untouched."""
+        aug = client.post(
+            "/api/budgets/",
+            json={"month": 8, "year": 2026},
+            headers=auth_headers,
+        )
+        assert aug.status_code == 201
+
+        response = client.put(
+            f"/api/budgets/{budget['id']}",
+            json={"month": 8},
+            headers=auth_headers,
+        )
+        assert response.status_code == 409
+        assert "August 2026" in response.json()["error"]["message"]
+
+        current = client.get(
+            f"/api/budgets/{budget['id']}", headers=auth_headers
+        ).json()
+        assert current["month"] == 7 and current["year"] == 2026
+
+    def test_update_budget_into_existing_year_rejected(
+        self, client, auth_headers, budget
+    ):
+        """The collision check combines the current month with the new
+        year (July 2026 → July 2025 collides with an existing July 2025)."""
+        other = client.post(
+            "/api/budgets/",
+            json={"month": 7, "year": 2025},
+            headers=auth_headers,
+        )
+        assert other.status_code == 201
+
+        response = client.put(
+            f"/api/budgets/{budget['id']}",
+            json={"year": 2025},
+            headers=auth_headers,
+        )
+        assert response.status_code == 409
+        current = client.get(
+            f"/api/budgets/{budget['id']}", headers=auth_headers
+        ).json()
+        assert current["year"] == 2026
+
+    def test_update_budget_same_month_allowed(self, client, auth_headers, budget):
+        """Saving a budget without changing its month/year is not a conflict."""
+        response = client.put(
+            f"/api/budgets/{budget['id']}",
+            json={"month": budget["month"], "year": budget["year"]},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
 
     def test_update_budget_not_found(self, client, auth_headers):
         """Updating a non-existent budget returns 404."""

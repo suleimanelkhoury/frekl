@@ -22,12 +22,15 @@ columns unless the source explicitly carries them (clone with
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import ConflictError
 from app.models.budget import Budget
 from app.models.category import Category
 from app.models.expense_item import ExpenseItem
 from app.models.income import Income
+from app.services.budget_naming import display_name
 
 
 @dataclass
@@ -63,6 +66,42 @@ class BudgetContent:
 
     incomes: list[IncomeDraft] = field(default_factory=list)
     categories: list[CategoryDraft] = field(default_factory=list)
+
+
+def assert_month_available(
+    db: Session,
+    *,
+    user_id: int,
+    month: int,
+    year: int,
+    exclude_budget_id: int | None = None,
+) -> None:
+    """Raise ConflictError (409) if the user already has a budget for (month, year).
+
+    Budgets are identified by their ``(month, year)`` (one per user and
+    month). Every creation path — blank create, prefill, clone, Excel
+    import — calls this before inserting; the database's unique
+    constraint on ``(user_id, year, month)`` is the final backstop.
+    ``exclude_budget_id`` lets an update keep its own month/year.
+    """
+    stmt = select(Budget.id).where(
+        Budget.user_id == user_id,
+        Budget.year == year,
+        Budget.month == month,
+    )
+    if exclude_budget_id is not None:
+        stmt = stmt.where(Budget.id != exclude_budget_id)
+    existing_id = db.execute(stmt.limit(1)).scalar_one_or_none()
+    if existing_id is not None:
+        raise ConflictError(
+            detail_en=(
+                f"A budget for {display_name(month, year, 'en')} already exists."
+            ),
+            detail_de=(
+                f"Ein Budget für {display_name(month, year, 'de')} "
+                "existiert bereits."
+            ),
+        )
 
 
 def create_budget(db: Session, *, user_id: int, month: int, year: int) -> Budget:
