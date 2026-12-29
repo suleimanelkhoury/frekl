@@ -54,10 +54,18 @@ def _error_response(
     status_code: int,
     message: str,
     detail: object | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
-    """Build a consistent JSON error response."""
+    """Build a consistent JSON error response.
+
+    ``detail`` is the exception's original detail (bilingual dict,
+    string, or validation error list); ``headers`` are HTTP response
+    headers such as ``WWW-Authenticate`` — they go on the HTTP
+    response, never inside the JSON envelope.
+    """
     return JSONResponse(
         status_code=status_code,
+        headers=headers,
         content=jsonable_encoder(
             {
                 "error": {
@@ -90,11 +98,18 @@ def register_exception_handlers(app: FastAPI) -> None:
             message_en=exc.detail_en,
             message_de=exc.detail_de,
         )
-        return _error_response(request, exc.status_code, message)
+        return _error_response(
+            request,
+            exc.status_code,
+            message,
+            detail=exc.detail,
+            headers=exc.headers,
+        )
 
     # ── Generic HTTPException (404, 400, 401, 409, etc.) ──
     # Preserves the original detail, picking the right language if it's a
-    # dict with en/de keys.
+    # dict with en/de keys. Exception headers (e.g. WWW-Authenticate on
+    # 401) are sent as HTTP response headers.
     @app.exception_handler(HTTPException)
     async def http_exception_handler(
         request: Request, exc: HTTPException
@@ -112,7 +127,8 @@ def register_exception_handlers(app: FastAPI) -> None:
             request,
             exc.status_code,
             message,
-            detail=exc.headers,
+            detail=exc.detail,
+            headers=exc.headers,
         )
 
     # ── 422 — Pydantic validation errors ──────
